@@ -15,7 +15,9 @@ import styles from "./top-bar.module.css";
 export function TopBar() {
   const t = useT();
   const pathname = usePathname();
-  const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  const helperVisitor = pathname === "/helper/confirm";
+  const currentListening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  const listening = helperVisitor ? null : currentListening;
   const [hasCall, setHasCall] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [now, setNow] = useState(Date.now);
@@ -42,13 +44,14 @@ export function TopBar() {
     setHydrated(true);
   }, []);
   useEffect(() => {
+    if (helperVisitor) return;
     let current = true;
     const refresh = () => void getAllCalls().then(calls => { if (current) setHasCall(calls.length > 0); }).catch(() => {});
     refresh();
     window.addEventListener("focus", refresh);
     window.addEventListener("mch:calls-changed", refresh);
     return () => { current = false; window.removeEventListener("focus", refresh); window.removeEventListener("mch:calls-changed", refresh); };
-  }, [pathname]);
+  }, [pathname, helperVisitor]);
   useEffect(() => {
     if (!inCall) return;
     setNow(Date.now());
@@ -75,7 +78,7 @@ export function TopBar() {
   const timerLabel = status ?? (listening?.problem ? spokenProblemElapsed(elapsed, t)
     : listening?.stopped ? spokenStoppedElapsed(elapsed, t)
     : listening?.sampleDemo ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t));
-  const showCalls = hasCall && pathname !== "/my-calls" && !ended;
+  const showCalls = !helperVisitor && hasCall && pathname !== "/my-calls" && !ended;
   const liveStatus = ended ? t.listening.v5.callEnded : inCall ? status ?? t.topBar.spokenListening : "";
 
   // Keep the row single-line: measure the full label first, then compact it,
@@ -160,6 +163,11 @@ export function TopBar() {
             <span ref={timerRef} className={styles.wordmarkText} data-testid={status && !(listening?.connecting && !reconnecting) && !(listening?.connectFailed && listening.level === "ok") ? "listening-status" : undefined} data-problem={listening?.problem ?? undefined} aria-hidden="true">{status ?? <>{!hideName && (splitRailTimer ? <>{timerWord.trimEnd().replace(/\s*·$/, "")}<br /></> : `${timerWord.trimEnd()} `)}<span data-testid="listening-timer">{elapsedText}</span></>}</span>
           </div>
         </>
+      ) : helperVisitor ? (
+        <span className={styles.brand} data-testid="top-bar-brand">
+          {mark}
+          <span className={hideName ? "visually-hidden" : styles.wordmarkText} data-testid={hideName ? undefined : "top-bar-title"}>{t.topBar.appName}</span>
+        </span>
       ) : (
         <Link href={brandHref} onClick={event => onEndedLink(event, brandHref)} className={styles.brand} aria-label={t.topBar.appName} data-testid="top-bar-brand">
           {mark}
@@ -170,7 +178,7 @@ export function TopBar() {
       <span role="status" aria-live="polite" aria-atomic="true" className="visually-hidden" data-testid="listening-retry-status">{inCall ? listening?.problemAnnouncement ?? "" : ""}</span>
       <nav className={styles.actions} aria-label={t.topBar.appName}>
         {!inCall && showCalls && <Link ref={callsRef} href="/my-calls" className={`${styles.action} ${styles.calls}`} data-testid="top-bar-my-calls">{t.topBar.myCalls}</Link>}
-        {!inCall && <Link ref={helpRef} href="/help" onClick={event => onEndedLink(event, "/help")} className={styles.action} data-testid="top-bar-help">{t.help.label}</Link>}
+        {!inCall && !helperVisitor && <Link ref={helpRef} href="/help" onClick={event => onEndedLink(event, "/help")} className={styles.action} data-testid="top-bar-help">{t.help.label}</Link>}
         <TextControls settings={settings} onChange={change} v5 compact={compact} />
       </nav>
     </header>

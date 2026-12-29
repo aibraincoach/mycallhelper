@@ -443,23 +443,25 @@ export const en = {
    */
   helperConfirm: {
     agreeTitle: (person: string) => `Get emails for ${person}?`,
-    /** Not ruled: keep marked for the designer's look at the pictures. */
-    agreeTitleNoName: "Get emails from My Call Helper?",
+    agreeTitleNoName: "Get these emails?",
     agreeLine: (person: string) => `I'll email you only if one of ${person}'s calls looks like a scam.`,
-    agreeLineNoName: "I'll email you only if one of their calls looks like a scam.",
+    agreeLineNoName: "I'll email you only if a call looks like a scam.",
     yesButton: "Yes, email me",
     noButton: "No, thank you",
-    afterYes: "Thank you. You'll only hear from us if a call looks like a scam.",
-    afterNo: "You won't get any emails from My Call Helper.",
+    afterYes: "Thank you",
+    afterNo: "You won't get any emails",
+    noLine: (person: string) => `I won't email you about ${person}'s calls. If this was a mistake, please open the invitation again and press Yes.`,
+    noLineNoName: "I won't email you about these calls. If this was a mistake, please open the invitation again and press Yes.",
+    loading: "One moment, please.",
     stopTitle: "Stop these emails?",
     stopLine: (person: string) => `I won't email you about ${person}'s calls again.`,
-    stopLineNoName: "I won't email you about their calls again.",
+    stopLineNoName: "I won't email you about these calls again.",
     stopButton: "Stop these emails",
     stoppedTitle: "You won't get any more emails",
     stoppedLine: (person: string) =>
       `I won't email you about ${person}'s calls again. If this was a mistake, please open the invitation again and press Yes.`,
     stoppedLineNoName:
-      "I won't email you about their calls again. If this was a mistake, please open the invitation again and press Yes.",
+      "I won't email you about these calls again. If this was a mistake, please open the invitation again and press Yes.",
     /** Not ruled: keep marked for the designer's look at the pictures. */
     failedLine: "I couldn't save your answer. Please try again.",
     tryAgain: "Try again",

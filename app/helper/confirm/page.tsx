@@ -10,13 +10,15 @@
  * pass for the POST is minted on the press.
  */
 import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
 import { useT } from "@/lib/i18n/react";
-import { WrappingPill } from "@/components/WrappingPill";
+import { Button } from "@/components/v5/Button";
+import { Card } from "@/components/v5/Card";
+import { MoreBelow } from "@/components/MoreBelow";
+import { usePinnedDock } from "@/components/v5/usePinnedDock";
+import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
+import { NotHearingMark } from "@/components/TopBar";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import { sessionFetch } from "@/lib/session/client";
-import type { Messages } from "@/lib/i18n";
-import nf from "../../not-found.module.css";
 import styles from "./confirm.module.css";
 
 const CONFIRM_ROUTE = "/api/helper-email/confirm";
@@ -27,7 +29,7 @@ type AskAction = "agree" | "stop";
 type Phase =
   | { name: "loading" }
   | { name: "ask"; ask: AskAction }
-  | { name: "sending"; ask: AskAction; action: AskAction }
+  | { name: "sending"; ask: AskAction; action: AskAction; retry: boolean }
   | { name: "doneYes" }
   | { name: "doneNo" }
   | { name: "doneStopped"; person: string | null }
@@ -79,10 +81,23 @@ async function postWithDeadline(route: string, payload: object, timeoutMs: numbe
 export default function HelperConfirmPage() {
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
+  const [showLoading, setShowLoading] = useState(false);
+  const narrowBig = usePhoneBigText("(max-width: 359.98px)");
+  const hasActions = phase.name === "ask" || phase.name === "sending" || phase.name === "failed";
+  const retrying = phase.name === "failed" || (phase.name === "sending" && phase.retry);
+  const narrowOrder = narrowBig && hasActions && !retrying;
+  const dock = usePinnedDock(hasActions, narrowOrder);
+  const end = useRef<HTMLDivElement>(null);
   const link = useRef<Link | null>(null);
   const busy = useRef(false);
   const hasPressed = useRef(false);
   const headlineRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (phase.name !== "loading") return;
+    const timer = window.setTimeout(() => setShowLoading(true), 400);
+    return () => window.clearTimeout(timer);
+  }, [phase.name]);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,7 +134,7 @@ export default function HelperConfirmPage() {
     // while the answer travels.
     busy.current = true;
     hasPressed.current = true;
-    setPhase({ name: "sending", ask: current.ask, action });
+    setPhase({ name: "sending", ask: current.ask, action, retry: phase.name === "failed" });
     const response = await postWithDeadline(CONFIRM_ROUTE, { token: current.token, action }, 15_000);
     if (response?.ok) {
       busy.current = false;
@@ -135,127 +150,68 @@ export default function HelperConfirmPage() {
     else setPhase({ name: "failed", ask: current.ask, action });
   }
 
-  function retry() {
-    if (phase.name === "failed") void press(phase.action);
-  }
-
   const person = link.current?.person ?? null;
-  return (
-    <div className={nf.nfPage} data-testid="helper-confirm">
-      <section className={`${nf.nfHero} ${styles.hcHero}`}>
-        <ConfirmBody
-          phase={phase}
-          person={person}
-          words={t.helperConfirm}
-          headlineRef={headlineRef}
-          onPress={press}
-          onRetry={retry}
-        />
-      </section>
-    </div>
-  );
-}
-
-function ConfirmBody({
-  phase,
-  person,
-  words,
-  headlineRef,
-  onPress,
-  onRetry,
-}: {
-  phase: Phase;
-  person: string | null;
-  words: Messages["helperConfirm"];
-  headlineRef: RefObject<HTMLHeadingElement | null>;
-  onPress: (action: AskAction) => void;
-  onRetry: () => void;
-}) {
-  const title = (text: string, testId?: string) => (
-    <h1 className={nf.nfTitle} tabIndex={-1} ref={headlineRef} data-testid={testId}>
-      {text}
-    </h1>
-  );
+  const words = t.helperConfirm;
+  const agreeLine = person ? words.agreeLine(person) : words.agreeLineNoName;
+  const stopLine = person ? words.stopLine(person) : words.stopLineNoName;
+  const sending = phase.name === "sending";
+  const failed = retrying;
+  const askingStop = hasActions && "ask" in phase && phase.ask === "stop";
+  let heading = "";
+  let line = "";
   switch (phase.name) {
-    case "loading":
-      return null;
+    case "loading": break;
     case "ask":
-    case "sending": {
-      const sending = phase.name === "sending";
-      if (phase.ask === "stop") {
-        return (
-          <>
-            <h1 className={nf.nfTitle}>{words.stopTitle}</h1>
-            <p className={nf.nfLine}>{person ? words.stopLine(person) : words.stopLineNoName}</p>
-            <WrappingPill
-              className={`${nf.nfButton} ${styles.hcPrimary}`}
-              disabled={sending}
-              aria-busy={sending}
-              testId="helper-confirm-stop"
-              onClick={() => onPress("stop")}
-              label={words.stopButton}
-            />
-          </>
-        );
-      }
-      return (
-        <>
-          <h1 className={nf.nfTitle}>{person ? words.agreeTitle(person) : words.agreeTitleNoName}</h1>
-          <p className={nf.nfLine}>{person ? words.agreeLine(person) : words.agreeLineNoName}</p>
-          <div className={styles.hcRow}>
-            <WrappingPill
-              className={`${nf.nfButton} ${styles.hcPrimary}`}
-              disabled={sending}
-              aria-busy={sending}
-              testId="helper-confirm-yes"
-              onClick={() => onPress("agree")}
-              label={words.yesButton}
-            />
-            <WrappingPill
-              className={styles.hcSecondary}
-              disabled={sending}
-              testId="helper-confirm-no"
-              onClick={() => onPress("stop")}
-              label={words.noButton}
-            />
-          </div>
-        </>
-      );
-    }
-    case "failed": {
-      // Round 2.9: one button that tries again, not the old buttons beside it.
-      const stop = phase.ask === "stop";
-      return (
-        <>
-          {title(stop ? words.stopTitle : person ? words.agreeTitle(person) : words.agreeTitleNoName)}
-          <p className={nf.nfLine}>
-            {stop ? (person ? words.stopLine(person) : words.stopLineNoName) : person ? words.agreeLine(person) : words.agreeLineNoName}
-          </p>
-          <p className={styles.hcFailed} role="alert" data-testid="helper-confirm-failed">
-            {words.failedLine}
-          </p>
-          <WrappingPill className={`${nf.nfButton} ${styles.hcPrimary}`} testId="helper-confirm-retry" onClick={onRetry} label={words.tryAgain} />
-        </>
-      );
-    }
+    case "sending":
+    case "failed":
+      heading = askingStop ? words.stopTitle : person ? words.agreeTitle(person) : words.agreeTitleNoName;
+      line = askingStop ? stopLine : agreeLine;
+      break;
     case "doneYes":
-      return title(words.afterYes, "helper-confirm-done");
+      heading = words.afterYes;
+      line = agreeLine;
+      break;
     case "doneNo":
-      return title(words.afterNo, "helper-confirm-done");
+      heading = words.afterNo;
+      line = person ? words.noLine(person) : words.noLineNoName;
+      break;
     case "doneStopped":
-      return (
-        <>
-          {title(words.stoppedTitle, "helper-confirm-done")}
-          <p className={nf.nfLine}>{phase.person ? words.stoppedLine(phase.person) : words.stoppedLineNoName}</p>
-        </>
-      );
+      heading = words.stoppedTitle;
+      line = person ? words.stoppedLine(person) : words.stoppedLineNoName;
+      break;
     case "expired":
     case "broken":
-      return (
-        <>
-          {title(words.expiredTitle)}
-          <p className={nf.nfLine}>{words.expiredLine}</p>
-        </>
-      );
+      heading = words.expiredTitle;
+      line = words.expiredLine;
+      break;
   }
+  const answer = (id: string, kind: "main" | "plain", label: string, action: AskAction) => {
+    const saving = sending && phase.action === action;
+    return <Button kind={kind} className={styles.answer} data-reserve-label={saving ? label : t.topBar.saving}
+      data-testid={`helper-confirm-${id}`} aria-disabled={sending || undefined}
+      busyLabel={sending ? <span>{saving ? t.topBar.saving : label}</span> : undefined}
+      onClick={() => void press(action)}><span>{label}</span></Button>;
+  };
+  const actions = hasActions && <div ref={dock} className={styles.actions} data-v5-page-dock="">
+    {failed && "action" in phase ? answer("retry", "main", words.tryAgain, phase.action)
+      : askingStop ? answer("stop", "main", words.stopButton, "stop")
+      : <>{answer("yes", "main", words.yesButton, "agree")}{answer("no", "plain", words.noButton, "stop")}</>}
+  </div>;
+  const done = phase.name === "doneYes" || phase.name === "doneNo" || phase.name === "doneStopped";
+  return (
+    <div className={styles.screen} data-testid="helper-confirm" data-v5-screen="" data-has-actions={hasActions || undefined}>
+      {phase.name === "loading" ? (showLoading && <p className={styles.loading} role="status">{words.loading}</p>) : <>
+        <h1 tabIndex={-1} ref={headlineRef} data-testid={done ? "helper-confirm-done" : undefined}>{heading}</h1>
+        {narrowOrder && actions}
+        <p>{line}</p>
+        {failed && <Card tone="plain" className={styles.problem}>
+          <NotHearingMark className={styles.problemMark} />
+          <p role="alert" data-testid="helper-confirm-failed">{words.failedLine}</p>
+        </Card>}
+        {!narrowOrder && actions}
+        <div ref={end} />
+        <MoreBelow key={`${heading}:${failed}`} target={end} dockRef={hasActions ? dock : end} v5 />
+      </>}
+    </div>
+  );
 }

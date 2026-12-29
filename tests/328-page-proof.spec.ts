@@ -87,11 +87,11 @@ for (const size of SIZES) {
     });
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=agree`);
     await page.getByTestId("helper-confirm-yes").click();
-    await expect(page.getByTestId("helper-confirm-done")).toHaveText("Thank you. You'll only hear from us if a call looks like a scam.");
+    await expect(page.getByTestId("helper-confirm-done")).toHaveText("Thank you");
     await shot("page-after-yes");
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=agree`);
     await page.getByTestId("helper-confirm-no").click();
-    await expect(page.getByTestId("helper-confirm-done")).toHaveText("You won't get any emails from My Call Helper.");
+    await expect(page.getByTestId("helper-confirm-done")).toHaveText("You won't get any emails");
     await shot("page-after-no");
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=stop`);
     await page.getByTestId("helper-confirm-stop").click();
