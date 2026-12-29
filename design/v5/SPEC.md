@@ -401,3 +401,7 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   - When checking works again, the row goes and the bar shows "Listening · time" again, with no other change.
   - **Small phones at 200%:** the top bar follows the 320px rule (drop the mark first, then the status takes its own full-size line), so "Not checking" stays in view. The row may sit below the first view; More below shows as usual. On short-screen STOP the row comes after "Hang up now." and the card's other lines.
   - The bottom slots don't change: "Try again" here is a text link in the row, not a bar button, so nothing moves under a finger.
+- **Leaving while the last words are checked (after a call):** the top bar links stay as they are; nothing hides or changes shape. When the person presses "Help", "Text size" stays usable at once (it opens a dialog on this page), but "Help" and the app name wait. Right away a Body line appears in the after-call card, under its heading: "One moment, please. I'm checking the last words, then I'll open Help." (with "My calls" in place of "Help" for the app name). It is announced politely to screen readers. The link gets no spinner and no other change.
+  - When the check and the save are done, the page opens. The longest wait is the check's own 10 seconds.
+  - If a late STOP comes, the line goes, the move is cancelled, and STOP shows as specified.
+  - A second press changes nothing.
