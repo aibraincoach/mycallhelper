@@ -34,6 +34,7 @@ import {
   deleteCall,
   getCall,
   getHelper,
+  hasSummaryAttempt,
   markSummaryFailed,
   setCallTitle,
   setTodoChecked,
@@ -443,7 +444,7 @@ export function CallScreen() {
       // A tracked real call must still own "owed" at the actual send.
       const trackedSummary = hasEndingSave(id);
       if ((!trackedSummary && initiallyTracked && !record.demo) ||
-          (!trackedSummary && record.about.length > 0 && !record.summaryFailed) ||
+          (!trackedSummary && hasSummaryAttempt(record)) ||
           !claimEndingSummary(id, explicit)) {
         finish();
         return;
@@ -652,8 +653,9 @@ export function CallScreen() {
   const transcriptLine = pendingWords ? s.transcriptSaving : wordsFailed ? s.transcriptMissing : null;
   const reserveTranscriptLine = !!transcriptLine || (!!id && sawPendingTranscript.current === id);
   const summaryBusy = !!id && (awaitingTrackedSummary || (!slowSaveFailed && !wordsFailed &&
-    (writing || (normalSaveSettled && endingSave.summary === "owed" && summaryStarted.current !== id) ||
-      (!!call && helperReady && writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed))));
+    ((writing && (!call || !hasSummaryAttempt(call))) ||
+      (normalSaveSettled && endingSave.summary === "owed" && summaryStarted.current !== id) ||
+      (!!call && helperReady && writingParam && !hasSummaryAttempt(call)))));
   // All summary entry routes use the saved-call layout, including countdown,
   // Open now, See the summary, and a slow-save retry.
   const inlineWriting = summaryBusy;

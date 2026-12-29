@@ -229,13 +229,19 @@ export async function putCall(call: CallRecord): Promise<void> {
   await txDone(tx);
 }
 
+/** Both persisted boolean values mean a summary attempt ended. Older records
+ * may only have the summary's about lines; a successful summary can have none.
+ */
+export function hasSummaryAttempt(call: Pick<CallRecord, "summaryFailed" | "about">): boolean {
+  return typeof call.summaryFailed === "boolean" || call.about.length > 0;
+}
+
 /**
  * #80 Part B: a sample that never reached its summary (the tab was closed or
- * left mid-sample). A finished sample has `about` from its summary, or
- * `summaryFailed`. The title is no guide: a sample is "Sample call" from the start.
+ * left mid-sample). The title is no guide: a sample is "Sample call" from the start.
  */
 export function isUnfinishedSample(call: CallRecord): boolean {
-  return call.demo === true && call.about.length === 0 && !call.summaryFailed;
+  return call.demo === true && !hasSummaryAttempt(call);
 }
 
 /** Leftover samples older than this are deleted when My calls loads (another tab may still be playing a newer one). */

@@ -157,13 +157,14 @@ test.describe("tidy leftover samples (Part B addition)", () => {
     await seed(page, [
       { ...base, id: "fresh-leftover", startTime: ago(2), title: "Sample call", about: [], demo: true },
       { ...base, id: "old-finished", startTime: ago(60), title: "Sample call", about: ["Kevin called."], demo: true },
+      { ...base, id: "old-empty-success", startTime: ago(60), title: "Sample call", about: [], demo: true, summaryFailed: false },
       { ...base, id: "old-failed", startTime: ago(60), title: "Sample call", about: [], demo: true, summaryFailed: true },
       { ...base, id: "old-real-empty", startTime: ago(60), title: "", about: [] },
     ]);
     await page.reload();
     await waitForHydration(page);
     await expect(page.getByTestId("call-row").first()).toBeVisible();
-    expect((await allCalls(page)).map((c) => c.id).sort()).toEqual(["fresh-leftover", "old-failed", "old-finished", "old-real-empty"]);
+    expect((await allCalls(page)).map((c) => c.id).sort()).toEqual(["fresh-leftover", "old-empty-success", "old-failed", "old-finished", "old-real-empty"]);
   });
 
   test("a sample start removes every other unfinished sample, whatever its age; nothing else", async ({ page }) => {
@@ -171,12 +172,13 @@ test.describe("tidy leftover samples (Part B addition)", () => {
     await seed(page, [
       { ...base, id: "fresh-leftover", startTime: ago(1), title: "Sample call", about: [], demo: true },
       { ...base, id: "old-finished", startTime: ago(60), title: "Sample call", about: ["Kevin called."], demo: true },
+      { ...base, id: "old-empty-success", startTime: ago(60), title: "Sample call", about: [], demo: true, summaryFailed: false },
       { ...base, id: "old-real-empty", startTime: ago(60), title: "", about: [] },
     ]);
     await openScriptedSample(page);
     const current = await activeCall(page);
     const ids = (await allCalls(page)).map((c) => c.id);
     expect(ids).not.toContain("fresh-leftover");
-    expect(ids).toEqual(expect.arrayContaining([current!.id, "old-finished", "old-real-empty"]));
+    expect(ids).toEqual(expect.arrayContaining([current!.id, "old-empty-success", "old-finished", "old-real-empty"]));
   });
 });
