@@ -146,6 +146,24 @@ export const en = {
         word for word. Owner order 2026-12-21: do not change this wording without the owner's written order.
         Only the Why it matters numbers are new. */
     front: {
+      v5: {
+        headline: "Put the call on speaker. I'll listen and tell you if it sounds like a scam.",
+        privacyLine: "Free. No sign-in. I don't keep a recording. Your notes are saved on your device.",
+        startReal: "Start a real call",
+        example: "Example call",
+        exampleWarning: "Not a real warning. This is what you'd see on a scam call.",
+        exampleShort: "Not a real warning",
+        stopWhy: "They asked for the code the bank texted you. A real bank never asks for it.",
+        n1: "Says his name is Kevin.",
+        n2: "Says he is from the bank's fraud team.",
+        n3: "Says there is a $480 charge at an electronics store.",
+        n4: "Says your account will be cut off today.",
+        n5: "Asks you to read back the code the bank texted you.",
+        statsTitle: "Scams cost older people billions",
+        whoListens: "Who listens",
+        computer: "A computer program does the listening, not a person.",
+        whoMade: "Who made this",
+      },
       tagFree: "Free",
       tag: "No sign-in. Works in your browser.",
       title: "A calm second pair of ears on every phone call.",
@@ -329,6 +347,11 @@ export const en = {
   },
 
   allowMicrophone: {
+    v5: {
+      title: "Let me hear the call",
+      lead: "When you press the button, your browser will ask to use the microphone. Please press ",
+      how: "How I use it",
+    },
     /** Warm boards (issue 239): the Allow the microphone screen. Designer's words. */
     step: "Step 1 of 2",
     title: "Let me hear the call.",

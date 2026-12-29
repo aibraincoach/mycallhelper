@@ -1,42 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
 import { markStartIntent } from "@/lib/listening/start-intent";
+import { Button } from "@/components/v5/Button";
+import { Card } from "@/components/v5/Card";
+import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
+import { usePinnedDock } from "@/components/v5/usePinnedDock";
 import { MoreBelow } from "@/components/MoreBelow";
-import { useBarFit } from "@/components/useBarFit";
 import styles from "./allow-microphone.module.css";
 
-// Mic step (board Missing-C frame 10): Literata title, the lead line, a two-paragraph muted
-// privacy notice above a grey sample of the browser's microphone prompt
-// (Use your microphone? Block / Allow), and the olive "Allow the microphone" button with the
-// underlined "I pressed Block by mistake" link under it.
-export function AllowMicrophoneScreen() {
+export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref?: string }) {
   const t = useT();
   const a = t.allowMicrophone;
   const n = t.privacyNotice;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  // Issue 406: the bar stays pinned while at least three lines of the notice show above the
-  // pill; otherwise it follows the words (components/useBarFit.ts).
-  const layoutRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
-  const wordsEndRef = useRef<HTMLSpanElement>(null);
-  const continueRef = useRef<HTMLButtonElement>(null);
   const blockedRef = useRef<HTMLParagraphElement>(null);
-  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: noticeRef }, [blocked]);
+  const activeRef = useRef(true);
+  const narrowBig = usePhoneBigText("(max-width: 359.98px)");
+  const dock = usePinnedDock(true, narrowBig);
+  const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // The Block-by-mistake link disappears; keep keyboard focus at the explanation.
-    if (blocked) blockedRef.current?.focus({ preventScroll: true });
+    activeRef.current = true;
+    return () => { activeRef.current = false; };
+  }, []);
+  useEffect(() => {
+    if (blocked) blockedRef.current?.focus();
   }, [blocked]);
-  useEffect(() => {
-    // Only where the page itself scrolls; elsewhere the message is in the pinned bar.
-    if (blocked && fit === "unpinned") blockedRef.current?.scrollIntoView({ block: "start" });
-  }, [blocked, fit]);
 
   const onContinue = async () => {
     setBusy(true);
@@ -44,11 +39,12 @@ export function AllowMicrophoneScreen() {
     try {
       const source = await openMicrophone();
       source.stop();
-      markStartIntent(); // issue 166: this press is the consent
+      if (!activeRef.current) return;
+      markStartIntent();
       router.push("/listening");
     } catch (error) {
+      if (!activeRef.current) return;
       const kind = error instanceof AudioSourceError ? error.kind : "b";
-      // A denied prompt stays on this screen and explains how to unblock it.
       if (kind === "a") {
         setBusy(false);
         setBlocked(true);
@@ -58,83 +54,28 @@ export function AllowMicrophoneScreen() {
     }
   };
 
+  const actions = (
+    <div className={styles.actions} ref={dock} data-v5-page-dock="">
+      <Button kind="main" busyLabel={busy ? (blocked ? t.problems.tryingAgain : a.continue) : undefined} data-testid="allow-continue" onClick={() => void onContinue()}>{blocked ? t.problems.tryAgain : a.continue}</Button>
+      <Button kind="plain" onClick={() => { activeRef.current = false; router.push(notNowHref); }}>{t.welcome.notNow}</Button>
+    </div>
+  );
+
   return (
-    <div className={styles.micLayout} data-testid="allow-microphone-screen" ref={layoutRef}>
-      <div className={styles.micScroll} data-testid="allow-scroll" ref={scrollRef}>
-        {/* Stays put while everything fits; otherwise it scrolls with the rest. */}
-        <div className={styles.micHead}>
-          <h1 className={styles.title}>{a.title}</h1>
-          <p className={styles.lead}>
-            {a.lead.before}
-            <b>{a.lead.bold}</b>
-            {a.lead.after}
-          </p>
-        </div>
-        {/* The privacy notice: two short paragraphs above the drawing, directly after the lead. */}
-        <div className={styles.notice} data-testid="allow-notice" ref={noticeRef}>
-          <p className={styles.quietNote} data-testid="allow-quiet-note">
-            {n.sent}
-          </p>
-          <p className={styles.quietNote} data-testid="allow-notice-why">
-            {n.why}
-          </p>
-        </div>
-        {/* A drawing of the browser's prompt; never a real prompt. */}
-        <div className={styles.promptSample} data-testid="allow-prompt-sample" aria-hidden="true">
-          <div className={styles.promptCard}>
-            <p className={styles.promptAsk}>{a.drawingAsk}?</p>
-            <div className={styles.promptActions}>
-              <span className={styles.promptBlock}>{a.drawingBlock}</span>
-              <span className={styles.promptAllow}>{a.drawingAllow}</span>
-            </div>
-          </div>
-        </div>
-        {/* Pinned bar, scrolling words: the Block link ends the words. Hidden otherwise. */}
-        {!blocked ? (
-          <button
-            type="button"
-            className={`${styles.blockedLink} ${styles.scrollLink}`}
-            onClick={() => setBlocked(true)}
-            data-testid="allow-blocked-link-scroll"
-          >
-            {a.blockedLink}
-          </button>
-        ) : null}
-        <span ref={wordsEndRef} className={styles.wordsEnd} aria-hidden="true" />
+    <div className={styles.screen} data-v5-screen="" data-testid="allow-microphone-screen">
+      {!narrowBig && <p className={styles.small}>{a.step}</p>}
+      <h1>{a.v5.title}</h1>
+      {narrowBig && actions}
+      <p>{a.v5.lead}<strong>{a.lead.bold}</strong>{a.lead.after}</p>
+      {narrowBig && <p className={styles.small}>{a.step}</p>}
+      {blocked && <Card tone="plain"><p ref={blockedRef} tabIndex={-1} role="alert" data-testid="allow-blocked">{a.blocked}</p></Card>}
+      {!narrowBig && actions}
+      <div ref={end} className={styles.notice} data-testid="allow-notice">
+        <p className={styles.small} data-testid="allow-quiet-note">{n.sent}</p>
+        <p className={styles.small} data-testid="allow-notice-why">{n.why}</p>
+        <Link className={styles.small} href="/help">{a.v5.how}</Link>
       </div>
-      {fit === "pinned" ? (
-        <div className={styles.pillAnchor}>
-          <MoreBelow target={wordsEndRef} scroller={scrollRef} />
-        </div>
-      ) : null}
-      <div className={styles.actionBar}>
-        {blocked ? (
-          <p className={styles.blocked} role="alert" tabIndex={-1} data-testid="allow-blocked" ref={blockedRef}>
-            {a.blocked}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          className={styles.continue}
-          onClick={() => void onContinue()}
-          disabled={busy}
-          data-testid="allow-continue"
-          ref={continueRef}
-        >
-          {blocked ? t.problems.tryAgain : a.continue}
-        </button>
-        {!blocked ? (
-          <button
-            type="button"
-            className={styles.blockedLink}
-            onClick={() => setBlocked(true)}
-            data-testid="allow-blocked-link"
-          >
-            {a.blockedLink}
-          </button>
-        ) : null}
-      </div>
-      {fit === "unpinned" ? <MoreBelow target={continueRef} /> : null}
+      <MoreBelow key={String(blocked)} target={end} dockRef={dock} v5 />
     </div>
   );
 }

@@ -201,7 +201,7 @@ test.describe("397 sample recording ends on the real demo path", () => {
     await page.waitForTimeout(40_000);
     await expect(page.getByTestId("problem-d")).toBeVisible();
     expect(log.secrets).toBe(1);
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.getByTestId("listening-try-again").click();
     await expect.poll(() => log.secrets, { timeout: 15_000 }).toBe(2);
     await waitConnected(page, 2);
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
@@ -219,7 +219,7 @@ test.describe("397 sample recording ends on the real demo path", () => {
     if (left > 0) await page.waitForTimeout(left);
     await expect(page.getByTestId("problem-d")).toBeVisible();
     expect(log.secrets).toBe(1);
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.getByTestId("listening-try-again").click();
     await expect.poll(() => log.secrets, { timeout: 15_000 }).toBe(2);
     await waitConnected(page, 2);
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });

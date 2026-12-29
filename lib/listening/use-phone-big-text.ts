@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { PHONE_QUERY } from "../phone-query";
 
 /** Phones (under 500px) at 175% or 200% text: the packet's "phones at 175% and above" rules. */
-export function usePhoneBigText(): boolean {
+export function usePhoneBigText(query = PHONE_QUERY): boolean {
   const [value, setValue] = useState(false);
-  useEffect(() => {
-    const phone = window.matchMedia(PHONE_QUERY);
+  useLayoutEffect(() => {
+    const phone = window.matchMedia(query);
     const read = () => {
       const step = Number(document.documentElement.getAttribute("data-text-step") ?? "0");
       setValue(phone.matches && step >= 3);
@@ -20,6 +20,6 @@ export function usePhoneBigText(): boolean {
       phone.removeEventListener("change", read);
       mo.disconnect();
     };
-  }, []);
+  }, [query]);
   return value;
 }

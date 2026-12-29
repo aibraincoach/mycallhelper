@@ -1,18 +1,24 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
+import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
+import { markStartIntent } from "@/lib/listening/start-intent";
 import { useT } from "@/lib/i18n/react";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
+import { Card } from "@/components/v5/Card";
+import { NoteRow } from "@/components/v5/NoteRow";
+import { Button } from "@/components/v5/Button";
+import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
+import { usePinnedDock } from "@/components/v5/usePinnedDock";
+import { MoreBelow } from "@/components/MoreBelow";
 import styles from "./front.module.css";
-/** Issue 430 (designer ruling): numbers never break inside. Words with a digit
-    ride in a nowrap span; two numeric-ish words in a row join with a no-break
-    space ("2 210" stays one number). Words around them wrap as usual. */
-/** Issue 430 (designer ruling): a visible web address may break after a dot or
-    slash. The <wbr> marks the spot; overflow-wrap keeps working as fallback. */
+
+/** Visible addresses wrap after a dot or slash, without cutting a letter. */
 function breakableAddress(text: string) {
   const out: ReactNode[] = [];
   text.split(/([./]+)/).forEach((part, i) => {
@@ -23,203 +29,114 @@ function breakableAddress(text: string) {
   return out;
 }
 
-/* Issue 446: one shared numbers rule (components/UnbrokenNumbers). */
-
-/**
- * The front page at /. The product overview that lived on antiscamtools.tech until it was taken
- * down on 2026-12-21 (that repo's tag backup-pre-takedown-2026-12-21T0125), carried over with
- * its design and its words unchanged. Owner order 2026-12-21: nobody changes this wording
- * without a later written order from the owner that they can point to.
- *
- * Only two things differ from the old page: the app's own top bar replaces the Anti-Scam Tools
- * bar, and the "Why it matters" numbers (each with its source) are new.
- */
 export function FrontPage() {
   const t = useT();
   const f = t.welcome.front;
+  const v = f.v5;
   const n = t.privacyNotice;
-  const m = f.mock;
-  const stats = [f.stats.fbi, f.stats.ftcTotal, f.stats.ftcPhone, f.stats.cafc];
-
+  const router = useRouter();
+  const narrowBig = usePhoneBigText("(max-width: 359.98px)");
+  const dock = usePinnedDock(true, narrowBig);
+  const end = useRef<HTMLElement>(null);
+  const starting = useRef(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const stats = [f.stats.fbi, f.stats.ftcPhone, f.stats.cafc];
+  const notes = [v.n1, v.n2, v.n3, v.n4, v.n5];
+  const times = ["0:09", "0:12", "0:31", "1:05", "1:22"];
+  const maker = t.help.items.whoMade;
+  const makerParts = maker.p2.split("holdoncheckfirst.org");
   const toSample = () => {
+    active.current = false;
     markFirstVisitDone();
     primeDemoAudio();
-    rememberSampleStart(window.location.pathname);
+    rememberSampleStart("/");
   };
-  const toApp = () => markFirstVisitDone();
+  const start = async () => {
+    if (starting.current) return;
+    starting.current = true;
+    markFirstVisitDone();
+    const fixture = process.env.NODE_ENV !== "production" ? fixtureName(window.location.search) : null;
+    if (fixture) { router.push(`/listening?audioSource=fixture:${fixture}`); return; }
+    if (!canListen()) { router.push("/problem?kind=e"); return; }
+    const permission = await microphonePermission();
+    if (!active.current) return;
+    if (permission === "granted") {
+      markStartIntent();
+      router.push("/listening");
+      return;
+    }
+    router.push("/allow-microphone?from=front");
+  };
+
+  const actions = (
+    <div className={styles.actions} ref={dock} data-v5-page-dock="">
+      <Button kind="main" href="/demo" data-testid="welcome-try-sample" onClick={toSample}>{f.trySample}</Button>
+      <Button kind="plain" data-testid="front-open-app" onClick={() => void start()}>{v.startReal}</Button>
+    </div>
+  );
 
   return (
-    <div className={styles.front} data-testid="front-page">
-      <section className={styles.hero} aria-labelledby="hero-title">
-        <div className={styles.heroText}>
-          <p className={styles.tag}>
-            <span className={styles.tagFree}>{f.tagFree}</span> {f.tag}
-          </p>
-          <h1 id="hero-title" className={styles.h1}>
-            {f.title}
-          </h1>
-          <p className={styles.lede}>{f.lede}</p>
-          <div className={styles.actions}>
-            <Link href="/demo" className={styles.primary} data-testid="welcome-try-sample" onClick={toSample}>
-              {f.trySample}
-            </Link>
-            <Link href="/my-calls" className={styles.secondary} data-testid="front-open-app" onClick={toApp}>
-              {f.open}
-            </Link>
-          </div>
-          <p className={styles.privacyLine}>{f.privacyLine}</p>
+    <div className={styles.front} data-v5-screen="" data-testid="front-page">
+      <div className={styles.opening}>
+        <div className={styles.intro}>
+          <h1>{v.headline}</h1>
+          {narrowBig && actions}
+          <p className={styles.small}>{v.privacyLine}</p>
         </div>
-
-        <div className={styles.heroArt}>
-          <div className={styles.scenePanel}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a static hand-drawn SVG */}
-            <img className={styles.scene} src="/front/scene.svg" alt={f.sceneAlt} width={360} height={240} />
-          </div>
-          <div className={styles.mockups} aria-hidden="true">
-            <div className={styles.mockWindow}>
-              <div className={styles.mockTop}>
-                <span className={styles.pill}>
-                  <span className={styles.wave}>
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  {m.listening}
-                </span>
-                <span className={`${styles.chip} ${styles.chipOk}`}>{m.ok}</span>
-              </div>
-              <div className={styles.seg}>
-                <span className={styles.segOn}>{m.notesTab}</span>
-                <span>{m.everythingTab}</span>
-              </div>
-              <ul className={styles.mockNotes}>
-                <li>
-                  <span className={styles.time}>4:01</span> {m.n1}
-                </li>
-                <li>
-                  <span className={styles.time}>4:05</span> {m.n2}
-                </li>
-                <li>
-                  <span className={styles.time}>4:09</span> {m.n3}
-                </li>
-                <li className={styles.noteNew}>
-                  <span className={styles.time}>4:12</span> {m.n4}
-                </li>
-              </ul>
-            </div>
-            <div className={styles.mockStop}>
-              <p className={styles.stopWord}>{m.stopWord}</p>
-              <p className={styles.stopHang}>{m.stopHang}</p>
-              <p className={styles.stopWhy}>{m.stopWhy}</p>
-              <p className={styles.stopCall}>{m.stopCall}</p>
-            </div>
+        {!narrowBig && actions}
+      </div>
+      <section className={styles.example} data-testid="front-example" aria-label={v.example}>
+        <div className={styles.exampleHead}>
+          <strong>{v.example}</strong>
+          <span className={styles.desktopWarning}>{v.exampleWarning}</span>
+          <span className={styles.phoneWarning}>{v.exampleShort}</span>
+        </div>
+        <div className={styles.exampleBody}>
+          <Card tone="stop" data-testid="front-example-stop">
+            <h2><span className="v5-stop-word">{t.listening.v4.stop.word}</span></h2>
+            <h2>{t.listening.advice.stop.hangUp.long}</h2>
+            <p>{v.stopWhy}</p>
+          </Card>
+          <div className={styles.exampleNotes}>
+            <h2>{t.listening.v5.notesTitle}</h2>
+            <ul role="list">
+              {notes.map((note, index) => <NoteRow time={times[index]} newest={index === 4} className={styles.exampleNote} data-testid="front-example-note" key={times[index]}
+                warning={index === 3 ? { tone: "careful", label: t.listening.advice.careful.title } : index === 4 ? { tone: "stop", label: t.listening.v4.stop.word } : undefined}>{unbrokenNumbers(note)}</NoteRow>)}
+            </ul>
           </div>
         </div>
       </section>
-
-      <section className={styles.section} id="mch" aria-labelledby="mch-title" data-testid="front-tool">
-        <p className={styles.label}>{f.toolLabel}</p>
-        <h2 id="mch-title" className={styles.h2}>
-          {f.toolTitle}
-        </h2>
-        <p className={styles.sectionLede}>
-          <b>{f.toolLedeBold}</b> {f.toolLede}
-        </p>
-        <ul role="list" className={styles.points}>
-          <li>{f.points.free}</li>
-          <li>{f.points.sent}</li>
-          <li>{f.points.big}</li>
-        </ul>
-        <div className={styles.actions}>
-          <Link href="/my-calls" className={styles.primary} onClick={toApp}>
-            {f.open}
-          </Link>
-          <Link href="/demo" className={styles.secondary} onClick={toSample}>
-            {f.trySampleFirst}
-          </Link>
-        </div>
-      </section>
-
-      <section className={styles.section} id="why" aria-labelledby="why-title" data-testid="front-why">
-        <p className={styles.label}>{f.whyLabel}</p>
-        <h2 id="why-title" className={styles.h2}>
-          {f.whyTitle}
-        </h2>
+      <section className={styles.why} data-testid="front-why">
+        <h2>{v.statsTitle}</h2>
         <ul role="list" className={styles.stats}>
-          {stats.map((stat) => (
-            <li key={stat.href + stat.value} className={styles.stat} data-testid="front-stat">
-              <p className={styles.statValue}>{unbrokenNumbers(stat.value)}</p>
-              <p className={styles.statLabel}>{unbrokenNumbers(stat.label)}</p>
-              <p className={styles.statSource}>
-                {f.sourceLabel}{" "}
-                <a href={stat.href} target="_blank" rel="noopener noreferrer">
-                  {breakableAddress(stat.source)}
-                </a>
-              </p>
-            </li>
-          ))}
+          {stats.map(stat => <li key={stat.value} className={styles.stat} data-testid="front-stat">
+            <p className={styles.statValue}>{unbrokenNumbers(stat.value)}</p>
+            <div><p>{unbrokenNumbers(stat.label)}</p><a className={styles.small} href={stat.href} target="_blank" rel="noopener noreferrer">{stat.source}</a></div>
+          </li>)}
         </ul>
       </section>
-
-      <section className={styles.section} id="how" aria-labelledby="how-title" data-testid="front-how">
-        <p className={styles.label}>{f.howLabel}</p>
-        <h2 id="how-title" className={styles.h2}>
-          {f.howTitle}
-        </h2>
-        <ol role="list" className={styles.steps}>
-          <li>
-            <span>{f.steps.speaker}</span>
-          </li>
-          <li>
-            <span>
-              {f.steps.pressBefore}
-              <b>{f.steps.pressBold}</b>
-              {f.steps.pressAfter}
-            </span>
-          </li>
-          <li>
-            <span>{f.steps.notes}</span>
-          </li>
-        </ol>
-      </section>
-
-      <section className={styles.section} id="privacy" aria-labelledby="privacy-title" data-testid="front-privacy">
-        <p className={`${styles.label} ${styles.labelPeople}`}>{f.privacyLabel}</p>
-        <h2 id="privacy-title" className={styles.h2}>
-          {f.privacyTitle}
-        </h2>
-        <ul role="list" className={styles.points}>
-          <li>{n.sent}</li>
-          <li>{n.why}</li>
-          <li>{f.privacy.saved}</li>
-          <li>{f.privacy.mistakes}</li>
+      <div className={styles.about}>
+        <section data-testid="front-privacy">
+          <h2>{v.whoListens}</h2>
+          <p>{v.computer} {n.sent}</p>
+          <p>{n.why}</p>
+        </section>
+        <section>
+          <h2>{v.whoMade}</h2>
+          <p>{maker.p1}</p>
+          <p>{makerParts.length === 2 ? <>{makerParts[0]}<a href="https://holdoncheckfirst.org">{breakableAddress("holdoncheckfirst.org")}</a>{makerParts[1]}</> : maker.p2}</p>
+        </section>
+      </div>
+      <footer ref={end} className={styles.lost} data-testid="front-lost-money">
+        <h2>{f.lostTitle}</h2>
+        <p>{f.lostBody}</p>
+        <ul role="list">
+          <li><strong>{f.us.label}</strong> {f.us.before}{" "}<a href="https://reportfraud.ftc.gov">{breakableAddress(f.us.link)}</a> {f.us.middle}{" "}<a href="tel:+18779083360">{f.us.phone}</a>.</li>
+          <li><strong>{f.ca.label}</strong> {f.ca.before}{" "}<a href="tel:+18884958501">{f.ca.phone}</a>.</li>
         </ul>
-      </section>
-
-      <footer className={styles.siteFooter} data-testid="front-lost-money">
-        <div className={styles.wrap}>
-          <h2 className={styles.footerH2}>{f.lostTitle}</h2>
-          <p>{f.lostBody}</p>
-          <ul role="list" className={styles.reportList}>
-            <li>
-              <strong>{f.us.label}</strong> {f.us.before}{" "}
-              <a href="https://reportfraud.ftc.gov">{breakableAddress(f.us.link)}</a> {f.us.middle}{" "}
-              <a href="tel:+18779083360" className={styles.nw}>
-                {f.us.phone}
-              </a>
-              .
-            </li>
-            <li>
-              <strong>{f.ca.label}</strong> {f.ca.before}{" "}
-              <a href="tel:+18884958501" className={styles.nw}>
-                {f.ca.phone}
-              </a>
-              .
-            </li>
-          </ul>
-        </div>
       </footer>
+      <MoreBelow target={end} dockRef={dock} v5 />
     </div>
   );
 }

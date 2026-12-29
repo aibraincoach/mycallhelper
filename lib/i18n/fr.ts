@@ -133,6 +133,24 @@ export const fr: Messages = {
     notNow: "Pas maintenant",
     /** Issue 278: builder's Canadian French; flagged false until the reviewer passes it. */
     front: {
+      v5: {
+        headline: "Mettez l'appel sur haut-parleur. J'écouterai et vous dirai si cela ressemble à une fraude.",
+        privacyLine: "Gratuit. Aucune connexion. Je ne garde pas d'enregistrement. Vos notes restent sur votre appareil.",
+        startReal: "Commencer un vrai appel",
+        example: "Exemple d'appel",
+        exampleWarning: "Ce n'est pas un vrai avertissement. Voici ce que vous verriez lors d'un appel frauduleux.",
+        exampleShort: "Pas un vrai avertissement",
+        stopWhy: "On vous a demandé le code que la banque vous a envoyé par texto. Une vraie banque ne le demande jamais.",
+        n1: "Dit qu'il s'appelle Kevin.",
+        n2: "Dit qu'il travaille au service de prévention de la fraude de la banque.",
+        n3: "Dit qu'il y a un débit de 480 $ chez un marchand d'électronique.",
+        n4: "Dit que votre compte sera bloqué aujourd'hui.",
+        n5: "Vous demande de lire le code que la banque vous a envoyé par texto.",
+        statsTitle: "Les fraudes coûtent des milliards aux personnes âgées",
+        whoListens: "Qui écoute",
+        computer: "C'est un programme informatique qui écoute, pas une personne.",
+        whoMade: "Qui a créé cet outil",
+      },
       tagFree: "Gratuit",
       tag: "Aucun compte à créer. Fonctionne dans votre navigateur.",
       title: "Une aide calme qui écoute chaque appel avec vous.",
@@ -312,6 +330,11 @@ export const fr: Messages = {
   },
 
   allowMicrophone: {
+    v5: {
+      title: "Laissez-moi entendre l'appel",
+      lead: "Quand vous appuierez sur le bouton, votre navigateur vous demandera d'utiliser le microphone. Veuillez appuyer sur ",
+      how: "Comment je l'utilise",
+    },
     step: "Étape 1 sur 2",
     title: "Laissez-moi entendre l'appel.",
     lead: {
