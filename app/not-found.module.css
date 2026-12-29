@@ -48,7 +48,7 @@
   min-height: var(--button-primary-min-height);
   max-width: 100%;
   padding: var(--button-primary-padding);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;
@@ -114,7 +114,7 @@
   min-height: var(--button-primary-min-height);
   max-width: 100%;
   padding: var(--button-primary-padding);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-404-olive);
   color: var(--color-on-brand);
   font-family: inherit;
@@ -302,7 +302,7 @@
   min-height: var(--button-primary-min-height);
   max-width: 100%;
   padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;

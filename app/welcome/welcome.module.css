@@ -179,7 +179,7 @@
   max-width: 100%;
   padding: var(--button-primary-padding);
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;
@@ -344,7 +344,7 @@
 }
 
 :global(body):has(.onboarding) :global(header[data-testid="top-bar"] [data-testid="text-size-trigger"]) {
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-sheet);
 }
 
@@ -436,7 +436,7 @@
   min-height: 64px;
   padding: var(--space-4) var(--space-6);
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-brand);
   color: var(--color-on-brand);
   font-family: inherit;
@@ -470,7 +470,7 @@
   min-height: 64px;
   padding: var(--space-4) var(--space-5);
   border: 1.5px solid var(--color-ink);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-sheet);
   color: var(--color-ink);
   font-family: inherit;
@@ -695,7 +695,7 @@
   justify-content: center;
   min-height: 56px;
   padding: 0 var(--space-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-sheet);
   border: 1.5px solid var(--color-ink);
   color: var(--color-ink);

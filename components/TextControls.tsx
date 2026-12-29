@@ -47,6 +47,8 @@ function LanguageRow() {
 type TextControlsProps = {
   settings: Settings;
   onChange: (next: Settings) => void;
+  v5?: boolean;
+  compact?: boolean;
 };
 
 const PANEL_ID = "readability-controls";
@@ -60,7 +62,7 @@ function barLevel(level: "ok" | "careful" | "stop" | undefined): keyof typeof LE
 // Slice 41 step 1 (S3), Granola 18:51Z–02:55Z: one "Aa" button at every width opens the
 // Display sheet: text size (− / + round 44px buttons), high contrast switch, language.
 // Escape, the close button, or a press on the scrim closes it.
-export function TextControls({ settings, onChange }: TextControlsProps) {
+export function TextControls({ settings, onChange, v5 = false, compact = false }: TextControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -149,6 +151,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
       {open ? (
         <div
           className={styles.backdrop}
+          data-v5-legacy={v5 ? "" : undefined}
           aria-hidden="true"
           data-testid="display-backdrop"
           onClick={close}
@@ -159,6 +162,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         id={PANEL_ID}
         ref={sheetRef}
         className={styles.sheet}
+        data-v5-legacy={v5 ? "" : undefined}
         data-open={open ? "true" : "false"}
         data-testid="readability-controls"
         role="dialog"
@@ -251,19 +255,19 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
   );
 
   return (
-    <div className={styles.controls} ref={rootRef}>
+    <div className={v5 ? styles.v5Controls : styles.controls} ref={rootRef}>
       <button
         type="button"
         ref={triggerRef}
-        className={styles.trigger}
+        className={v5 ? styles.v5Trigger : styles.trigger}
         aria-expanded={open}
         aria-controls={PANEL_ID}
-        aria-label={t.textControls.triggerLabel}
+        aria-label={v5 ? t.textControls.textSize : t.textControls.triggerLabel}
         data-testid="text-size-trigger"
         onClick={() => setOpen((value) => !value)}
       >
-        <span className={styles.triggerAa} aria-hidden="true">
-          {t.textControls.aa}
+        <span className={v5 ? undefined : styles.triggerAa} aria-hidden="true">
+          {v5 && !compact ? t.textControls.textSize : t.textControls.aa}
         </span>
       </button>
 

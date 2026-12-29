@@ -162,7 +162,7 @@
   min-height: var(--button-primary-min-height);
   padding: var(--space-3) var(--space-5);
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   font: inherit;
   font-size: calc(20px * var(--text-scale));
   font-weight: 700;

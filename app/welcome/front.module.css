@@ -57,7 +57,7 @@
   margin: 0;
   padding: 6px 14px 6px 6px;
   border: 1px solid var(--color-rule);
-  border-radius: 999px;
+  border-radius: var(--r-control);
   background: var(--color-front-surface);
   font-size: calc(16px * var(--text-scale));
   font-weight: 600;
@@ -65,7 +65,7 @@
 .tagFree {
   background: var(--color-front-free);
   color: var(--color-front-free-text, var(--color-text));
-  border-radius: 999px;
+  border-radius: var(--r-control);
   padding: 3px 10px;
   font-weight: 700;
   font-size: calc(15px * var(--text-scale));
@@ -118,7 +118,7 @@
   justify-content: center;
   min-height: calc(48px + 8px * var(--text-scale));
   padding: 14px 32px;
-  border-radius: 999px;
+  border-radius: var(--r-control);
   background: var(--color-brand);
   color: var(--color-front-surface);
   font-weight: 700;
@@ -134,7 +134,7 @@
   justify-content: center;
   min-height: calc(48px + 8px * var(--text-scale));
   padding: 14px 28px;
-  border-radius: 999px;
+  border-radius: var(--r-control);
   border: 1px solid var(--color-text);
   background: var(--color-front-surface);
   color: var(--color-text);
@@ -198,7 +198,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-control);
   background: var(--color-listening-wash);
   color: var(--color-listening);
   font-weight: 600;
@@ -215,7 +215,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-control);
   font-weight: 700;
   font-size: 14px;
 }
@@ -256,7 +256,7 @@
 .stopCall {
   margin: 28px 0 0;
   padding: 12px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-control);
   background: var(--color-front-surface);
   color: var(--color-stop);
   text-align: center;
