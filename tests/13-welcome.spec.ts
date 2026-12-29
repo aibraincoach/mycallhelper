@@ -497,8 +497,9 @@ for (const screen of SCREENS) {
 
           // No horizontal scroll, nothing pushed off the side.
           expect(m.scrollWidth).toBeLessThanOrEqual(m.innerWidth);
-          // The signed V5 app header is a single 72px row.
-          expect(m.barHeight).toBe(72);
+          // The front and My calls use the signed 72px V5 header. The helper form
+          // retains its own 60px legacy header until its Step 5 migration.
+          expect(m.barHeight).toBe(screen.name === "welcome-edit" ? 60 : 72);
           expect(m.barScroll).toBeLessThanOrEqual(m.barClient + 1);
           expect(m.barLeftScroll).toBeLessThanOrEqual(m.barLeftClient + 1);
           // Every control is at least 44x44 and inside the viewport.
