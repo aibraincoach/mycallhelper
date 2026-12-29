@@ -539,6 +539,16 @@ export const es: Messages = {
         realTitle: "Su llamada",
       },
     },
+    v5: {
+      calmTitle: "Todavía no hay señales de alerta",
+      calmRule: "Si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o ver su pantalla, por favor cuelgue.",
+      sayThis: "Diga esto primero",
+      notesTitle: "Lo que dijeron",
+      saidJustNow: "Acaban de decir",
+      whatToDo: "Qué hacer",
+      reconnecting: "Reconectando…",
+      quietFix: "Por favor suba el volumen del altavoz de su teléfono o acerque el teléfono.",
+    },
     quietCard: {
       title: "No puedo oír la llamada",
       fix: "Suba el volumen del altavoz o acerque el teléfono.",

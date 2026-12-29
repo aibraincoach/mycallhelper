@@ -544,6 +544,16 @@ export const fr: Messages = {
         realTitle: "Votre appel",
       },
     },
+    v5: {
+      calmTitle: "Aucun signe d'alerte pour le moment",
+      calmRule: "Si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou de voir votre écran, veuillez raccrocher.",
+      sayThis: "Dites d'abord ceci",
+      notesTitle: "Ce qui a été dit",
+      saidJustNow: "À l'instant",
+      whatToDo: "Que faire",
+      reconnecting: "Reconnexion…",
+      quietFix: "Veuillez monter le volume du haut-parleur de votre téléphone ou rapprocher le téléphone.",
+    },
     quietCard: {
       title: "Je n'entends pas l'appel",
       fix: "Montez le volume du haut-parleur ou rapprochez le téléphone.",

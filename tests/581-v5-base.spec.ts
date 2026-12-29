@@ -41,7 +41,7 @@ for (const { width, height, textStep } of sizes) {
     }));
     for (const m of metrics) {
       expect(m.height).toBeGreaterThanOrEqual(56);
-      expect(m.width).toBeCloseTo(width < 600 ? width - 40 : 280, 0);
+      expect(m.width).toBeCloseTo(width < 600 ? width - (width < 360 && textStep >= 3 ? 16 : 40) : 280, 0);
       expect(m.radius).toBe("12px");
       expect(m.size).toBe(`${20 * scale}px`);
       expect(m.weight).toBe("700");
@@ -52,7 +52,7 @@ for (const { width, height, textStep } of sizes) {
     const card = page.getByTestId("v5-proof-card");
     await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(card).toHaveCSS("border-radius", "16px");
-    await expect(card).toHaveCSS("padding", "24px");
+    await expect(card).toHaveCSS("padding", width < 360 && textStep >= 3 ? "12px" : "24px");
     await expect(page.locator("[data-v5-note][data-newest=true]")).toHaveCSS("background-color", "rgb(239, 236, 229)");
     await expect(page.locator("[data-v5-note][data-newest=true]")).toHaveCSS("font-weight", "700");
     await expect(page.locator("[data-v5-list-row]")).toHaveCount(4);

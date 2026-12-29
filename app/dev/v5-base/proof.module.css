@@ -9,6 +9,6 @@
 
 @media (max-width: 599.98px) {
   .actions { flex-direction: column-reverse; }
-  .stopActions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; padding: var(--s-2) 20px; background: var(--c-card); border-top: 1px solid var(--c-line); }
+  .stopActions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; padding: var(--s-2) var(--v5-phone-gutter); background: var(--c-card); border-top: 1px solid var(--c-line); }
   .proof[data-tone="stop"] { padding-bottom: calc(2 * max(var(--h-button), var(--t-body) * 1.5 + 19px) + var(--s-1) + var(--s-4)); }
 }

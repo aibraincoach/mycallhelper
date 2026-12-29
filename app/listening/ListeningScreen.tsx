@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
 import { heardNothing } from "@/lib/calls/heard-nothing";
@@ -14,14 +14,11 @@ import { preloadEarlyAudioWorklet } from "@/lib/listening/early-audio";
 import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
 import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
 import { endCall, newListeningWrites, summaryUrl } from "@/lib/listening/end-call";
-import { formatElapsed, listeningBarStore } from "@/lib/listening/top-bar-store";
+import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, callOutcome, cardReason, shownNotes, type LevelState } from "@/lib/listening/level";
 import { addReasons, type Signs } from "@/lib/listening/warning-signs";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
-import { useLiveFit } from "@/lib/listening/use-live-fit";
-import { useTallestReason, useWarningRoom } from "@/lib/listening/use-warning-room";
-import { fitActions } from "@/lib/listening/fit-actions";
 import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
@@ -35,21 +32,14 @@ import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
 import type { TranscriptSegment } from "@/components/TranscriptRows";
 import { LiveWords } from "./LiveWords";
-import { localeOf, messages, type Lang } from "@/lib/i18n";
-import { dayHeading } from "@/lib/calls/group-by-day";
-import { formatClockTime } from "@/lib/time/clock";
+import { messages, type Lang } from "@/lib/i18n";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
-import { CardBelow, MoreBelow } from "@/components/MoreBelow";
-import { NotHearingMark } from "@/components/TopBar";
-import { useBarFit } from "@/components/useBarFit";
-import "./listening-artboard.css";
+import { Button } from "@/components/v5/Button";
+import { Card } from "@/components/v5/Card";
+import "./v5-listening.css";
 
-// The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
-// Three zones per packet §0: the top bar (pill, "Stop listening" or nothing
-// during STOP), the Advice panel (pinned status block; calm reference card)
-// and the Notes. The page is exactly the screen's height and never scrolls;
-// drop steps are applied live by useLiveFit until the pinned block fits.
+// The live call lifecycle feeds the V5 status, notes and controls.
 
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
 const SAMPLE_TAIL_MS = 800;
@@ -73,19 +63,6 @@ const CONNECT_FADE_MS = 240;
 const CHECK_WAIT_MS = 20_000;
 
 type ConnectPhase = "connecting" | "connected" | "failed";
-
-/** The five live bars: grey while connecting ("not yet"), green once hearing. */
-function ConnectBars({ className, testId }: { className?: string; testId?: string }) {
-  return (
-    <svg className={className} width="56" height="48" viewBox="0 0 28 24" aria-hidden="true" focusable="false" data-testid={testId}>
-      <rect x="1" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
-      <rect x="6" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
-      <rect x="11" y="2" width="3" height="20" rx="1.5" fill="currentColor" />
-      <rect x="16" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
-      <rect x="21" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
-    </svg>
-  );
-}
 
 function newCallRecord(lang: Lang = "en"): CallRecord {
   return {
@@ -186,24 +163,6 @@ async function openSource(
   return openMicrophone();
 }
 
-/** V4 call screen (issue 318): the bottom-bar timer is plain text ("0:06"), not a pill. */
-function V4Timer() {
-  const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!listening) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [listening]);
-  if (!listening) return null;
-  const elapsed = listening.stopped === true ? (listening.stoppedElapsedMs ?? 0) : now - listening.startedAt;
-  return (
-    <span className="listen-timer" data-testid="listening-timer">
-      {formatElapsed(elapsed)}
-    </span>
-  );
-}
-
 export function ListeningScreen() {
   const t = useT();
   const words = t.listening;
@@ -302,14 +261,13 @@ export function ListeningScreen() {
   // itself, and "Start again" in progress.
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
-  /** The floating bottom bar (waveform + Stop) on screens tall enough for it; short
-      screens keep Stop in the top bar so problem cards and notes never lose their room. */
-  const [bottomBar, setBottomBar] = useState(false);
-  useEffect(() => {
-    const update = () => setBottomBar(window.innerHeight >= 701);
+  const [phoneLayout, setPhoneLayout] = useState(false);
+  useLayoutEffect(() => {
+    const query = window.matchMedia("(max-width: 599.98px)");
+    const update = () => setPhoneLayout(query.matches);
     update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
   const [restarting, setRestarting] = useState(false);
   const restartingRef = useRef(false);
@@ -1426,7 +1384,7 @@ export function ListeningScreen() {
     const stopShowing = !callEnded && levelState.level === "stop";
     // One small floating bar at the bottom carries Stop on tall screens; short screens keep
     // Stop in the top bar (never two buttons).
-    const bottomStop = bottomBar;
+    const bottomStop = true;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
     const stoppedOn = !!stopped || callEnded;
@@ -1467,7 +1425,7 @@ export function ListeningScreen() {
         level: levelState.level,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, bottomBar, connectPhase, callEnded]);
+  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1675,35 +1633,6 @@ export function ListeningScreen() {
       stopEmail = { phase: "failed", helperName };
     }
   }
-  const fitKey = [
-    JSON.stringify([levelState.reasons, levelState.signs, levelState.onCard]),
-    helper?.phone ?? "",
-    showReminder,
-    shownProblem ?? "",
-    notHearing,
-    problemShowing,
-    // Slice 48 part 2 (review of PR 216): the card's busy/failed copy changes the fit, so re-fit.
-    retrying,
-    retryFailed,
-    stopped ?? "",
-    wakeTip,
-    hearing,
-    // Issue 281: live speech mounts and grows the rows, so it re-fits too.
-    segments.map((s) => `${s.at}:${s.text}`).join("\n"),
-    partial,
-    stopEmail.phase,
-    emailFields.helperEmailedAt ?? "",
-    emailFields.helperEmailFailed ?? "",
-    emailFields.helperEmailNotConfirmed ?? "",
-    noteSaveFailed,
-    helperCanEmail,
-    cleared,
-    connectPhase,
-    connectSlow,
-    connectRetrying,
-  ].join("|");
-  useLiveFit(rootRef, levelState.level, fitKey);
-
   const callStartIso = callRef.current?.startTime ?? new Date().toISOString();
   const elapsedNow = Math.max(0, Math.round((Date.now() - Date.parse(callStartIso)) / 1000));
   const allSegments: TranscriptSegment[] = partial
@@ -1712,14 +1641,6 @@ export function ListeningScreen() {
   const highlightQuotes =
     levelState.level === "careful" ? [...levelState.reasons, ...levelState.signs.map((s) => s.reason)].map((r) => r.quote) : levelState.level === "stop" ? levelState.reasons.map((r) => r.quote) : [];
 
-  // V4 meta line: "Sample call · Today, 10:30 AM" (sample) or "Today, 10:30 AM" (real call).
-  // Computed on the client only (SSR is UTC; the person's local time would mismatch).
-  const [metaDate, setMetaDate] = useState<string | null>(null);
-  const metaStartIso = callRef.current?.startTime ?? "";
-  useEffect(() => {
-    const start = metaStartIso ? new Date(metaStartIso) : new Date();
-    setMetaDate(`${dayHeading(start, new Date(), t)}, ${formatClockTime(start, localeOf(t))}`);
-  }, [metaStartIso, t]);
   // V4-4 (issue 318): one soft buzz on entering STOP, where supported (Android). iPhone has
   // no vibrate API; that is accepted (G10). Guarded so StrictMode's double effect buzzes once.
   const buzzedRef = useRef(false);
@@ -1784,483 +1705,141 @@ export function ListeningScreen() {
       el?.scrollTo({ top: 0, behavior: "instant" });
   }, [levelState.level, problemShowing]);
 
-  // Issues 413 and 444, the designer's one rule: every word of the card, calm included, fits above the bar, or the words
-  // scroll with the "More below" pill; the bar is un-pinned only where pinning leaves too few lines,
-  // and never in calm: Stop stays on screen.
-  const cardRef = useRef<HTMLDivElement>(null);
-  const cardEndRef = useRef<HTMLSpanElement>(null);
-  // Issue 382: the end of the connecting/problem card under a restored warning, for "More below".
-  const connectEndRef = useRef<HTMLSpanElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
-  const noBarRef = useRef<HTMLDivElement>(null);
-  const afterBarRef = useRef<HTMLDivElement>(null);
+  // At large print, the status and notes share a scroll above the pinned actions.
+  const [moreBelow, setMoreBelow] = useState(false);
   useLayoutEffect(() => {
-    const bar = afterBarRef.current;
-    if (!bar) return;
-    const measure = () => fitActions(bar);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    const settings = new MutationObserver(measure);
-    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
-    document.fonts.addEventListener("loadingdone", measure);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      settings.disconnect();
-      document.fonts.removeEventListener("loadingdone", measure);
-      window.removeEventListener("resize", measure);
+    const body = bodyRef.current;
+    if (!body) return;
+    const update = () => {
+      const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
+      setMoreBelow(phoneLayout && large && body.scrollTop + body.clientHeight < body.scrollHeight - 2);
     };
-  }, [!!afterCall, afterCall?.held, afterCall?.opening, t.listening.v4.after]);
-  // Issue 382: while a restored warning is on screen (reconnecting or failed reconnect), the
-  // card, its fit and "More below" work as when connected, so nothing jumps when it connects.
-  const cardShown = cleared && (connectPhase === "connected" || restoredWarning) && !afterCall;
-  // The live words, on every screen of a call but STOP.
-  const liveShown = cardShown && levelState.level !== "stop";
-  const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
-  const calmCard = cardName === "ok" || cardName === "say-this";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, spareDate: levelState.level === "stop", prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop, afterStop]);
-  const v4 = t.listening.v4;
-  useWarningRoom(
-    rootRef,
-    {
-      on: liveShown,
-      level: levelState.level,
-      card: cardName,
-      words: {
-        rowText: v4.cantHearNow, rowButton: t.problems.tryAgain, watchFor: v4.watchFor, rule: t.listening.hangUpRule, calm: v4.watchCalm,
-        title: words.advice.careful.title, theySaid: words.advice.careful.theySaid, todo: words.advice.careful.todo.long,
-      },
-    },
-    `${fitKey}|${barFit}|${levelState.notes.length}`,
-  );
-  useTallestReason(cardRef, levelState.level === "careful", cardReason(levelState)?.quote ?? "");
+    update();
+    const resize = new ResizeObserver(update);
+    resize.observe(body);
+    for (const child of body.children) resize.observe(child);
+    const settings = new MutationObserver(update);
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    body.addEventListener("scroll", update, { passive: true });
+    return () => { resize.disconnect(); settings.disconnect(); body.removeEventListener("scroll", update); };
+  }, [cleared, phoneLayout]);
 
   if (!cleared) return null;
 
   const a = words.advice;
-  const f = t.format;
-  const metaLine = metaDate === null ? null : isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
-  // Issue 435: a call with no title of its own never says "Listening" while the app can't hear.
-  // Issue 382: while reconnecting with a restored warning, the same title as the connected
-  // screen ("Not listening"), so the card does not jump when it connects.
-  const plainTitle = notHearing || restoredWarning ? t.listening.v4.notListening : words.listening;
-  // Issue 379 (designer, 2026-12-26): in calm, "Checking…" until a check has answered in this
-  // session; "Not checking" 20 seconds after the first words with no answer; then the tick.
-  const calmSpace = levelState.level === "ok" && !problemShowing && !quietCard;
-  const calmChip = calmSpace && checkAnswered;
-  const checkingChip = calmSpace && !checkAnswered && !(wordsHeard && checkWaitOver);
-  const notCheckingChip = calmSpace && !checkAnswered && wordsHeard && checkWaitOver;
-  const stopChip = levelState.level === "stop";
+  const stopShowing = levelState.level === "stop";
   const connected = connectPhase === "connected";
   const connecting = connectPhase === "connecting";
   const connectFailed = connectPhase === "failed";
+  const reminderShowing = showReminder && !problemShowing && !quietCard;
+  const checking = !checkAnswered && !(wordsHeard && checkWaitOver);
+  const notChecking = !checkAnswered && wordsHeard && checkWaitOver;
+  const showStatus = connected || restoredWarning || callEnded;
+  const liveShown = connected && !afterCall && !afterStop && (!phoneLayout || !stopShowing);
+  const stopListening = <Button kind="plain" onClick={() => void endListening(false)} busyLabel={saving ? t.topBar.saving : undefined} data-testid="stop-listening">{t.topBar.stopListening}</Button>;
+  const callHelper = personSet && helper?.phone ? (
+    <Button kind="stop-plain" href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`} data-testid="stop-call">{a.stop.call.short}{splitFirstName(helper.name).first}</Button>
+  ) : null;
+  const hangUp = <Button kind="stop-main" onClick={() => void endListening(true)} busyLabel={saving ? a.stop.saving : undefined} data-testid="i-hung-up">{a.stop.hungUp}</Button>;
+  const showSummary = <button type="button" className={`v5-call-link${phoneLayout ? "" : " v5-stop-link"}`} data-testid="after-see" onClick={openAfterStopSummary}>{t.listening.v4.after.seeSummary}</button>;
+
+  let controls;
+  if (afterStop) {
+    controls = <>{callHelper}{!callHelper && <p data-testid="stop-call-trust">{a.stop.callSomeone}</p>}{showSummary}</>;
+  } else if (afterCall) {
+    if (!afterCall.waiting) {
+      const open = () => {
+        // On phones the newly displayed main action occupies the old I hung up
+        // position. Ignore a second tap in the same transition window.
+        if (Date.now() - afterShownAtRef.current < 600) return;
+        setAfterCall(current => current ? { ...current, opening: true } : current);
+      };
+      controls = afterCall.held || afterCall.opening ? (
+        <Button kind="main" onClick={open} busyLabel={afterCall.opening ? t.listening.v4.after.opening : undefined} data-testid="after-see">{t.listening.v4.after.seeSummary}</Button>
+      ) : (
+        <>
+          <Button kind="main" onClick={open} data-testid="after-open">{t.listening.v4.after.openNow}</Button>
+          <Button kind="plain" onClick={() => {
+            if (Date.now() - afterShownAtRef.current < 600) return;
+            setAfterCall(current => current ? { ...current, held: true } : current);
+          }} data-testid="after-stay">{t.listening.v4.after.stayHere}</Button>
+        </>
+      );
+    }
+  } else if (stopShowing && showStatus) {
+    controls = phoneLayout ? <>{callHelper}{hangUp}</> : <>{hangUp}{callHelper}</>;
+  } else if (showStatus) {
+    if (listeningProblem?.kind === "stopped") {
+      controls = <><Button kind="main" onClick={listeningProblem.onStartAgain} busyLabel={listeningProblem.busy ? t.problems.tryingAgain : undefined} data-testid="start-again">{words.sessionStopped.startAgain}</Button>{stopListening}</>;
+    } else if (listeningProblem) {
+      controls = <><Button kind="main" onClick={listeningProblem.onTryAgain} busyLabel={listeningProblem.busy ? t.problems.tryingAgain : undefined} data-testid="listening-try-again">{t.problems.tryAgain}</Button>{stopListening}</>;
+    } else if (reminderShowing) {
+      controls = <><Button kind="main" onClick={() => {
+        const hadFocus = document.activeElement?.getAttribute("data-testid") === "said-it";
+        onSaidIt();
+        if (hadFocus) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="tip-card"]')?.focus({ preventScroll: true }));
+      }} data-testid="said-it">{a.saidIt}</Button>{stopListening}</>;
+    } else {
+      controls = stopListening;
+    }
+  } else if (connectFailed) {
+    controls = <><Button kind="main" ref={retryButtonRef} onClick={() => void retryConnect()} busyLabel={connectRetrying ? words.connecting.tryingAgain : undefined} data-testid="connect-try-again">{words.connecting.tryAgain}</Button><Button kind="plain" ref={cancelRef} onClick={goBack} data-testid={connectRetrying ? "cancel-connecting" : "connect-close"}>{connectRetrying ? words.connecting.cancel : words.connecting.close}</Button></>;
+  } else {
+    controls = <Button kind="plain" ref={cancelRef} onClick={goBack} data-testid="cancel-connecting">{words.connecting.cancel}</Button>;
+  }
+  const stopControls = stopShowing && !afterCall && showStatus;
+  const actionBar = controls ? <div className={`v5-call-actions${stopControls ? " v5-stop-actions" : ""}`} data-testid="listen-bar">{controls}</div> : null;
+  const recovery = !callEnded && restoredWarning && connectFailed
+    ? { busy: connectRetrying, onTryAgain: () => void retryConnect() }
+    : notHearing && problemNow
+      ? { busy: !!problemNow.busy, onTryAgain: problemNow.kind === "stopped" ? problemNow.onStartAgain : problemNow.onTryAgain }
+      : null;
+
   return (
-    <div
-      className="listening"
-      ref={rootRef}
-      data-level={levelState.level}
-      data-reminder="off"
-      data-say-this={showReminder ? "on" : undefined}
-      data-stacked={(showReminder && (problemShowing || quietCard)) || (notHearing && levelState.level === "careful") ? "on" : undefined}
-      data-problem={problemShowing ? "on" : "off"}
-      data-quiet-card={quietCard ? "on" : "off"}
-      data-mic={micStopped ? "stopped" : "on"}
-      data-stopped={stopped ? "on" : "off"}
-      data-connecting={connecting ? "true" : undefined}
-      data-connect-failed={connectFailed ? "true" : undefined}
-      data-just-connected={justConnected ? "true" : undefined}
-      data-testid="listening"
-    >
-      {/* Designer 18:51Z / V3: the Granola document header — serif title and one 17px
-          hang-up line. The date and Notes chips are gone during a call (V3 hit list item 2).
-          Designer 4:02Z: while connecting the title is "Getting ready to listen"; once
-          connected it is the caller when known, else "Listening" (issue 282 audit item 2). */}
-      {/* V4 call screen (issue 318): meta line, then a Literata title. The hang-up rule
-          moves into the fixed warning space's calm tip card; "Say this first" is gone. */}
-      <header className="listen-head" data-testid="listen-head">
-        {metaLine !== null ? (
-          <p className="v4-meta" data-testid="listen-meta">
-            {metaLine}
-          </p>
-        ) : null}
-        <h1 className="listen-title">
-          {callEnded
-            ? t.listening.v4.after.realTitle
-            : isDemo
-              ? plainTitle
-              : connected || restoredWarning
-                ? callRef.current?.title?.trim() || plainTitle
-                : connectFailed && !connectRetrying
-                  ? t.listening.v4.notListening
-                  : words.connecting.title}
-        </h1>
-        {connecting && !isDemo && !restoredWarning ? (
-          <p className="listen-tell-them" data-testid="connecting-tell-them">
-            {words.connecting.tellThem}
-          </p>
-        ) : null}
-      </header>
-      {wakeTip ? (
-        <p className="wake-tip" data-testid="wake-tip">
-          {words.wakeTip}
-        </p>
-      ) : null}
-      <div className="listening-body" data-listening-body ref={bodyRef}>
-        {connected ? (
-          <>
-            <AdvicePanel
-              state={levelState}
-              problem={listeningProblem}
-              notHearing={
-                notHearing && problemNow
-                  ? problemNow.kind === "stopped"
-                    ? { busy: !!problemNow.busy, onTryAgain: problemNow.onStartAgain }
-                    : { busy: !!problemNow.busy, onTryAgain: problemNow.onTryAgain }
-                  : null
-              }
-              helper={helper}
-              personSet={personSet}
-              stopEmail={stopEmail}
-              showReminder={showReminder}
-              justSaid={justSaid}
-              quiet={quietCard}
-              onSaidIt={onSaidIt}
-              onHungUp={() => void endListening(true)}
-              onFalseAlarm={onFalseAlarm}
-              saving={saving}
-              after={afterCall}
-              afterHangUp={afterStop}
-              live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
-              cardRef={cardRef}
-              endRef={cardEndRef}
-            />
-            <div className="notes-placeholder" data-testid="notes-saved-hint">
-              {words.notesSaved}
-            </div>
-            <p className="v4-said-label">{t.listening.v4.theySaid}</p>
-            <NotesPanel
-              state={levelState}
-              segments={allSegments}
-              quotes={highlightQuotes}
-              voicesNote={words.notes.voicesNote}
-              times={noteTimesRef.current}
-              startedAt={callStartIso}
-              saveFailed={noteSaveFailed}
-              view="notes"
-            />
-          </>
-        ) : (
-          <>
-          {/* Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same
-              warning card at once, before reconnecting, and it stays if the reconnect fails; the
-              problem card waits under it. It leaves only through "I hung up", "This is a false
-              alarm", or the person ending the call. */}
-          {restoredWarning ? (
-            <AdvicePanel
-              state={levelState}
-              problem={null}
-              notHearing={null}
-              helper={helper}
-              personSet={personSet}
-              stopEmail={stopEmail}
-              showReminder={false}
-              justSaid={justSaid}
-              quiet={false}
-              onSaidIt={onSaidIt}
-              onHungUp={() => void endListening(true)}
-              onFalseAlarm={onFalseAlarm}
-              saving={saving}
-              after={afterCall}
-              afterHangUp={afterStop}
-              live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
-              cardRef={cardRef}
-              endRef={cardEndRef}
-              notesShown={false}
-            />
-          ) : null}
-          {/* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing
-             jumps when it connects): five grey bars pulsing, "Connecting…" and the hint, then
-             the failed card after 15 s or any error. Never claims to hear the call. */}
-          <section
-            className="notes listen-connect-area"
-            data-notes
-            aria-label={words.notes.label}
-            data-testid="listen-connect-area"
-          >
-            {connecting ? (
-              <div
-                className="listen-connect"
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-                data-testid="listen-connecting"
-              >
-                <ConnectBars className="listen-connect-bars" testId="connecting-bars" />
-                <p className="listen-connect-line">{words.connecting.line}</p>
-                <p className="listen-connect-hint" data-testid="connecting-hint">
-                  {connectSlow ? words.connecting.slow : words.connecting.hint}
-                </p>
-              </div>
-            ) : (
-              /* Item 9 (board Missing-D frame 12): white card with a 2px ink edge; Try again is
-                 full width below the card and Go back is an outline pill under it. */
-              <div className="listen-connect-failed-wrap">
-                <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
-                  <h2 className="problem-title">
-                    <span>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</span>
-                  </h2>
-                  <p className="problem-text">{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
-                </div>
-                <button
-                  ref={retryButtonRef}
-                  type="button"
-                  className="connect-try-again"
-                  onClick={() => void retryConnect()}
-                  disabled={connectRetrying}
-                  aria-busy={connectRetrying ? "true" : undefined}
-                  data-testid="connect-try-again"
-                >
-                  {connectRetrying ? words.connecting.tryingAgain : words.connecting.tryAgain}
-                </button>
-                {/* Designer on PR 529: Close in the failed bar is the way out. Go back stays only
-                    where that Close is not shown, including a failed reconnect under a warning. */}
-                {connectFailed && !connectRetrying && !restoredWarning ? null : (
-                  <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
-                    {words.connecting.goBack}
-                  </button>
-                )}
-              </div>
-            )}
-            {/* The notes box can shrink and clip its end; this line is the real end More below watches. */}
-            <span ref={connectEndRef} className="v4-card-end" aria-hidden="true" />
-          </section>
-          </>
-        )}
-        {justConnected ? (
-          <div className="listen-connect-leaving" aria-hidden="true" data-testid="listen-connect-leaving">
-            <ConnectBars className="listen-connect-bars is-connected" />
-          </div>
-        ) : null}
-      </div>
-      {cardShown && (levelState.level !== "stop" || restoredWarning || barFit !== "fits") ? (
-        <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
-          {restoredWarning ? (
-            /* Issue 382: under a restored warning the connecting/problem card is the last thing
-               in the body; "More below" points at its end. */
-            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} />
-          ) : levelState.level !== "stop" ? (
-            <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
-          ) : barFit === "pinned" ? (
-            <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
+    <div className="listening v5-listening" ref={rootRef} data-v5-screen="" data-level={levelState.level}
+      data-reminder="off" data-say-this={reminderShowing ? "on" : undefined} data-problem={problemShowing ? "on" : "off"}
+      data-quiet-card={quietCard ? "on" : "off"} data-mic={micStopped ? "stopped" : "on"} data-stopped={stopped ? "on" : "off"}
+      data-connecting={connecting ? "true" : undefined} data-connect-failed={connectFailed ? "true" : undefined}
+      data-just-connected={justConnected ? "true" : undefined} data-testid="listening">
+      <div className="listening-body v5-listening-body" data-listening-body ref={bodyRef}>
+        <div className="v5-status-column">
+          {showStatus ? (
+            <AdvicePanel state={levelState} problem={listeningProblem} notHearing={recovery} warningQuiet={hearing === "quiet"}
+              personSet={personSet} stopEmail={stopEmail} showReminder={reminderShowing} justSaid={justSaid} quiet={quietCard}
+              checking={checking} notChecking={notChecking} onFalseAlarm={onFalseAlarm} saving={saving} after={afterCall} afterHangUp={afterStop}
+              actions={!phoneLayout && !stopControls ? actionBar : undefined}
+              stopActions={!phoneLayout && stopControls ? actionBar : undefined} />
           ) : (
-            <MoreBelow key={`${cardName}-page`} target={barRef} />
+            <>
+              {connecting ? (
+                <Card tone="plain" className="listen-connect" role="status" aria-live="polite" aria-busy="true" data-testid="listen-connecting">
+                  <h2>{words.connecting.title}</h2>
+                  <p data-testid="connecting-hint">{connectSlow ? words.connecting.slow : words.connecting.hint}</p>
+                  {!isDemo && <p className="v5-call-small" data-testid="connecting-tell-them">{words.connecting.tellThem}</p>}
+                </Card>
+              ) : (
+                <Card tone="plain" className="problem-card" data-testid="listen-connect-failed">
+                  <h2>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</h2>
+                  <p>{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
+                </Card>
+              )}
+              {!phoneLayout && actionBar}
+            </>
           )}
+          {wakeTip && <p className="v5-call-small wake-tip" data-testid="wake-tip">{words.wakeTip}</p>}
         </div>
-      ) : null}
-      {/* Owner (issues 250, 465): the words as they are spoken, above the bottom bar. */}
-      {liveShown ? <LiveWords place="bar" segments={allSegments} muted={notHearing} /> : null}
-      {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
-          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). After a failed
-          connect the bar stays at every height: Not listening and Close, or Connecting and Cancel
-          while Try again runs. */}
-      {/* Issue 382: with a restored warning the warning's own bar shows while reconnecting and
-          after a failed reconnect (STOP: I hung up + Call Sarah; Be careful: the status bar with
-          Stop), the same as when connected. */}
-      {(restoredWarning ? stopChip || bottomBar : connectFailed || bottomBar || (connected && stopChip) || afterCall || afterStop) ? (
-        connected || restoredWarning ? (
-          afterStop ? (
-            /* Designer, PR 507: after-call STOP. See the summary, then Call. No automatic move. */
-            <div
-              key="after-stop-bar"
-              ref={barRef}
-              className="listen-bar v4-stop-bar"
-              data-testid="listen-bar"
-              data-after-hangup={personSet && helper?.phone ? "helper" : "trust"}
-            >
-              {personSet && helper?.phone ? (
-                <>
-                  <button
-                    type="button"
-                    className="v4-bar-secondary"
-                    data-testid="after-see"
-                    onClick={openAfterStopSummary}
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
-                  </button>
-                  <a
-                    className="v4-bar-primary"
-                    href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
-                    data-testid="stop-call"
-                  >
-                    <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
-                  </a>
-                </>
-              ) : (
-                <>
-                  <span className="v4-after-stop-trust" data-testid="stop-call-trust">{a.stop.callSomeone}</span>
-                  <button
-                    type="button"
-                    className="v4-bar-secondary v4-bar-hug"
-                    data-testid="after-see"
-                    onClick={openAfterStopSummary}
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
-                  </button>
-                </>
-              )}
-            </div>
-          ) : afterCall ? (
-            /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
-            <div key="after-bar" ref={afterBarRef} className="listen-bar v4-after-bar" data-testid="listen-bar">
-              {afterCall.waiting ? null : afterCall.held || afterCall.opening ? (
-                <button
-                  key="after-see"
-                  type="button"
-                  className="v4-bar-primary"
-                  onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
-                  disabled={afterCall.opening}
-                  data-testid="after-see"
-                >
-                  <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    key="after-stay"
-                    type="button"
-                    className="v4-bar-outline"
-                    onClick={() => {
-                      // N11: ignore the second tap of a double tap on I hung up (600ms window).
-                      if (Date.now() - afterShownAtRef.current < 600) return;
-                      setAfterCall((a) => (a ? { ...a, held: true } : a));
-                    }}
-                    data-testid="after-stay"
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.stayHere}</span>
-                  </button>
-                  <button
-                    key="after-open"
-                    type="button"
-                    className="v4-bar-primary"
-                    onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
-                    data-testid="after-open"
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.openNow}</span>
-                  </button>
-                </>
-              )}
-            </div>
-          ) : stopChip ? (
-            /* V4-4: on STOP the bottom bar swaps Stop for I hung up (olive) and Call <name>
-               (outline), half width each; with no trusted person set I hung up goes full width. */
-            <div key="stop-bar" ref={barRef} className="listen-bar v4-stop-bar" data-testid="listen-bar">
-              <button
-                key="i-hung-up"
-                type="button"
-                className="v4-bar-primary"
-                onClick={() => void endListening(true)}
-                disabled={saving}
-                data-testid="i-hung-up"
-              >
-                <span className="v4-action-label">{saving ? a.stop.saving : a.stop.hungUp}</span>
-              </button>
-              {personSet && helper?.phone ? (
-                <a
-                  className="v4-bar-outline"
-                  href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
-                  data-testid="stop-call"
-                >
-                  <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
-                </a>
-              ) : null}
-            </div>
-          ) : (
-          <div ref={barRef} className="listen-bar" data-testid="listen-bar">
-            {calmChip ? (
-              <span className="bar-status" data-testid="bar-status">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M5 12l5 5 9-10" />
-                </svg>
-                {a.calm.title.short}
-              </span>
-            ) : checkingChip ? (
-              <span className="bar-status bar-status-checking" data-testid="bar-status">
-                {t.listening.v4.checking}
-              </span>
-            ) : notCheckingChip ? (
-              <span className="bar-status bar-status-off" data-testid="bar-status">
-                <NotHearingMark className="bar-status-mark" />
-                {t.listening.v4.notChecking}
-              </span>
-            ) : stopChip ? (
-              <span className="bar-status bar-status-stop" data-testid="bar-status">
-                <span aria-hidden="true">●</span>
-                {t.myCalls.verdict.stop}
-              </span>
-            ) : problemShowing ? (
-              <span className="bar-status bar-status-off" data-testid="bar-status">
-                <NotHearingMark className="bar-status-mark" />
-                {notHearing ? t.listening.v4.notListening : t.listening.v4.notChecking}
-              </span>
-            ) : levelState.level === "careful" ? (
-              <span className="bar-status bar-status-careful" data-testid="bar-status">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 2.5l10.5 18.5H1.5z" fill="currentColor" />
-                  <path d="M12 9.5v5" style={{ stroke: "var(--color-careful-card)" }} strokeWidth="2.6" strokeLinecap="round" />
-                  <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-careful-card)" }} />
-                </svg>
-                {a.careful.title}
-              </span>
-            ) : null}
-            <V4Timer />
-            <button
-              type="button"
-              className={`stop-bottom${levelState.level === "ok" && !problemShowing ? " stop-bottom-secondary" : ""}`}
-              onClick={() => void endListening(false)}
-              disabled={saving}
-              data-testid="stop-listening"
-            >
-              <span className="v4-stop-mark" aria-hidden="true" />
-              {saving ? t.topBar.saving : words.stopButton}
-            </button>
-          </div>
-          )
-        ) : connectFailed && !connectRetrying ? (
-          /* Issue 492: after a failed connect, Not listening and Close. The card keeps Try again. */
-          <div className="listen-bar listen-bar-failed" data-testid="listen-bar">
-            <span className="bar-status bar-status-off" data-testid="bar-status">
-              <NotHearingMark className="bar-status-mark" />
-              {t.listening.v4.notListening}
-            </span>
-            <button
-              type="button"
-              className="v4-bar-secondary v4-bar-hug"
-              onClick={goBack}
-              data-testid="connect-close"
-            >
-              {words.connecting.close}
-            </button>
-          </div>
-        ) : (
-          /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, secondary Cancel pill
-             in the Stop button's place; no timer yet. Try again uses this same bar. */
-          <div className="listen-bar listen-bar-connecting" data-testid="listen-bar">
-            <span className="listen-connect-label" data-testid="connecting-bar-label">
-              {words.connecting.line}
-            </span>
-            <button
-              ref={cancelRef}
-              type="button"
-              className="stop-bottom connect-cancel stop-bottom-secondary"
-              onClick={goBack}
-              data-testid="cancel-connecting"
-            >
-              {words.connecting.cancel}
-            </button>
-          </div>
-        )
-      ) : null}
+        <div className="v5-notes-column">
+          <h2>{words.v5.notesTitle}</h2>
+          <NotesPanel state={levelState} segments={allSegments} quotes={highlightQuotes}
+            voicesNote={words.notes.voicesNote} times={noteTimesRef.current} startedAt={callStartIso} saveFailed={noteSaveFailed} view="notes" />
+          {liveShown && <LiveWords place="bar" segments={allSegments} muted={notHearing} />}
+        </div>
+      </div>
+      {moreBelow && <div className="v5-more-wrap"><button type="button" className="v5-more-below" data-testid="more-below" onClick={() => {
+        const body = bodyRef.current;
+        if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 40) });
+      }}>{t.pageScroll.moreBelow} ↓</button></div>}
+      {phoneLayout && actionBar}
     </div>
   );
 }

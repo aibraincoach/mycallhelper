@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import styles from "./parts.module.css";
 
 export type ButtonKind = "main" | "plain" | "stop-main" | "stop-plain";
@@ -12,8 +12,8 @@ type SharedProps = {
   busyLabel?: ReactNode;
   reason?: ReactNode;
 };
-type NativeProps = SharedProps & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "disabled"> & { href?: never };
-type LinkProps = SharedProps & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "href"> & { href: string };
+type NativeProps = SharedProps & Omit<ComponentPropsWithRef<"button">, "children" | "disabled"> & { href?: never };
+type LinkProps = SharedProps & Omit<ComponentPropsWithRef<"a">, "children" | "href"> & { href: string };
 
 /** One V5 button; the caller supplies the action and any reason beneath it. */
 export function Button(props: NativeProps | LinkProps) {
