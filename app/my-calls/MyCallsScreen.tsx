@@ -545,7 +545,7 @@ export function MyCallsScreen() {
         {deletableCount > 0 && <button type="button" className={`${styles.textLink} ${styles.deleteAllCalls}`} data-testid="delete-all-calls" ref={deleteAllButtonRef} onClick={() => void openDeleteAll()}>{m.deleteAllCalls}</button>}
         <span className={styles.listEnd} ref={listEndRef} aria-hidden="true" />
       </div>
-      {isPhone && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={listEndRef} dock={dockHeight} v5 />}
+      {isPhone && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={listEndRef} dock={dockHeight} dockRef={dockRef} v5 />}
       {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card">{actions}</section>}
       {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" data-pinned={deleteAllPinned} aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
         onCancel={e => { e.preventDefault(); if (!deletingAll) closeDeleteAll(); }} onClose={() => setShowDeleteAll(false)}>

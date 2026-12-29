@@ -63,6 +63,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   const actionsRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const formEndRef = useRef<HTMLSpanElement>(null);
+  const fieldsRef = useRef<HTMLElement>(null);
   const flowEndRef = useRef<HTMLSpanElement>(null);
   /** Height of the pinned bar; 0 where it follows the form instead. */
   const [dockH, setDockH] = useState<number | null>(null);
@@ -243,7 +244,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               data-testid="helper-form"
               className={styles.editForm}
             >
-              <section className={styles.editFields}>
+              <section className={styles.editFields} ref={fieldsRef}>
               {unreadable ? (
                 <p className={styles.unreadableCard} data-testid="helper-unreadable">
                   {w.unreadable}
@@ -356,7 +357,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               <span ref={formEndRef} className={styles.formEnd} aria-hidden="true" />
               </section>
 
-              {dockH !== null && <MoreBelow target={dockH > 0 ? formEndRef : flowEndRef} dockRef={actionsRef} v5 />}
+              {dockH !== null && <MoreBelow target={dockH > 0 ? formEndRef : flowEndRef} dockRef={actionsRef} clipContent={fieldsRef} v5 />}
 
 
               <div

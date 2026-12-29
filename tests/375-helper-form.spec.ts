@@ -25,6 +25,7 @@ for (const [width, height] of SIZES) {
     await waitForHydration(page);
     await expect(page.getByTestId("welcome-save")).toBeEnabled();
     await page.evaluate(() => document.fonts.ready);
+    let scrolled = false;
     for (const step of STEPS) {
       const cell = `${width}x${height} ${100 + step * 25}%`;
       const scale = 1 + step * 0.25;
@@ -60,29 +61,31 @@ for (const [width, height] of SIZES) {
       });
       console.log(`375a ${cell} ${m.pinned ? "pinned" : "flow"} pill=${m.pill} room=${Math.round(m.room)} last=${Math.round(m.last)}`);
       for (const [name, sizes, base] of [
-        ["opening text", m.why, 18],
-        ["labels", m.labels, 17],
-        ["hints", m.hints, 16],
-        ["field text", m.inputs, 19],
-        ["Save and Not now", m.buttons, 20],
+        ["opening text", m.why, 20],
+        ["labels", m.labels, 20],
+        ["hints", m.hints, 17],
+        ["field text", m.inputs, 20],
+        ["Save and Cancel", m.buttons, 20],
       ] as const) {
         expect(sizes.length, `${cell}: ${name}`).toBeGreaterThan(0);
         for (const s of sizes) expect(s, `${cell}: ${name}`).toBeCloseTo(base * scale, 1);
       }
-      // Designer (PR 458): one line of its own text and 12px above and below, never under 48px.
-      const line = Math.max(48, 1.4 * 19 * scale + 24);
+      // V5 inputs keep the 56px minimum and grow with a full Body line,
+      // the signed 8px block padding and the control edge.
+      const line = Math.max(56, 1.5 * 20 * scale + 16 + 2);
       expect(m.boxes, `${cell}: the boxes grow`).toBeGreaterThanOrEqual(line - 0.5);
       expect(m.tallest, `${cell}: one line tall, not many`).toBeLessThanOrEqual(line + 6);
       expect(m.hintsShown, `${cell}: every hint shows`).toBe(true);
       expect(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
       if (m.pinned) {
-        expect(m.barIn, `${cell}: Save and Not now are on screen`).toBe(true);
-        expect(m.room, `${cell}: three lines show`).toBeGreaterThanOrEqual(3 * 18 * 1.35 * scale - 1);
-        if (m.last > 1) expect(m.pill, `${cell}: words are hidden, so the pill shows`).toBe(true);
-        if (m.last < -8) expect(m.pill, `${cell}: all of it shows, so no pill`).toBe(false);
-      } else expect(m.pill, `${cell}: the pill until Save shows`).toBe(!m.barIn);
-      // Wherever the form is scrolled to, the pill and its fade never lie over a box or button, and the
-      // pill sits 12px above a box that is cut.
+        expect(m.barIn, `${cell}: Save and Cancel are on screen`).toBe(true);
+        expect(m.room, `${cell}: three Body lines show`).toBeGreaterThanOrEqual(3 * 20 * 1.5 * scale - 1);
+        if (!scrolled && m.last > 1) expect(m.pill, `${cell}: hidden words before the first scroll`).toBe(true);
+        if (m.last < -8) expect(m.pill, `${cell}: all of it shows, so no cue`).toBe(false);
+      } else if (!scrolled) expect(m.pill, `${cell}: cue when the in-flow actions are below`).toBe(!m.barIn);
+      if (scrolled) expect(m.pill, `${cell}: cue stays dismissed after the first scroll`).toBe(false);
+      // At the first view and during scrolling, the V5 cue must not cover
+      // a field or action. It leaves on the first scroll.
       const faults = await page.evaluate(async () => {
         const out: string[] = [];
         const root = document.documentElement;
@@ -92,17 +95,27 @@ for (const [width, height] of SIZES) {
           const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]');
           if (!frame || frame.dataset.shown !== "true" || getComputedStyle(frame).visibility !== "visible") continue;
           const bar = document.querySelector<HTMLElement>('[data-testid="welcome-actions"]')!;
-          const edge = bar.dataset.dock === "flow" ? innerHeight : bar.getBoundingClientRect().top;
           const p = frame.querySelector("button")!.getBoundingClientRect();
           const end = frame.getBoundingClientRect().bottom;
+          const row = frame.dataset.mode === "row";
           const start = end - parseFloat(getComputedStyle(frame, "::before").height);
+          if (row && getComputedStyle(frame, "::before").display !== "none") out.push(`${y}: row has a fade`);
           for (const el of document.querySelectorAll("form input, form button:not([tabindex='-1']), form a")) {
             if (bar.contains(el) && bar.dataset.dock !== "flow") continue;
             const b = el.getBoundingClientRect();
             const what = el.getAttribute("name") ?? el.getAttribute("data-testid");
-            if (b.bottom > p.top && b.top < p.bottom) out.push(`${y}: pill over ${what}`);
-            else if (b.bottom > start + 1 && b.top < end - 1) out.push(`${y}: fade over ${what}`);
-            if (b.top < edge && b.bottom > edge + 1 && Math.abs(b.top - p.bottom - 12) > 1) out.push(`${y}: pill ${Math.round(b.top - p.bottom)}px above ${what}`);
+            if (b.bottom > p.top && b.top < p.bottom) {
+              if (!row) out.push(`${y}: pill over ${what}`);
+              else {
+                // A row is a separate visible page edge. Even if a field's
+                // DOM box continues below it, the section is clipped there.
+                const content = bar.dataset.dock !== "flow" ? el.closest("section") : document.querySelector("main.page");
+                if (!content || getComputedStyle(content).clipPath === "none") out.push(`${y}: row did not clip ${what}`);
+                const x = (Math.max(b.left, p.left) + Math.min(b.right, p.right)) / 2;
+                const overlapY = (Math.max(b.top, p.top) + Math.min(b.bottom, p.bottom)) / 2;
+                if (!frame.contains(document.elementFromPoint(x, overlapY))) out.push(`${y}: row hit area did not replace ${what}`);
+              }
+            } else if (!row && b.bottom > start + 1 && b.top < end - 1) out.push(`${y}: fade over ${what}`);
           }
           if (Math.abs((p.left + p.right) / 2 - root.clientWidth / 2) > 1) out.push(`${y}: pill not centred`);
         }
@@ -127,6 +140,7 @@ for (const [width, height] of SIZES) {
       await page.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" }));
       await expect(page.getByTestId("more-below").locator("button"), `${cell}: no pill at the end`).toBeHidden();
       await expect(page.getByTestId("welcome-not-now")).toBeInViewport({ ratio: 0.99 });
+      scrolled ||= await page.evaluate(() => window.scrollY > 1);
       if ((width === 390 || width === 320) && step === 4) {
         await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
         await page.waitForTimeout(400);
@@ -136,7 +150,7 @@ for (const [width, height] of SIZES) {
   });
 }
 
-test("pressing the pill walks down the form, and an error clears the bar", async ({ page }) => {
+test("pressing More below dismisses the cue, and an error clears the bar", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await page.goto(`${APP}welcome?mode=edit`);
@@ -162,8 +176,10 @@ test("pressing the pill walks down the form, and an error clears the bar", async
       over: el.getBoundingClientRect().bottom - floor.getBoundingClientRect().top,
       // 1 is the whole box, clear of the top bar.
       box: Math.min(1, (box.bottom - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)) / box.height),
+      boxHeight: box.height, boxTop: box.top, boxBottom: box.bottom, errorBottom: el.getBoundingClientRect().bottom, floor: floor.getBoundingClientRect().top,
     };
   });
+  console.log("375 error position", JSON.stringify(m));
   expect(m.over, "the error is above the bar and the pill").toBeLessThanOrEqual(1);
   // Box and message together are a little taller than the room here: the message comes first.
   expect(m.box, "most of its box shows too").toBeGreaterThanOrEqual(0.75);

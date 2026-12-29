@@ -72,10 +72,10 @@ test.describe("390 helper load", () => {
       };
     });
     expect(look.bg).toBe("rgb(255, 255, 255)");
-    expect(look.edge).toBe("solid rgb(110, 104, 92)");
+    expect(look.edge).toBe("solid rgb(226, 221, 211)");
     expect(look.radius).toBe("16px");
-    expect(look.size).toBe("18px");
-    expect(look.padding).toEqual(["16px", "16px", "16px", "16px"]);
+    expect(look.size).toBe("20px");
+    expect(look.padding).toEqual(["24px", "24px", "24px", "24px"]);
 
     await expect(page.getByLabel("Their name")).toHaveValue("");
     await expect(page.getByLabel("Their email")).toHaveValue("");
@@ -162,10 +162,8 @@ test.describe("390 helper load", () => {
       const card = page.getByTestId("helper-unreadable");
       await expect(card).toHaveText(CARD);
       await expect(card).toBeVisible();
-      await expect(card).toHaveCSS("padding-top", "16px");
-      await expect(card).toHaveCSS("padding-right", "16px");
-      await expect(card).toHaveCSS("padding-bottom", "16px");
-      await expect(card).toHaveCSS("padding-left", "16px");
+      const padding = cell.w < 360 && cell.step >= 3 ? "12px" : "24px";
+      for (const side of ["top", "right", "bottom", "left"]) await expect(card).toHaveCSS(`padding-${side}`, padding);
       const box = await card.boundingBox();
       expect(box, cell.name).toBeTruthy();
       expect(box!.x, cell.name).toBeGreaterThanOrEqual(0);
