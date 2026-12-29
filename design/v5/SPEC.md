@@ -261,8 +261,9 @@ or Norway / If you're in Québec. Québec visitors get the French version by def
 company keeps data; the EU legal basis for each use; how transfers are protected. Not drawn on purpose:
 any separate yes before a real call (open legal question).
 
-**French (Québec) and large text.** Québec visitors see the notice and `/privacy` in French first, with
-the usual language link. French short notice: Title "Votre vie privée"; "My Call Helper est géré par
+**French (Québec) and large text.** If the planner confirms Québec needs French, Québec visitors see the
+notice and `/privacy` in French first. There is no language link: French stays off in the rest of the
+app, so the French notice ends with a plain "English" text link that swaps only the notice and `/privacy`. French short notice: Title "Votre vie privée"; "My Call Helper est géré par
 l'AI Braintrust Foundation, un organisme sans but lucratif de l'Alberta, au Canada." + `fr.privacyNotice.sent`
 verbatim; "Ces entreprises peuvent traiter votre appel à l'extérieur de votre pays. Vos notes restent sur
 cet appareil jusqu'à ce que vous les supprimiez."; link "Lire l'avis de confidentialité complet"; "OK".
