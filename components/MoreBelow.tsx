@@ -64,10 +64,10 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false, v5 
   useLayoutEffect(() => {
     const frame = box.current;
     const button = pill.current;
-    if (over || !frame || !button) return;
+    if ((over && !v5) || !frame || !button) return;
     const area = scroller?.current ?? null;
     const place = () => {
-      placeClear(frame, button, area, dock);
+      placeClear(frame, button, area, dock, null, v5 && over);
       markUnder(frame, button);
       if (panel?.[0].current && panel[1].current) fadeInside(frame, panel[0].current, panel[1].current);
     };
@@ -83,7 +83,7 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false, v5 
       document.removeEventListener("scroll", place, { capture: true });
       window.removeEventListener("resize", place);
     };
-  }, [scroller, panel, shown, dock, over]);
+  }, [scroller, panel, shown, dock, over, v5]);
 
   if (shown === null) return null;
 
@@ -129,15 +129,15 @@ function shapeOf(el: HTMLElement): DOMRect {
  * button instead of chasing it. Words marked `data-pill-keep` (STOP's own, designer, issue 461) are
  * kept clear there like the one before; so is every word in `words`. In a scrolling box (`area`) it moves up from the box's bottom edge.
  */
-function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | null, dock = 0, words: HTMLElement | null = null) {
+function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | null, dock = 0, words: HTMLElement | null = null, allowRows = false) {
   const height = pill.offsetHeight;
   const was = pill.getBoundingClientRect().top;
   const safe = area ? 0 : parseFloat(getComputedStyle(frame).getPropertyValue("--safe")) || 0;
   const edge = area ? (frame.parentElement?.getBoundingClientRect().bottom ?? 0) : window.innerHeight - dock;
   const top = area ? area.getBoundingClientRect().top : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
   const all = [...(area ?? document).querySelectorAll<HTMLElement>("button, a[href], input, select")]
-    .filter((el) => !frame.contains(el) && !el.closest('[data-testid="top-bar"]') && getComputedStyle(el).visibility === "visible")
-    .map(shapeOf)
+    .filter((el) => !frame.contains(el) && !el.closest('[data-testid="top-bar"]') && !(allowRows && el.closest("[data-v5-list-row]")) && getComputedStyle(el).visibility === "visible")
+    .map(el => allowRows && el.dataset.testid === "delete-all-calls" ? el.getBoundingClientRect() : shapeOf(el))
     .filter((r) => r.width > 2)
     .sort((x, y) => x.top - y.top);
   const at = all.findLastIndex((r) => r.top < edge && r.bottom > edge - safe - GAP_PX - height - FADE_PX);

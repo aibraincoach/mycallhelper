@@ -32,11 +32,13 @@
 .searchBox input { width: 100%; min-height: var(--h-button); background: var(--c-card); color: var(--c-ink); font: inherit; border-radius: var(--r-control); border: 1.5px solid var(--c-control); padding: var(--s-1) var(--s-2); }
 .searchIcon { display: none; }
 .callSearchClear { background: none; border: 0; padding: 0; font: inherit; color: var(--c-accent); text-decoration: underline; }
-.deleteAllCalls { color: var(--c-stop); font-size: var(--t-small); align-self: flex-start; }
+.deleteAllCalls { color: var(--c-stop); font-size: var(--t-small); align-self: flex-start; min-height: var(--h-button); display: inline-flex; align-items: center; }
 .deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-width: none; max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: 0; background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow: hidden; }
 .deleteDialog[open] { display: flex; flex-direction: column; }
 .deleteDialog::backdrop { background: var(--c-ink); opacity: .5; }
-.deleteDialogScroll { min-height: 0; overflow-y: auto; padding: var(--v5-card-padding, var(--s-3)); }
+.deleteDialogScroll { min-height: 0; overflow-y: auto; }
+.deleteDialogWords { padding: var(--v5-card-padding, var(--s-3)); }
+.deleteDialogPin { flex: none; }
 .deleteDialogScroll p { margin-top: var(--s-2); }
 .deleteDialogActions { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); flex: none; padding: var(--s-2) var(--v5-card-padding, var(--s-3)); }
 .deleteAllError { font-weight: 700; color: var(--c-ink); }

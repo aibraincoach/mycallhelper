@@ -63,6 +63,12 @@ export function MyCallsScreen() {
   const deleteAllScrollRef = useRef<HTMLDivElement>(null);
   const deleteAllEndRef = useRef<HTMLSpanElement>(null);
   const deleteAllErrorRef = useRef<HTMLParagraphElement>(null);
+  const deleteAllWordsRef = useRef<HTMLDivElement>(null);
+  const deleteAllActionsRef = useRef<HTMLDivElement>(null);
+  const [deleteAllPinned, setDeleteAllPinned] = useState(false);
+  const deleteAllLayoutRef = useRef(false);
+  const deleteAllRestoreFocus = useRef<"keep" | "confirm" | null>(null);
+  const deleteAllPinReady = useRef(false);
   const scrollDeleteAllErrorIntoView = () => {
     const scroller = deleteAllScrollRef.current;
     const error = deleteAllErrorRef.current;
@@ -74,6 +80,85 @@ export function MyCallsScreen() {
     const line = error.getBoundingClientRect();
     scroller.scrollTop += line.top - box.top;
   };
+
+  // Keep the existing three-readable-lines rule for short dialog windows.
+  // Measure the same content and actions at the same widths in both layouts.
+  useLayoutEffect(() => {
+    if (!showDeleteAll) {
+      deleteAllLayoutRef.current = false;
+      deleteAllPinReady.current = false;
+      setDeleteAllPinned(false);
+      return;
+    }
+    const dialog = deleteAllDialogRef.current;
+    const scroller = deleteAllScrollRef.current;
+    const wordsBox = deleteAllWordsRef.current;
+    const actions = deleteAllActionsRef.current;
+    if (!dialog || !scroller || !wordsBox || !actions) return;
+    if (!dialog.open) dialog.showModal();
+    const measure = () => {
+      const css = getComputedStyle(dialog);
+      const root = getComputedStyle(document.documentElement);
+      const margin = parseFloat(root.getPropertyValue("--s-2")) || 16;
+      const largest = window.innerHeight - 2 * margin
+        - parseFloat(css.borderTopWidth) - parseFloat(css.borderBottomWidth);
+      const actionsHeight = actions.getBoundingClientRect().height;
+      const wordsHeight = wordsBox.getBoundingClientRect().height;
+      const scale = parseFloat(root.getPropertyValue("--text-scale")) || 1;
+      const pillHeight = Math.max(48, 24 * scale + 19) + 12;
+      const rects: { top: number; bottom: number; height: number }[] = [];
+      for (const id of [deleteAllTitleId, deleteAllLineId]) {
+        const node = document.getElementById(id);
+        if (!node) continue;
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (!text.textContent?.trim()) continue;
+          range.selectNodeContents(text);
+          for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) rects.push(r);
+        }
+      }
+      const lines: typeof rects = [];
+      for (const r of rects.sort((a, b) => a.bottom - b.bottom)) {
+        const last = lines.at(-1);
+        if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) {
+          lines.push({ top: r.top, bottom: r.bottom, height: r.height });
+        } else {
+          last.top = Math.min(last.top, r.top);
+          last.bottom = Math.max(last.bottom, r.bottom);
+          last.height = last.bottom - last.top;
+        }
+      }
+      const deciding = lines.length ? lines[Math.min(3, lines.length) - 1].bottom - wordsBox.getBoundingClientRect().top : Infinity;
+      const room = largest - actionsHeight - (window.innerHeight < 500 ? pillHeight : 0);
+      const pinned = wordsHeight + actionsHeight > largest + 0.5 && deciding <= room + 0.5;
+      if (pinned === deleteAllLayoutRef.current) return;
+      deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current ? "keep"
+        : document.activeElement === deleteAllConfirmRef.current ? "confirm" : null;
+      if (!deleteAllErrorRef.current) scroller.scrollTop = 0;
+      deleteAllLayoutRef.current = pinned;
+      setDeleteAllPinned(pinned);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of [dialog, scroller, wordsBox, actions]) observer.observe(element);
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [showDeleteAll, deleteAllCount, deleteAllError, deleteAllTitleId, deleteAllLineId, deleteAllPinned]);
+
+  useLayoutEffect(() => {
+    if (!showDeleteAll) return;
+    if (!deleteAllPinReady.current) {
+      deleteAllPinReady.current = true;
+      return;
+    }
+    const control = deleteAllRestoreFocus.current;
+    deleteAllRestoreFocus.current = null;
+    if (deleteAllErrorRef.current) scrollDeleteAllErrorIntoView();
+    if (control === "keep") deleteAllKeepRef.current?.focus({ preventScroll: true });
+    else if (control === "confirm") deleteAllConfirmRef.current?.focus({ preventScroll: true });
+    else if (!deleteAllDialogRef.current?.contains(document.activeElement)) deleteAllKeepRef.current?.focus({ preventScroll: true });
+  }, [deleteAllPinned, showDeleteAll]);
 
   useEffect(() => {
     preloadEarlyAudioWorklet();
@@ -140,7 +225,7 @@ export function MyCallsScreen() {
   useLayoutEffect(() => {
     if (!showDeleteAll || !deleteAllError) return;
     scrollDeleteAllErrorIntoView();
-  }, [showDeleteAll, deleteAllError]);
+  }, [showDeleteAll, deleteAllError, deleteAllPinned]);
 
   useEffect(() => {
     if (!focusDeleteAllAfterFail || deletingAll) return;
@@ -341,6 +426,10 @@ export function MyCallsScreen() {
   }}>{m.trySample}</Button>;
   const actions = isPhone ? <>{empty && sampleButton}{startButton}</> : <>{startButton}{empty && sampleButton}</>;
   const deleteAllOne = deleteAllCount === 1;
+  const deleteAllActions = <div ref={deleteAllActionsRef} className={styles.deleteDialogActions}>
+    <Button kind="main" data-testid="delete-all-keep" ref={deleteAllKeepRef} aria-disabled={deletingAll || undefined} onClick={closeDeleteAll}>{deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}</Button>
+    <Button kind="plain" data-testid="delete-all-confirm" ref={deleteAllConfirmRef} aria-busy={deletingAll || undefined} aria-disabled={deletingAll || undefined} onClick={() => void confirmDeleteAll()}>{deleteAllOne ? m.deleteAllConfirmOne : m.deleteAllConfirm}</Button>
+  </div>;
 
   return (
     <div className={styles.shell} data-v5-screen="" data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"} data-empty={empty ? "true" : undefined}>
@@ -390,21 +479,21 @@ export function MyCallsScreen() {
       </div>
       {isPhone && !showDeleteAll && <MoreBelow target={listEndRef} dock={dockHeight} over v5 />}
       {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card">{actions}</section>}
-      {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
+      {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" data-pinned={deleteAllPinned} aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
         onCancel={e => { e.preventDefault(); if (!deletingAll) closeDeleteAll(); }} onClose={() => setShowDeleteAll(false)}>
         <div className={styles.deleteDialogWrap}>
-        <div ref={deleteAllScrollRef} className={styles.deleteDialogScroll} data-testid="delete-all-scroll">
-          <h2 id={deleteAllTitleId}>{deleteAllOne ? m.deleteAllTitleOne : m.deleteAllTitle}</h2>
-          <p id={deleteAllLineId}>{deleteAllOne ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
-          {deleteAllError && <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error">{SAVE_FAILED}</p>}
-          <span ref={deleteAllEndRef} className={styles.listEnd} aria-hidden="true" />
+          <div ref={deleteAllScrollRef} className={styles.deleteDialogScroll} data-testid="delete-all-scroll">
+            <div ref={deleteAllWordsRef} className={styles.deleteDialogWords}>
+              <h2 id={deleteAllTitleId}>{deleteAllOne ? m.deleteAllTitleOne : m.deleteAllTitle}</h2>
+              <p id={deleteAllLineId}>{deleteAllOne ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
+              {deleteAllError && <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error" data-pill-keep>{SAVE_FAILED}</p>}
+            </div>
+            {!deleteAllPinned && deleteAllActions}
+            <span ref={deleteAllEndRef} className={styles.listEnd} aria-hidden="true" />
+          </div>
+          <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} v5 />
         </div>
-        <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} v5 />
-        </div>
-        <div className={styles.deleteDialogActions} data-testid="delete-all-pin">
-          <Button kind="main" data-testid="delete-all-keep" ref={deleteAllKeepRef} aria-disabled={deletingAll || undefined} onClick={closeDeleteAll}>{deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}</Button>
-          <Button kind="plain" data-testid="delete-all-confirm" ref={deleteAllConfirmRef} aria-busy={deletingAll || undefined} aria-disabled={deletingAll || undefined} onClick={() => void confirmDeleteAll()}>{deleteAllOne ? m.deleteAllConfirmOne : m.deleteAllConfirm}</Button>
-        </div>
+        {deleteAllPinned && <div data-testid="delete-all-pin" className={styles.deleteDialogPin}>{deleteAllActions}</div>}
       </dialog>}
     </div>
   );
