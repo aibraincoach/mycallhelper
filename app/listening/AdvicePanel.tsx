@@ -150,7 +150,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, afterHangUp, 
       {stopEmail.phase === "call" && <p data-testid="stop-call-helper">{e.pleaseCall(stopEmail.helperName)}</p>}
       {stopEmail.phase === "failed" && <p data-testid="stop-email-status">{e.stopFailed(stopEmail.helperName)}</p>}
       {stopEmail.phase === "notConfirmed" && <p data-testid="stop-email-status">{e.notConfirmed(stopEmail.helperName)}</p>}
-      <button type="button" className="v5-call-link v5-stop-link" onClick={saving ? undefined : onFalseAlarm} aria-disabled={saving || undefined} data-testid="false-alarm">{s.falseAlarm}</button>
+      <button type="button" className="v5-call-link v5-stop-link" onClick={saving ? undefined : onFalseAlarm} aria-disabled={saving || undefined} data-call-action="false-alarm" data-testid="false-alarm">{s.falseAlarm}</button>
       {lateSummary}
     </Card>
   );
