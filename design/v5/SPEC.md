@@ -260,3 +260,14 @@ or Norway / If you're in Québec. Québec visitors get the French version by def
 **Open gaps, drawn as dashed "Waiting for:" boxes, to be filled from the planner's file:** how long each
 company keeps data; the EU legal basis for each use; how transfers are protected. Not drawn on purpose:
 any separate yes before a real call (open legal question).
+
+**French (Québec) and large text.** Québec visitors see the notice and `/privacy` in French first, with
+the usual language link. French short notice: Title "Votre vie privée"; "My Call Helper est géré par
+l'AI Braintrust Foundation, un organisme sans but lucratif de l'Alberta, au Canada." + `fr.privacyNotice.sent`
+verbatim; "Ces entreprises peuvent traiter votre appel à l'extérieur de votre pays. Vos notes restent sur
+cet appareil jusqu'à ce que vous les supprimiez."; link "Lire l'avis de confidentialité complet"; "OK".
+New French lines go to the usual translation review. Fit rule: when the short notice would take more
+than 60% of the screen height (French or English, phones at 150% and up), it stops being a bottom panel:
+it fills the space between the top bar and the bottom bar on a white page, its words scroll behind the
+fade with "More below ↓" ("Plus bas ↓"), and "OK" sits alone in the pinned bottom bar. Measured on the
+board (390x844, 200%, French): 1400px of words in a 659px view, no horizontal scroll, no word broken.
