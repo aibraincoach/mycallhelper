@@ -201,7 +201,7 @@ Nothing merges before the owner says yes; the design thread signs each PR first.
 Measured on the redrawn boards: every laptop button is 280x56px, every phone button 350x56px (full
 width at 390px). No screen has more than two buttons. New boards: Say this first (laptop and phone),
 connecting, can't hear, problem, Help, add someone, empty My calls, Text size, and calm and STOP at 200%.
-At 200% on STOP the STOP word is 80px (not 104), so the reason fits above the pinned buttons.
+On phones the STOP word is `min(52px × scale, 80px)`: 52, 65, 78, 80, 80px at 100, 125, 150, 175 and 200%. It stops growing at 80px and never gets smaller as text goes up, so the reason fits above the pinned buttons.
 The privacy sentence "We need this information in order to protect you..." stays word for word until
 the owner answers the audit thread about it.
 
