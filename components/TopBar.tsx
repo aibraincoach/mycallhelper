@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { cleanPath } from "@/lib/route-path";
 import { usePathname, useRouter } from "next/navigation";
 import styles from "./TopBar.module.css";
 import { TextControls } from "./TextControls";
@@ -247,7 +248,7 @@ export function V4ListeningPill() {
 
 export function TopBar({ variant }: TopBarProps = {}) {
   const t = useT();
-  const pathname = usePathname();
+  const pathname = cleanPath(usePathname());
   const router = useRouter();
   // Before the first visit is done, "My calls" would only bounce back to
   // Welcome through the first-visit gate — a dead control. So the button shows

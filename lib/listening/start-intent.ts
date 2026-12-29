@@ -3,6 +3,8 @@
 // listening screen spends it when the microphone opens. A bookmark, a restored tab,
 // Back/Forward or a link opened later finds no token and goes to "One more step".
 
+import { cleanPath } from "@/lib/route-path";
+
 export const START_INTENT_KEY = "mch.startIntent";
 /** A press counts only if /listening opens this soon after it. */
 export const START_INTENT_MAX_AGE_MS = 60 * 1000;
@@ -56,7 +58,7 @@ export function isReloadOfListening(): boolean {
   if (reloadSpent) return false;
   try {
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    return nav?.type === "reload" && new URL(nav.name).pathname.endsWith("/listening");
+    return nav?.type === "reload" && cleanPath(new URL(nav.name).pathname) === "/listening";
   } catch {
     return false;
   }

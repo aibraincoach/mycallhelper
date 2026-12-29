@@ -12,6 +12,7 @@ test("concurrent server responses classify separately without revealing the loca
     expect(await response.text()).toContain('data-privacy-notice="true"');
   }
   expect(await thailand.text()).not.toContain('data-privacy-notice="true"');
+  expect(await thailand.text()).not.toContain("data-privacy-ephemeral=");
   expect(await quebec.text()).toContain("Votre vie privée");
 });
 
@@ -211,9 +212,44 @@ test("Quebec footer follows the privacy language, independently of app language"
   await page.goto(APP);
   const footer=page.getByTestId("privacy-footer");
   await expect(footer).toHaveText("Vie privée");
-  await expect(footer).toHaveAttribute("href","/privacy?lang=fr");
+  await expect(footer).toHaveAttribute("href","/privacy?notice=fr");
+  await expect(page.getByTestId("privacy-language")).toHaveAttribute("lang","en");
   await page.getByTestId("privacy-language").click();
+  await expect(page.getByTestId("privacy-language")).toHaveAttribute("lang","fr");
   await expect(footer).toHaveText("Privacy");
-  await expect(footer).toHaveAttribute("href","/privacy?lang=en");
+  await expect(footer).toHaveAttribute("href","/privacy?notice=en");
   await expect(page.locator("html")).toHaveAttribute("lang","en");
+});
+
+for(const step of [0,4]) test(`OK restores focus without scrolling at size ${step}`,async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await seedSettings(page,{textStep:step,contrast:"normal"});
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.getByTestId("privacy-ok").click();
+  await expect(page.locator("main h1")).toBeFocused();
+  expect(await page.evaluate(()=>scrollY)).toBe(0);
+  expect(await page.locator("main h1").evaluate(el=>getComputedStyle(el).boxShadow)).toBe("none");
+});
+
+test("privacy language on a fresh direct link does not change the app preview",async({page})=>{
+  await page.goto(APP+"privacy?notice=fr");
+  await expect(page.getByTestId("privacy-page")).toHaveAttribute("lang","fr");
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  await expect(page.getByRole("link",{name:"Read this notice in English"})).toHaveAttribute("lang","en");
+  await page.goto(APP+"privacy/?lang=fr&notice=fr");
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  await expect(page.getByTestId("privacy-footer")).toHaveCount(0);
+});
+
+test("trailing slash helper and listening retain their route exceptions",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
+  await page.goto(APP+"helper/confirm/");
+  await expect(page.getByTestId("helper-confirm")).toBeVisible();
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  await page.goto(APP+"listening/");
+  await expect(page).toHaveURL(/\/allow-microphone/);
+  await expect(page.getByTestId("privacy-notice")).toBeVisible();
 });

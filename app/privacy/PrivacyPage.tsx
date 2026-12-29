@@ -26,6 +26,6 @@ export function PrivacyPage({ requested }: { requested?: "en" | "fr" }) {
         return block.text && <p key={index}>{format(block.text)}</p>;
       })}
     </section>)}
-    <Link className={styles.language} href={`/privacy?lang=${lang==="fr"?"en":"fr"}`} onClick={()=>setLanguage(lang==="fr"?"en":"fr")}>{lang==="fr"?"Read this notice in English":"Lire cet avis en français"}</Link>
+    <Link className={styles.language} lang={lang==="fr"?"en":"fr"} href={`/privacy?notice=${lang==="fr"?"en":"fr"}`} onClick={()=>setLanguage(lang==="fr"?"en":"fr")}>{lang==="fr"?"Read this notice in English":"Lire cet avis en français"}</Link>
   </article>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { cleanPath } from "@/lib/route-path";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/v5/Button";
@@ -34,10 +35,11 @@ function eligible(path: string) {
 }
 
 export function PrivacyEntry({ policy, header, children }: { policy: NoticeDisplay; header: ReactNode; children: ReactNode }) {
-  const path = usePathname();
+  const path = cleanPath(usePathname());
   const [language, setLanguage] = useState<Language>(policy?.initialLanguage ?? "en");
   const [dismissed, setDismissed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const focusAfterOk = useRef(false);
   const notice = useRef<HTMLElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -103,6 +105,15 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
     if (notice.current) document.documentElement.style.setProperty("--privacy-panel-height", `${notice.current.getBoundingClientRect().height}px`);
   }, [visible, expanded]);
 
+  useLayoutEffect(() => {
+    if (visible || !focusAfterOk.current) return;
+    focusAfterOk.current = false;
+    const heading = document.querySelector<HTMLElement>("main h1, main [role=heading][aria-level='1']") ?? document.querySelector<HTMLElement>("main h2");
+    if (!heading) return;
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }, [visible]);
+
   useEffect(() => {
     if (!visible) return;
     const clicked = (event: MouseEvent) => {
@@ -125,15 +136,15 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
           <p>{copy(w.sent)}</p>
           <p>{copy(w.transfer)}</p>
           <div className={styles.links}>
-          <Link href={`/privacy?lang=${language}`} className={styles.read} onClick={dismiss}>{w.read}</Link>
-          {policy?.initialLanguage === "fr" && <button type="button" className={styles.language} data-testid="privacy-language" onClick={()=>setLanguage(language === "fr" ? "en" : "fr")}>{language === "fr" ? "English" : "Français"}</button>}
+          <Link href={`/privacy?notice=${language}`} className={styles.read} onClick={dismiss}>{w.read}</Link>
+          {policy?.initialLanguage === "fr" && <button type="button" className={styles.language} data-testid="privacy-language" lang={language === "fr" ? "en" : "fr"} onClick={()=>setLanguage(language === "fr" ? "en" : "fr")}>{language === "fr" ? "English" : "Français"}</button>}
           </div>
           <span ref={end} className={styles.end} aria-hidden="true" />
         </div>
       </div>
       {expanded && <MoreBelow target={end} scroller={scroll} v5 label={w.more}/>}
       <div ref={actions} className={styles.actions}>
-        <Button kind="main" onClick={dismiss} data-testid="privacy-ok">OK</Button>
+        <Button kind="main" onClick={()=>{focusAfterOk.current=true; dismiss();}} data-testid="privacy-ok">OK</Button>
       </div>
     </section>}
     {children}
@@ -141,7 +152,7 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
 }
 
 export function PrivacyFooter() {
-  const path = usePathname();
+  const path = cleanPath(usePathname());
   const ref = useRef<HTMLElement>(null);
   const { language: lang } = usePrivacyLanguage();
   const show = path !== "/privacy" && path !== "/listening";
@@ -159,5 +170,5 @@ export function PrivacyFooter() {
     window.addEventListener("resize",measure);
     return () => {observer.disconnect();window.removeEventListener("resize",measure);};
   },[path,show]);
-  return show ? <footer ref={ref} className={styles.footer}><Link href={`/privacy?lang=${lang}`} data-testid="privacy-footer">{lang === "fr" ? "Vie privée" : "Privacy"}</Link></footer> : null;
+  return show ? <footer ref={ref} className={styles.footer}><Link href={`/privacy?notice=${lang}`} data-testid="privacy-footer" lang={lang}>{lang === "fr" ? "Vie privée" : "Privacy"}</Link></footer> : null;
 }
