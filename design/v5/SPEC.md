@@ -410,3 +410,13 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   2. The space between the top bar and the card goes from 40px to 16px (on the spacing scale; not 12).
   3. The STOP word uses the phone size, `min(52px × scale, 80px)`, so 80px at 175% and 200%.
   By the measured numbers, steps 1 and 2 save 94 + 24 = 118px. Step 3 saves the rest: about 48px if the laptop word is 128px at 200%. The builder confirms the 16px spare at 1366x568 and 1024x600 at 200%, with and without a helper. Without a helper, "Call someone you trust." already sits in the card.
+
+### Short, wide windows: side rail layout (phones held sideways, short laptop windows)
+- **Starts:** window under 500px tall and at least 640px wide, at every text size (so changing text size never swaps layouts). **Ends:** at 500px tall or more, or under 640px wide, where the normal layouts apply. It covers every call state: calm, Say this first, connecting, problem, too quiet, Be careful, STOP, and after the call.
+- **Two areas, side by side, 24px outer margin and 24px between them:**
+  - **Left, the content column** (all the width left over, 492px at 844x390): the card first, then the notes. It runs from 16px under the window top to 16px above the bottom, and scrolls on its own, with the More below rule. There is no separate top bar here.
+  - **Right, the rail**, 320px wide and fixed, never scrolling. From the top down: the mark and status ("Listening · 1:24", "Not checking", etc., same words and rules as the top bar, up to 2 lines), then the "Help" and "Text size" links on one line (48px targets). At the bottom, the button slots: the end slot is lowest, 16px above the window's bottom edge, and the upper slot sits 16px above it. Buttons are 320px wide.
+- **Button labels in the rail** stop growing at 32px (reached at 160%), so "Stop listening" and "I hung up" stay on one line. The button height is 56px, or the label plus 16px above and below if that is more (64px at 32px). Text never gets smaller as the size goes up.
+- **Main line first:** the card's heading and main line ("Hang up now." on STOP) must be whole in the first view of the content column. On STOP the word uses the phone size (80px at 175%+), "Call Sarah" sits in the rail's upper slot, and "I hung up" in the end slot. Nothing else is pinned.
+- **Fixed slots hold:** the end-slot button sits at the same place in every state, and the guard rule applies.
+- **The builder checks** 844x390, 740x360 and 1366x480 at 100, 150, 175 and 200%, in all states, and confirms that the heading and main line are whole and that the end slot never moves.
