@@ -1854,7 +1854,9 @@ export function ListeningScreen() {
       const reservation = moreBelowReserved.current ? 72 : 0;
       const overflow = body.scrollTop + body.clientHeight + rowHeight < body.scrollHeight - reservation - 2;
       setMoreBelow(overflow);
-      if (!overflow && moreBelowReserved.current) {
+      // A row already takes its own space above the bar. Keeping the former
+      // pill reserve would push the fixed end slot outside a short viewport.
+      if ((!overflow || blocked) && moreBelowReserved.current) {
         moreBelowReserved.current = false;
         body.style.removeProperty("--v5-cue-reserve");
       }
@@ -1890,7 +1892,7 @@ export function ListeningScreen() {
 
   const moreBelowCue = moreBelow && <div ref={moreBelowRow} className="v5-more-wrap" data-mode={moreBelowMode}
     style={moreBelowMode === "pill" ? moreBelowPosition : undefined}>
-    <button type="button" className="v5-more-below" data-testid="more-below" onClick={() => {
+    <button type="button" className="v5-more-below" data-testid="more-below" data-call-action="more-below" onClick={() => {
       const body = wideCall ? statusScrollRef.current : bodyRef.current;
       if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 64) });
     }}>{t.pageScroll.moreBelow} ↓</button>

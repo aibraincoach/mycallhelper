@@ -466,6 +466,10 @@ export const en = {
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
     slowSaveIntro: "I'm sorry — I couldn't write a summary of this call.",
     slowSavePending: "I'm still saving what was said, so please keep this page open.",
+    menuSavingReason: "I'm still saving this call. Please try again in a moment.",
+    menuWritingReason: "I'm still writing the summary. Please try again in a moment.",
+    menuLostReadReason: "Some of this call couldn't be saved, so I can't read it aloud.",
+    menuLostEmailReason: "Some of this call couldn't be saved, so I can't email it.",
     checkingSavedTitle: "Checking this call",
     checkingSavedBody: "Please wait a moment. I'll show what I found here.",
     transcriptSaving: "I'm still saving what was said. Please keep this page open.",

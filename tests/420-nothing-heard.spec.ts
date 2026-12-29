@@ -3,6 +3,8 @@ import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./help
 import { previewLang } from "./i18n-helpers";
 import { sendHelperEmailForCall } from "../lib/helper-email/send-from-call";
 import type { CallRecord } from "../lib/db";
+import { lostCallWords } from "../lib/calls/heard-nothing";
+import { readSummaryAloud, summarySpeechText, type SpeechSynth } from "../lib/call/read-aloud";
 
 // Issue 420: a call where the app heard no words never looks safe — in My calls,
 // on its page, read aloud or by email. Only when the stored verdict is "ok";
@@ -296,4 +298,29 @@ test.describe("420 pictures", () => {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: proofPath("420-nothing-heard/mycalls-320x568-200.png"), fullPage: true });
   });
+});
+
+
+test("the explicit lost-words marker blocks direct read-aloud and summary sends, including a saved warning", async () => {
+  const marker = { checked: false, checkedUpTo: 0, summaryFailed: true };
+  expect(lostCallWords(marker)).toBe(true);
+  expect(lostCallWords({ ...marker, checked: undefined })).toBe(false);
+  expect(lostCallWords({ ...marker, checkedUpTo: undefined })).toBe(false);
+  expect(lostCallWords({ ...marker, summaryFailed: false })).toBe(false);
+  const call = silent({ id: "words-lost-direct", ...marker, verdict: "careful",
+    fullText: "Only part of the call.", reasons: [{ quote: "", why: "A real warning." }] }) as unknown as CallRecord;
+  expect(summarySpeechText(call)).toBe("");
+  let spoken = 0, done = 0;
+  const synth = { speak: () => { spoken++; }, cancel: () => {} } as unknown as SpeechSynth;
+  readSummaryAloud(call, () => { done++; }, synth);
+  await Promise.resolve();
+  expect(spoken).toBe(0);
+  expect(done).toBe(1);
+  const realFetch = globalThis.fetch;
+  let posts = 0;
+  globalThis.fetch = (async () => { posts++; return new Response("{}", { status: 500 }); }) as typeof fetch;
+  try {
+    expect(await sendHelperEmailForCall(call, { name: "Sarah", email: "sarah@example.com", phone: "" }, "summary")).toBe("skipped");
+    expect(posts).toBe(0);
+  } finally { globalThis.fetch = realFetch; }
 });

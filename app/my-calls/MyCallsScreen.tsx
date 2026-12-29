@@ -522,7 +522,7 @@ export function MyCallsScreen() {
           <ol role="list" className={styles.emptyStepList}>
             {emptySteps.map((step, index) => <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
               <span className={styles.emptyStepNum} aria-hidden="true">{index + 1}</span>
-              <div><p className={styles.emptyStepTitle}>{step.title}</p><p className={styles.emptyStepLine}>{step.line}</p></div>
+              <div><p className={styles.emptyStepTitle} data-more-below-heading="">{step.title}</p><p className={styles.emptyStepLine}>{step.line}</p></div>
             </li>)}
           </ol>
           {shortLarge && unpinSample && <div className={styles.inlineSample}>{sampleButton}</div>}

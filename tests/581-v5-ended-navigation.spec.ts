@@ -514,12 +514,15 @@ for (const scenario of ["help-saved", "my-calls-pending", "my-calls-missing-word
     if (scenario !== "help-saved") {
       await expect(page.getByTestId("summary-pending-save")).toBeVisible();
       await expect(page.locator('[data-verdict="ok"]')).toHaveCount(0);
-      if (await page.getByTestId("call-more").isVisible()) {
-        await page.getByTestId("call-more").click();
-        await expect(page.getByTestId("email-helper")).toHaveCount(0);
-        await expect(page.getByTestId("menu-read-aloud")).toHaveCount(0);
-        await page.keyboard.press("Escape");
-      }
+      await expect(page.getByTestId("call-more")).toBeVisible();
+      await page.getByTestId("call-more").click();
+      const read = page.getByTestId("menu-read-aloud");
+      const email = page.getByTestId("email-helper");
+      await expect(read).toHaveAttribute("aria-disabled", "true");
+      await expect(email).toHaveAttribute("aria-disabled", "true");
+      await read.press("Enter");
+      await expect(page.getByRole("status").filter({ hasText: "I'm still saving this call. Please try again in a moment." })).toBeVisible();
+      await page.keyboard.press("Escape");
       expect(inputs).toHaveLength(0);
       await page.evaluate(() => (window as any).__releaseSaves());
     }
@@ -668,7 +671,7 @@ test(`V5 reopen twice during a held summary keeps the words and never exposes st
   const row = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`));
   await row.click();
   await expect.poll(() => posts).toBe(1);
-  await expect(page.getByTestId("call-writing")).toBeVisible();
+  await expect(page.getByTestId("call-writing")).toHaveText("Writing your summary…");
   // The first view leaves while its request is still in flight. Reopen twice
   // via actual same-page navigation and keep the same request alive.
   for (let opening = 0; opening < 2; opening++) {
@@ -722,7 +725,7 @@ test(`V5 reopen twice during a held summary keeps the words and never exposes st
   else await expect(page.getByTestId("call-writing")).toBeVisible();
   await expect(words).toBeVisible();
   await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "pending");
-  await expect(page.getByTestId("call-more")).toHaveCount(0);
+  await expect(page.getByTestId("call-more")).toBeVisible();
   await expect(page.getByTestId("email-helper")).toHaveCount(0);
   await page.evaluate(() => (window as any).__releaseFinalReads());
   await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "stop");
@@ -742,3 +745,339 @@ test(`V5 reopen twice during a held summary keeps the words and never exposes st
   expect(posts).toBe(1);
 });
 }
+
+for (const warning of [false, true]) {
+  test(`V5 persisted lost words survive reload: ${warning ? "partly saved warning" : "all words and notes lost"}`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: warning ? 1366 : 390, height: 844 });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    const id = (await page.evaluate(() => sessionStorage.getItem("mch.activeCall")))!;
+    const lost = "These last words cannot be saved.";
+    if (warning) {
+      await say(page, SAMPLE_LINES[0]);
+      await say(page, SAMPLE_LINES[1]);
+      await expect(page.getByTestId("status-careful")).toBeVisible();
+    }
+    await page.evaluate(({ warning, lost }) => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (this.name === "calls" && (warning ? value.fullText?.includes(lost) : !!value.fullText?.trim() || !!value.notes?.length)) {
+          throw new DOMException("Test lost words", "QuotaExceededError");
+        }
+        return put.call(this, value, key);
+      };
+    }, { warning, lost });
+    await say(page, lost);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await page.getByTestId("top-bar-brand").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+    const stored = () => page.evaluate(async id => {
+      const call = await (window as any).__myCallHelperDb.getCall(id);
+      return { checked: call.checked, checkedUpTo: call.checkedUpTo, summaryFailed: call.summaryFailed,
+        fullText: call.fullText, notes: call.notes };
+    }, id);
+    await expect.poll(async () => {
+      const call = await stored();
+      return [call.checked, call.checkedUpTo, call.summaryFailed];
+    }).toEqual([false, 0, true]);
+    if (!warning) { expect((await stored()).fullText).toBe(""); expect((await stored()).notes).toEqual([]); }
+    else expect((await stored()).fullText).toContain(SAMPLE_LINES[0]);
+    const row = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`));
+    await page.reload();
+    await expect(row.getByTestId("call-row-label")).toHaveText(warning ? "Be careful" : "Not checked");
+    await row.click();
+    await expect(page.getByTestId("verdict-card").getByRole("heading")).toHaveText(warning ? "Be careful" : "I couldn't check this call");
+    await expect(page.getByTestId("summary-failed-card")).toContainText("some of what was said may be missing");
+    let sends = 0;
+    await page.route("**/api/helper-email", route => { sends++; return route.fulfill({ json: { ok: true } }); });
+    await page.evaluate(() => { (window as any).__lostReads = 0; window.speechSynthesis.speak = () => { (window as any).__lostReads++; }; });
+    await page.getByTestId("call-more").click();
+    const read = page.getByTestId("menu-read-aloud");
+    await expect(read).toHaveAttribute("aria-disabled", "true");
+    await read.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "Some of this call couldn't be saved, so I can't read it aloud." })).toBeVisible();
+    const email = page.getByTestId("email-helper");
+    await expect(email).toHaveAttribute("aria-disabled", "true");
+    await email.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "Some of this call couldn't be saved, so I can't email it." })).toBeVisible();
+    expect(sends).toBe(0);
+    expect(await page.evaluate(() => (window as any).__lostReads)).toBe(0);
+    await page.keyboard.press("Escape");
+    if (!warning) await page.getByRole("button", { name: "Everything said", exact: true }).click();
+    await expect(page.getByTestId("transcript-save-line")).toContainText("Some of what was said may be missing");
+    if (warning) await expect(page.getByTestId("saved-full-text")).not.toContainText(lost);
+    // Reload controls: absent checked is not the explicit failure marker.
+    await page.evaluate(async () => {
+      const db = (window as any).__myCallHelperDb;
+      const base = { startTime: new Date().toISOString(), length: 60, about: [], notes: [], reasons: [],
+        verdict: "ok", todoStates: {}, falseAlarm: false, hungUp: false, summaryFailed: true, checkedUpTo: 0 };
+      await db.putCall({ ...base, id: "lost-control-silent", title: "Truly silent", fullText: "" });
+      await db.putCall({ ...base, id: "lost-control-unchecked", title: "Old unchecked", fullText: "Hello" });
+    });
+    await page.goto("/my-calls");
+    for (const [controlId, heading] of [["lost-control-silent", "I didn't hear anything"], ["lost-control-unchecked", "I couldn't check this call"]]) {
+      const control = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${controlId}"]`));
+      await control.click();
+      await expect(page.getByTestId("verdict-card").getByRole("heading")).toHaveText(heading);
+      await expect(page.getByTestId("words-failure-announcement")).toBeEmpty();
+      await page.getByTestId("call-more").click();
+      await expect(page.getByTestId("menu-read-aloud")).not.toHaveAttribute("aria-disabled", "true");
+      await page.goto("/my-calls");
+    }
+  });
+}
+
+for (const renameTiming of ["while held", "just before completion"] as const) {
+  test(`V5 More remains in place and a name set ${renameTiming} wins over the summary`, async ({ page }, info) => {
+    test.setTimeout(50_000);
+    await page.setViewportSize({ width: renameTiming === "while held" ? 390 : 1366, height: 844 });
+    await routeChecks(page, sampleReply);
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let requests = 0;
+    await page.route("**/api/summary", async route => {
+      requests++;
+      await held;
+      await route.fulfill({ json: { ok: true, title: "The model title", about: ["Complete call."], verdict: "ok", reasons: [], todo: [] } });
+    });
+    await openScripted(page, { helper: SARAH });
+    const id = (await page.evaluate(() => sessionStorage.getItem("mch.activeCall")))!;
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await page.getByTestId("top-bar-brand").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+    const row = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`));
+    await row.click();
+    await expect.poll(() => requests).toBe(1);
+    await expect(page.getByTestId("call-writing")).toHaveText("Writing your summary…");
+    const more = page.getByTestId("call-more");
+    const position = await more.boundingBox();
+    await more.click();
+    const read = page.getByTestId("menu-read-aloud");
+    const email = page.getByTestId("email-helper");
+    await expect(read).toHaveAttribute("aria-disabled", "true");
+    await expect(email).toHaveAttribute("aria-disabled", "true");
+    await read.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(renameTiming === "while held" ? "more-writing-phone.png" : "more-writing-laptop.png") });
+    await page.getByTestId("change-name").click();
+    const name = renameTiming === "while held" ? "My own name during the summary" : "My own name before completion";
+    await page.getByTestId("call-title-input").fill(name);
+    await page.getByTestId("call-title-save").click();
+    await expect(page.getByTestId("call-title")).toHaveText(name);
+    expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).title, id)).toBe(name);
+    if (renameTiming === "while held") {
+      await page.getByTestId("top-bar-brand").click();
+      await expect(page).toHaveURL(/\/my-calls$/);
+      await row.click();
+      await expect(page.getByTestId("call-writing")).toBeVisible();
+      await expect(page.getByTestId("call-title")).toHaveText(name);
+    }
+    await more.click();
+    await read.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toBeVisible();
+    release();
+    await expect(page.getByTestId("call-writing")).toHaveCount(0);
+    await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "ok");
+    await expect(page.getByTestId("call-title")).toHaveText(name);
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect(read).not.toHaveAttribute("aria-disabled", "true");
+    await expect(email).not.toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toBeVisible();
+    expect((await more.boundingBox())!.y).toBeCloseTo(position!.y, 0);
+    expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).title, id)).toBe(name);
+    await page.keyboard.press("Escape");
+    await more.click();
+    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toHaveCount(0);
+    expect(requests).toBe(1);
+  });
+}
+
+test("V5 Delete works while the summary is held and its late result cannot resurrect the call", async ({ page }) => {
+  await routeChecks(page, sampleReply);
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let requests = 0, finished = false;
+  await page.route("**/api/summary", async route => {
+    requests++;
+    await held;
+    await route.fulfill({ json: { ok: true, title: "Late title", about: [], verdict: "ok", reasons: [], todo: [] } });
+    finished = true;
+  });
+  await openScripted(page);
+  const id = (await page.evaluate(() => sessionStorage.getItem("mch.activeCall")))!;
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+  await page.getByTestId("stop-listening").click();
+  await expect(page.getByTestId("after-card")).toBeVisible();
+  await page.getByTestId("top-bar-brand").click();
+  await expect(page).toHaveURL(/\/my-calls$/);
+  const row = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`));
+  await row.click();
+  await expect.poll(() => requests).toBe(1);
+  await expect(page.getByTestId("call-writing")).toBeVisible();
+  await page.getByTestId("call-more").click();
+  await page.getByTestId("delete-call").click();
+  await page.getByTestId("delete-confirm").click();
+  await expect(page).toHaveURL(/\/my-calls$/);
+  await expect(row).toHaveCount(0);
+  release();
+  await expect.poll(() => finished).toBe(true);
+  await page.reload();
+  await expect(row).toHaveCount(0);
+  expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)) == null, id)).toBe(true);
+  expect(requests).toBe(1);
+});
+
+for (const size of [{ width: 768, height: 1024 }, { width: 1366, height: 768 }]) {
+  test(`V5 calm saved layout stays fixed through saving, writing and result at ${size.width}`, async ({ page }) => {
+    test.setTimeout(50_000);
+    await page.setViewportSize(size);
+    await routeChecks(page, sampleReply);
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let posts = 0;
+    await page.route("**/api/summary", async route => {
+      posts++;
+      await held;
+      await route.fulfill({ json: { ok: true, title: "Doctor", about: ["A calm call."], verdict: "ok", reasons: [], todo: [] } });
+    });
+    await openScripted(page, { helper: SARAH });
+    const id = (await page.evaluate(() => sessionStorage.getItem("mch.activeCall")))!;
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+    await holdSaveCompletion(page);
+    await say(page, "The appointment is tomorrow.");
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await page.getByTestId("top-bar-brand").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+    await page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`)).click();
+    await expect(page.getByTestId("summary-pending-save")).toBeVisible();
+    await expect(page.getByTestId("call-more")).toBeVisible();
+    if (size.width === 768) await page.getByRole("button", { name: "Everything said", exact: true }).click();
+    await expect(page.getByTestId("transcript-save-line")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const measure = () => page.evaluate(() => {
+      const bounds = (selector: string) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const box = el.getBoundingClientRect();
+        return { x: box.x, y: box.y, height: box.height };
+      };
+      return { title: bounds('[data-testid="call-title"]'), date: bounds('[data-testid="call-facts"]'),
+        more: bounds('[data-testid="call-more"]'), card: bounds('[data-testid="verdict-card"]'),
+        tabs: bounds('[role="group"][aria-label]'), firstWords: bounds('.transcript-row'), scroll: scrollY };
+    });
+    const saving = await measure();
+    expect(saving.scroll).toBe(0);
+    expect(saving.firstWords).not.toBeNull();
+    await page.evaluate(() => (window as any).__releaseSaves());
+    await expect.poll(() => posts).toBe(1);
+    await expect(page.getByTestId("transcript-save-line")).toHaveCount(0);
+    await expect(page.getByTestId("call-more")).toBeVisible();
+    await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "pending");
+    const writing = await measure();
+    release();
+    await expect(page.getByTestId("call-title")).toHaveText("Doctor");
+    await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "ok");
+    const result = await measure();
+    console.log("CALM FIXED", size.width, JSON.stringify({ saving, writing, result }));
+    expect(writing).toEqual(saving);
+    expect(result).toEqual(saving);
+    expect(posts).toBe(1);
+  });
+}
+
+test("V5 a two-line summary title guards moved tabs and keeps the words in place", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const longTitle = "The phone company called";
+  await page.route("**/api/summary", async route => {
+    await held;
+    await route.fulfill({ json: { ok: true, title: longTitle, about: ["A calm call."], verdict: "ok", reasons: [], todo: [] } });
+  });
+  await openScripted(page, { helper: SARAH });
+  const id = (await page.evaluate(() => sessionStorage.getItem("mch.activeCall")))!;
+  await say(page, SAMPLE_LINES[0]);
+  for (const line of ["The appointment is tomorrow.", "I'll bring the papers.", "The blue folder is at home.", "The train arrives at two."]) await say(page, line);
+  await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+  await page.getByTestId("stop-listening").click();
+  await expect(page.getByTestId("after-card")).toBeVisible();
+  await page.getByTestId("top-bar-brand").click();
+  await expect(page).toHaveURL(/\/my-calls$/);
+  await page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`)).click();
+  await expect(page.getByTestId("call-writing")).toBeVisible();
+  const full = page.getByRole("button", { name: "Everything said", exact: true });
+  await full.click();
+  const words = page.getByTestId("saved-full-text");
+  await expect(words).toBeVisible();
+  await words.locator(".transcript-row").first().evaluate(el => el.scrollIntoView({ block: "center" }));
+  const before = await page.evaluate(() => {
+    const title = document.querySelector('[data-testid="call-title"]')!;
+    const tab = document.querySelector('[data-call-action="saved-summary-tab"]')!;
+    const rows = [...document.querySelectorAll('.transcript-row')];
+    const index = rows.findIndex(row => row.getBoundingClientRect().bottom > 72 && row.getBoundingClientRect().top < innerHeight);
+    return { title: title.getBoundingClientRect().height, tab: tab.getBoundingClientRect().top + scrollY,
+      index, word: rows[index].getBoundingClientRect().top };
+  });
+  await page.evaluate(title => {
+    (window as any).__titlePressGuarded = null;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="call-title"]')?.textContent !== title) return;
+      const button = document.querySelector('[data-call-action="saved-summary-tab"]')!;
+      button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      (window as any).__titlePressGuarded = !button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+      observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }, longTitle);
+  release();
+  await expect(page.getByTestId("call-title")).toHaveText(longTitle);
+  expect(await page.evaluate(() => (window as any).__titlePressGuarded)).toBe(true);
+  await expect(full).toHaveAttribute("aria-pressed", "true");
+  await expect(full).toBeFocused();
+  const after = await page.evaluate(index => {
+    const title = document.querySelector('[data-testid="call-title"]')!;
+    const tab = document.querySelector('[data-call-action="saved-summary-tab"]')!;
+    return { title: title.getBoundingClientRect().height, tab: tab.getBoundingClientRect().top + scrollY,
+      word: document.querySelectorAll('.transcript-row')[index].getBoundingClientRect().top };
+  }, before.index);
+  console.log("TWO LINE TITLE", JSON.stringify({ before, after }));
+  expect(after.title).toBeCloseTo(before.title * 2, 0);
+  expect(after.tab - before.tab).toBeCloseTo(after.title - before.title, 0);
+  expect(after.word).toBeCloseTo(before.word, 0);
+  await page.waitForTimeout(650);
+  await page.getByRole("button", { name: "Summary", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Summary", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("V5 Open now retains the full Writing screen", async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/summary", async route => {
+    await held;
+    await route.fulfill({ json: { ok: true, title: "Doctor", about: ["A calm call."], verdict: "ok", reasons: [], todo: [] } });
+  });
+  await openScripted(page);
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+  await page.getByTestId("stop-listening").click();
+  await expect(page.getByTestId("after-card")).toBeVisible();
+  await page.waitForTimeout(650);
+  await page.getByTestId("after-open").click();
+  await expect(page.getByTestId("call-writing")).toBeVisible();
+  await expect(page.getByTestId("summary-spinner")).toBeVisible();
+  await expect(page.getByTestId("call-more")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("full-writing-open-now.png") });
+  release();
+  await expect(page.getByTestId("call-title")).toHaveText("Doctor");
+});

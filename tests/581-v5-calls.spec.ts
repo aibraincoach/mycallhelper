@@ -24,6 +24,7 @@ for (const { width, height, step } of sizes) {
       await expect(heading).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId("start-card").getByTestId("try-sample-call")).toHaveCount(0);
       await expect(cue).toHaveAttribute("data-shown", "true");
+      await expect(cue).toHaveAttribute("data-mode", "row");
       const bounds = await heading.boundingBox();
       const cueBox = await cue.boundingBox();
       expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(cueBox!.y);
@@ -120,6 +121,19 @@ for (const { width, height, step } of sizes) {
       expect(await page.evaluate(async () => (await (window as any).__myCallHelperDb.getCall("v5-stop")).reasons[0].quote)).toBe("Read me the code we texted you.");
     }
     await capture("saved-call");
+    if (!before && width === 320) {
+      const cue = page.getByTestId("more-below");
+      const before = await page.evaluate(() => window.scrollY);
+      const crossed = await page.evaluate(() => {
+        document.querySelector('[data-testid="call-more"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+        return !document.querySelector('[data-testid="more-below"] button')!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+      });
+      expect(crossed).toBe(true);
+      expect(await page.evaluate(() => window.scrollY)).toBe(before);
+      await cue.getByRole("button", { includeHidden: true }).click();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await expect(cue).toHaveAttribute("data-shown", "false");
+    }
     if (!before) {
       await expect(page.getByTestId("call-summary")).toHaveAttribute("data-v5-screen", "");
       await expect(page.getByTestId("verdict-card")).toHaveCSS("background-color", "rgb(180, 35, 24)");

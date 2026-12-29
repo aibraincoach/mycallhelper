@@ -15,6 +15,7 @@ import { isQuoteInText } from "./server/scam-check/rules";
 import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
 import { forgetEndingSave, hasEndingSave } from "./listening/finish-call";
 import { canResumeCall } from "./listening/active-call";
+import { lostCallWords } from "./calls/heard-nothing";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -451,12 +452,16 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
   if (!existing) return;
   const base = normalizeCall(existing);
+  if (lostCallWords(base)) { await txDone(tx); return; }
   const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
   const verdict = mergeVerdict(inCallVerdict, summary.verdict);
   const kept = reasonsAfterSummary(base, summary.reasons, inCallVerdict, summary.verdict);
   const summed: CallRecord = {
     ...base,
-    title: summary.title,
+    // A real call has no title until its summary or a person's rename.
+    // Read inside this same write transaction so a rename already saved
+    // cannot be overwritten by a late summary response.
+    title: !base.demo && base.title.trim() ? base.title : summary.title,
     about: summary.about,
     verdict,
     reasons: kept.reasons.map((r) =>
