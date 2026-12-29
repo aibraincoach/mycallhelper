@@ -357,3 +357,13 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   navigation, not a button, so it does not count toward the two-button limit. "Start a real call" on a saved
   sample is the one main button in the bottom bar.
 - **600 to 1023px wide:** one column with the same switch as phones.
+- **Phone STOP on short screens (under 600px tall, 175% text or more):** "Hang up now." must be whole in the
+  first view, never under "More below". The bottom bar keeps only "I hung up" (main). "Call Sarah" moves into
+  the STOP card as a white 56px full-width button under the caller's words (as on laptops). The rest scrolls.
+- **Saved sample call, top card:** plain white card, Title "That was a practice call", then one Body line with
+  the sample's result word in its tag colour, e.g. "In a real call, you'd have seen **STOP**." (STOP in
+  `--c-stop`, Be careful in `--c-careful-tag`). No red or amber card on a saved practice call.
+- **Rename with an empty name:** "Save changes" stays a normal main button, not greyed and not disabled.
+  Pressing it with an empty box keeps the dialog open, shows "Please enter a name." under the box (Small bold,
+  `--c-stop`, linked to the box with aria-describedby) and puts focus back in the box. The line goes as soon
+  as a letter is typed.
