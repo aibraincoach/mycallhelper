@@ -1,4 +1,4 @@
-.backdrop { position: fixed; inset: 0; z-index: 19; background: var(--c-ink); opacity: .5; }
+.backdrop { position: fixed; inset: 0; z-index: 19; background: var(--c-ink); opacity: var(--v5-sheet-scrim-opacity); }
 .sheet {
   position: fixed;
   top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 20;

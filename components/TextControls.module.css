@@ -369,7 +369,7 @@
 }
 
 /* V5 header control; the former sheet migrates in step 5. */
-.v5Controls { flex: none; }
+.v5Controls { display: flex; align-items: center; flex: none; }
 .v5Trigger {
   display: inline-flex;
   align-items: center;
@@ -392,7 +392,7 @@
 .v5Trigger:focus-visible { outline: none; box-shadow: var(--focus); }
 .v5Trigger:active { transform: none; }
 
-.v5Backdrop { position: fixed; inset: 0; z-index: 19; background: var(--c-ink); opacity: .4; }
+.v5Backdrop { position: fixed; inset: 0; z-index: 19; background: var(--c-ink); opacity: var(--v5-sheet-scrim-opacity); }
 .v5Sheet { display: none; }
 .v5Sheet[data-open="true"] { position: fixed; z-index: 20; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; width: min(480px, calc(100vw - 2 * var(--s-2))); max-height: calc(100dvh - 2 * var(--s-2)); overflow: hidden; color: var(--c-ink); background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--r-card); font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
 .v5ScrollWrap { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; --more-fade: var(--c-card); }

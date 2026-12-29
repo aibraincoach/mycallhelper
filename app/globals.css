@@ -3,6 +3,7 @@
    (1, 1.25, 1.5, 1.75, 2) from the Text size sheet. */
 :root {
   --text-scale: 1;
+  --v5-sheet-scrim-opacity: .5;
 
   /* Colour: one accent, three warnings */
   --c-page: #F6F4EF;
