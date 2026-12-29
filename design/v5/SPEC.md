@@ -314,3 +314,9 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
 - **Problem before "I said it":** the problem card takes the card's place, with "Try again" main and
   "Stop listening" plain. When the problem clears, "Say this first" comes back if "I said it" wasn't pressed.
   Warnings (Be careful, STOP) still replace both at once.
+- **Too quiet vs a real problem:** when the call is only too quiet ("I can't hear the call"), the card has
+  "Stop listening" as its one button plus today's "More help" text link; no "Try again", because turning up
+  the speaker or moving the phone closer needs no retry (the PhoneCantHear board is right; section 3 is
+  corrected by this line). A connection or check problem gets "Try again" main and "Stop listening" plain.
+  The same split applies to the row under a warning: "Try again" shows there only for a connection problem;
+  when it is only too quiet the row has just "What to do".
