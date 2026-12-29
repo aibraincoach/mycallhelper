@@ -19,6 +19,7 @@
   --c-careful-edge: #E9C77A;
   --c-careful-ink: #4A3300;
   --c-careful-tag: #6B4A00;
+  --c-careful-dot: #9A6B00;   /* Be careful dot in lists; 4.27:1 on page, 4.69:1 on white (graphics need 3:1) */
   --c-ok: #2F7A3B;           /* the dot beside "No warning signs" only */
 
   /* High contrast (html[data-contrast="high"]) */

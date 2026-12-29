@@ -83,7 +83,7 @@ no cards inside cards.
 bars, `design/v5/mark.svg`) and "My Call Helper" 20px bold; the mark links to
 My calls once a call exists, else to the front page. Right: 17px bold text links (48px tall hit area) "My calls", "Help",
 "Text size". Under 600px wide: "Help" and "Text size" in full words; only when the words would not fit beside the name (in practice at 175% and 200% text) "Text size" becomes "Aa" with aria-label "Text size", and My calls is reached from
-the mark. During a call the left shows "Listening · 1:24" (no dot); the right shows the "Text size" link.
+the mark. If the mark, the name, "Help" and "Aa" still do not fit in the 72px row (320px wide at 200%), the words "My Call Helper" are hidden and the mark stays, 32px, with the accessible name "My Call Helper"; the row never wraps to two lines and "Help" and "Aa" keep their 48px tap areas. "Text size" opens a dialog, so in code it is a `<button>` styled as the text link. During a call the left shows "Listening · 1:24" (no dot); the right shows the "Text size" link.
 "Stop listening" is a plain button under the status card (laptop) or in the bottom bar (phone).
 
 **Layout.** One centred container, `--container` 1120px wide, text left-aligned inside it. Reading
@@ -146,7 +146,7 @@ and main "Try again".
 (laptop) or in a white bottom bar (phone). A divider row "Add someone to call" with a text link "Add" (when a person is saved: their name, email and a plain "Change"). Calls grouped by
 Small bold day ("Today", "Yesterday", then "Monday, December 21"), each group a list on the page with 1px
 dividers. A row: Body bold title, Small meta "4:05 PM · 12 minutes", the status as Small bold text with
-a 10px dot (STOP red, Be careful #6B4A00 words with a #9A6B00 dot, No warning signs ink with green dot, Not checked muted with
+a 10px dot (STOP red, Be careful `--c-careful-tag` words with a `--c-careful-dot` dot, No warning signs ink with green dot, Not checked muted with
 no dot), and a chevron. On phones the status is the third line. Delete the calendar date tiles. Empty:
 Title "No calls yet", the three steps as on the front page, plain "Try a sample call".
 
