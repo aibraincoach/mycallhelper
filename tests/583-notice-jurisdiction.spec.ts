@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { privacyNoticePolicy } from "../lib/privacy/jurisdiction";
 
-const eea = "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO".split(" ");
+const eea = "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO AX GF GP MF MQ RE SJ YT".split(" ");
 
 for (const country of eea) {
   test(`583 ${country} gets the EEA notice regardless of subdivision`, () => {
@@ -44,4 +44,10 @@ test("583 the approved table is the entire notice allowlist", () => {
         .toBe(eea.includes(country) || country === "CA");
     }
   }
+});
+
+
+test("583 Mayotte's YT country gets the notice; Canada's Yukon region YT does not", () => {
+  expect(privacyNoticePolicy("YT", null)).toEqual({ kind: "notice", group: "eea" });
+  expect(privacyNoticePolicy("CA", "YT")).toEqual({ kind: "none" });
 });

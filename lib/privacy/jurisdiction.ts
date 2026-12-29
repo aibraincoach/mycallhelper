@@ -12,7 +12,7 @@ type NoticeGroup = Extract<PrivacyNoticePolicy, { kind: "notice" }>["group"];
 
 // The complete set of places approved for the notice. Edit this table to change policy.
 const NOTICE_PLACES: Record<NoticeGroup, readonly string[]> = {
-  eea: "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO".split(" "),
+  eea: "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO AX GF GP MF MQ RE SJ YT".split(" "),
   bc: ["CA-BC"],
   qc: ["CA-QC"],
 };
