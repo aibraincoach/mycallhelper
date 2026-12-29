@@ -291,8 +291,10 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   reconnecting line goes in the top bar status ("Reconnecting…" in place of "Listening · 1:24").
 - **Not checking / still checking:** plain status card with today's words; no green, no "No warning signs".
 - **Can't hear while a warning shows:** the warning never moves or changes. Under it, one row on the page
-  (not a card): the "!" mark, 20px bold "I can't hear the call", and a text link "What to do" that opens
-  today's can't-hear sheet over the call. No extra button, so the two-button rule holds. In the phone
+  (not a card): the "!" mark, 20px bold "I can't hear the call", then two text links: "Try again" (reconnects
+  the microphone in one press, as today) and "What to do" (opens the can't-hear sheet over the call). The sheet
+  gets "Try again" as its main button, "Back to the call" as the plain button, "Read all help" as a text link.
+  No extra button on the call screen, so the two-button rule holds. In the phone
   bottom bar nothing changes.
 - **Say this first:** "I said it" is the main button on the reminder card. "Stop listening" stays in its
   usual place as the plain button: under the card on laptops, in the bottom bar on phones. Two buttons, no link.
