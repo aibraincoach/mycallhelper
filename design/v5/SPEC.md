@@ -226,3 +226,37 @@ Until the owner decides (issue #583, AGY review via the PM), V5 uses the live wo
 under "Who listens", `welcome.privacyLine` in the small line under the front-page sentence, and
 `recordingLine` "Just so you know, this call is being recorded." on Say this first. Any earlier V5
 rewording of these ("never the sound of the call") is withdrawn.
+
+## 10. Privacy notice (Dec 29, issue #583)
+
+**Who sees it:** only visitors from the EU, Iceland, Liechtenstein, Norway, British Columbia and Québec,
+once, at the very start (front page, or whatever page they land on first). Nobody else. Never during a
+call, never over a STOP, never on the call screen. It is a notice, not a consent request: one button.
+
+**Short notice** (boards "Privacy notice, laptop/phone"):
+- Phone: a white panel takes the bottom bar's place (24px padding, top line `--c-line`, soft shadow
+  0 -8px 24px rgba(28,27,24,.08)); the page stays visible and scrollable above it. After "OK" the usual
+  bottom bar with the two buttons returns.
+- Laptop: a white card, 16px corners, `--c-line` edge, shadow 0 8px 32px rgba(28,27,24,.12), pinned
+  24px from the bottom, as wide as the content column; words on the left, the 280x56 main "OK" on the
+  right. Not a modal: no scrim, the page behind still works.
+- `role="region"`, `aria-label="About your privacy"`; focus does not jump to it; it is the last thing in
+  the tab order before the page content.
+- Words: Title "About your privacy". Small: "My Call Helper is run by the AI Braintrust Foundation, a
+  nonprofit in Alberta, Canada." + `privacyNotice.sent` verbatim. Small: "These companies may handle
+  your call outside your country. Your notes stay on this device until you delete them." Link (Small
+  bold) "Read the full privacy notice". Button "OK".
+- "OK" (or pressing the link) remembers the choice only in the place the PM approved; with no storage
+  allowed, it shows again on the next first page load of a visit.
+
+**Full notice** (board "Full privacy notice, phone"; laptop is the same content in a 720px column):
+page `/privacy`, open to everyone, linked from the short notice, Help and the footer. Sections with
+`--c-line` dividers, Title headings, Body text: Who runs My Call Helper (AI Braintrust Foundation,
+nonprofit company registered in Alberta, Canada; hello@holdoncheckfirst.org; mailing address via
+holdoncheckfirst.org/privacy) / What I keep, and why (with `privacyNotice.why` verbatim) / Who receives
+it (`privacyNotice.sent` verbatim, then OpenAI, Fireworks or OpenAI as backup, Vercel, Resend and the
+helper) / Where it goes / How long it's kept / Your rights / If you're in the EU, Iceland, Liechtenstein
+or Norway / If you're in Québec. Québec visitors get the French version by default.
+**Open gaps, drawn as dashed "Waiting for:" boxes, to be filled from the planner's file:** how long each
+company keeps data; the EU legal basis for each use; how transfers are protected. Not drawn on purpose:
+any separate yes before a real call (open legal question).
