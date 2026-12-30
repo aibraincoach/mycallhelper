@@ -139,7 +139,7 @@ main.page:has(.v5-listening) { padding: 0; }
   .v5-listening[data-level="stop"] .note-list { margin-top: 0; display: flex; flex-direction: column; }
 
   .v5-listening > .v5-more-wrap[data-mode="row"] { margin-bottom: var(--s-2); }
-  .v5-listening-body { overflow-anchor: none; }
+  .v5-listening-body { overflow-anchor: none; padding-bottom: max(16px, calc(var(--s-4) + var(--v5-cue-reserve, 0px))); }
 }
 
 @media (min-width: 600px) {
