@@ -101,8 +101,8 @@ export function ProblemScreen() {
           {t.problems.goToMyCalls}
         </Button>
       </div>
-      {fit === "unpinned" ? (
-        <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow key={kind} target={flowEndRef} dockRef={barRef} /></>
+      {fit !== "pinned" ? (
+        <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow key={kind} target={flowEndRef} dockRef={barRef} includeFooter /></>
       ) : null}
     </div>
   );

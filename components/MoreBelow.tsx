@@ -7,9 +7,9 @@ import { privacyNoticeShowing } from "@/lib/privacy/visit";
 import { cueCoversControl } from "@/lib/v5-cue-controls";
 import styles from "./more-below.module.css";
 
-type MoreBelowProps = { label?: string; target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; clipContent?: RefObject<HTMLElement | null>; keepOnProgrammaticScroll?: boolean };
+type MoreBelowProps = { label?: string; target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; clipContent?: RefObject<HTMLElement | null>; keepOnProgrammaticScroll?: boolean; includeFooter?: boolean };
 
-export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, label, keepOnProgrammaticScroll = false }: MoreBelowProps) {
+export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, label, keepOnProgrammaticScroll = false, includeFooter = false }: MoreBelowProps) {
   const t = useT();
   const words = label ?? t.pageScroll.moreBelow;
   const button = useRef<HTMLButtonElement>(null);
@@ -50,7 +50,8 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
       const dockEdge = fixedDock ? dockElement.getBoundingClientRect().top : window.innerHeight - dock;
       const noDock = !fixedDock && !area && dock === 0;
       const edge = (bounds?.bottom ?? dockEdge) + rowHeight;
-      const below = end.getBoundingClientRect().bottom > edge + 1;
+      const footer = includeFooter ? document.querySelector('[data-testid="privacy-footer"]') : null;
+      const below = Math.max(end.getBoundingClientRect().bottom, footer?.getBoundingClientRect().bottom ?? 0) > edge + 1;
       if (!below) {
         setMode(null);
         clipAt(null);
@@ -109,7 +110,7 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
       end.style.marginBottom = oldPadding;
       clipAt(null);
     };
-  }, [target, scroller, dock, dockRef, clipContent, keepOnProgrammaticScroll]);
+  }, [target, scroller, dock, dockRef, clipContent, keepOnProgrammaticScroll, includeFooter]);
 
   const cue = <div ref={frame} className={styles.v5Cue} data-testid="more-below" data-shown={!!mode} data-mode={mode ?? undefined} data-no-dock-row={mode === "row" && pageRow ? "true" : undefined} data-in-box={scroller ? "true" : undefined} style={mode === "row" && scroller ? undefined : position} aria-hidden="true">
     <button ref={button} type="button" tabIndex={-1} data-call-action="more-below" onMouseDown={e => e.preventDefault()} onClick={() => {
