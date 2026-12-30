@@ -6,7 +6,7 @@ Source of facts: SPEC.md section 10, the planner's facts and the planner's check
 draft by the designer and goes to the usual translation review. Layout: SPEC.md section 10 (Title
 headings, Body text, `--c-line` dividers, 640px column on laptop). Bullets are plain list items.
 
-EU legal basis: decided by the owner on Dec 30 (no lawyer), wording from the PM based on the EDPB guide. The French version follows once the planner confirms it; until then the French page keeps the dashed box.
+EU legal basis: decided by the owner on Dec 30 (no lawyer), wording from the PM based on the EDPB guide. Final English and French text from the PM, checked by the planner against the code.
 "[date]" is filled in with the day the page goes live, and changed whenever the text changes.
 
 ---
@@ -68,9 +68,9 @@ Someone who uses My Call Helper gave us your name and email so I can tell you if
 ### If you're in the EU, Iceland, Liechtenstein or Norway
 We use your data on these grounds in the EU's privacy law, the GDPR:
 
-- To give you the service you ask for (Article 6(1)(b)): listening, writing notes, checking for scams, and keeping your calls and settings on your device.
-- For our legitimate interests (Article 6(1)(f)): protecting people from phone scams, which includes the other person's words and emails to the person you added; stopping misuse; keeping the app working and making it better; and knowing which country you're in, to show this notice.
-- With consent (Article 6(1)(a)): summary emails to the person you added, if they said yes. They can take back that yes at any time.
+- To give you the service you ask for (Article 6(1)(b)): listening, writing notes and summaries, checking for scams, reading a call aloud, and keeping your calls, your settings and the person you added on your device.
+- For our legitimate interests (Article 6(1)(f)): protecting people from phone scams, which includes the other person's words, emails to the person you added, and keeping their yes or no; stopping misuse; keeping the app working and making it better; and knowing which country or province you're in, to show this notice.
+- With consent (Article 6(1)(a)): summary emails, where we asked the person you added and they said yes. They can take back that yes at any time.
 
 You can also ask us to limit how we use your data, object to it, or get a copy to take with you.
 
@@ -142,7 +142,11 @@ Vous pouvez demander à voir, à faire corriger ou à faire supprimer ce que nou
 Une personne qui utilise My Call Helper nous a donné votre nom et votre courriel pour que je puisse vous avertir si l'un de ses appels ressemble à une fraude. À la fin de chaque courriel, on vous explique comment ne plus en recevoir. Votre adresse, et votre oui ou votre non si vous en avez donné un, sont gardés jusqu'à ce que vous nous demandiez de les supprimer. Veuillez écrire à l'adresse ci-dessus.
 
 ### Si vous êtes dans l'UE, en Islande, au Liechtenstein ou en Norvège
-[En attente : la base juridique de chaque utilisation (avec le propriétaire)]
+Nous utilisons vos données sur ces bases, prévues par la loi européenne sur la protection des données, le RGPD :
+
+- Pour vous fournir le service que vous demandez (article 6, paragraphe 1, point b) : écouter, écrire les notes et les résumés, repérer les fraudes, lire un appel à voix haute et garder sur votre appareil vos appels, vos réglages et la personne que vous avez ajoutée.
+- Pour nos intérêts légitimes (article 6, paragraphe 1, point f) : protéger les gens contre les fraudes par téléphone, ce qui comprend les mots de l'autre personne, les courriels à la personne que vous avez ajoutée et la conservation de son oui ou de son non; prévenir les abus; faire fonctionner l'application et l'améliorer; et savoir dans quel pays ou quelle province vous êtes, pour afficher cet avis.
+- Avec le consentement (article 6, paragraphe 1, point a) : les courriels de résumé, lorsque nous avons posé la question à la personne que vous avez ajoutée et qu'elle a dit oui. Elle peut retirer ce oui en tout temps.
 
 Vous pouvez aussi nous demander de limiter l'utilisation de vos données ou de vous en remettre une copie réutilisable, et vous pouvez vous opposer à leur utilisation.
 
