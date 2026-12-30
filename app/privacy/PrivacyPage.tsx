@@ -16,7 +16,7 @@ export function PrivacyPage({ requested }: { requested?: "en" | "fr" }) {
   const live = (lang === "fr" ? fr : en).privacyNotice;
   return <article className={styles.page} data-v5-screen="" data-testid="privacy-page" lang={lang}>
     <h1>{copy.title}</h1>
-    <p className="v5-small">{format(copy.updated.replace("[date]", PRIVACY_NOTICE_DATE ?? "[date]"))}</p>
+    <p className="v5-small">{format(copy.updated.replace("[date]", PRIVACY_NOTICE_DATE ? new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(PRIVACY_NOTICE_DATE)) : "[date]"))}</p>
     {copy.sections.map(section=><section key={section.title} className={styles.section}>
       <h2>{format(section.title)}</h2>
       {section.items.map((block,index)=>{

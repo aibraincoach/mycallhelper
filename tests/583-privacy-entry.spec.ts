@@ -77,11 +77,12 @@ test("direct privacy page satisfies the visit and Quebec privacy language stays 
   await page.setExtraHTTPHeaders({"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"QC"});
   await page.goto(APP+"privacy");
   await expect(page.getByRole("heading",{name:"Vie privée",exact:true})).toBeVisible();
+  await expect(page.getByTestId("privacy-page")).toContainText("31 décembre 2026");
   await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
   await expect(page.getByTestId("privacy-footer")).toHaveCount(0);
   await page.getByRole("link",{name:"Read this notice in English"}).click();
   await expect(page.getByRole("heading",{name:"Privacy",exact:true})).toBeVisible();
-  await expect(page.getByText("Last updated [date]. If this notice changes, the new version is posted on this page.",{exact:true})).toBeVisible();
+  await expect(page.getByText("Last updated December 31, 2026. If this notice changes, the new version is posted on this page.",{exact:true})).toBeVisible();
   await expect(page.getByTestId("privacy-page")).not.toContainText("Waiting for");
   await expect(page.locator("html")).toHaveAttribute("lang","en");
   await page.goto(APP);
@@ -266,7 +267,7 @@ for (const lang of ["en", "fr"] as const) {
         "intro": "We use your data on these grounds in the EU's privacy law, the GDPR:",
         "items": [
             "To give you the service you ask for (Article 6(1)(b)): listening, writing notes and summaries, checking for scams, reading a call aloud, and keeping your calls, your settings and the person you added on your device.",
-            "For our legitimate interests (Article 6(1)(f)): protecting people from phone scams, which includes the other person's words, emails to the person you added, and keeping their yes or no; stopping misuse; keeping the app working and making it better; and knowing which country or province you're in, to show this notice.",
+            "For our legitimate interests (Article 6(1)(f)): protecting people from phone scams, which includes the other person's words, emails to the person you added (including summaries you ask for, when we didn't ask that person first), and keeping their yes or no; stopping misuse; keeping the app working and making it better; and knowing which country or province you're in, to show this notice.",
             "With consent (Article 6(1)(a)): summary emails, where we asked the person you added and they said yes. They can take back that yes at any time."
         ]
     },
@@ -274,7 +275,7 @@ for (const lang of ["en", "fr"] as const) {
         "intro": "Nous utilisons vos données sur ces bases, prévues par la loi européenne sur la protection des données, le RGPD :",
         "items": [
             "Pour vous fournir le service que vous demandez (article 6, paragraphe 1, point b) : écouter, écrire les notes et les résumés, repérer les fraudes, lire un appel à voix haute et garder sur votre appareil vos appels, vos réglages et la personne que vous avez ajoutée.",
-            "Pour nos intérêts légitimes (article 6, paragraphe 1, point f) : protéger les gens contre les fraudes par téléphone, ce qui comprend les mots de l'autre personne, les courriels à la personne que vous avez ajoutée et la conservation de son oui ou de son non; prévenir les abus; faire fonctionner l'application et l'améliorer; et savoir dans quel pays ou quelle province vous êtes, pour afficher cet avis.",
+            "Pour nos intérêts légitimes (article 6, paragraphe 1, point f) : protéger les gens contre les fraudes par téléphone, ce qui comprend les mots de l'autre personne, les courriels à la personne que vous avez ajoutée (y compris les résumés que vous demandez, lorsque nous n'avons pas d'abord posé la question à cette personne) et la conservation de son oui ou de son non; prévenir les abus; faire fonctionner l'application et l'améliorer; et savoir dans quel pays ou quelle province vous êtes, pour afficher cet avis.",
             "Avec le consentement (article 6, paragraphe 1, point a) : les courriels de résumé, lorsque nous avons posé la question à la personne que vous avez ajoutée et qu'elle a dit oui. Elle peut retirer ce oui en tout temps."
         ]
     }
