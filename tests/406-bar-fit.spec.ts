@@ -30,14 +30,15 @@ for (const lang of ["en", "fr", "es"] as const) {
       await cellPage.evaluate(()=>document.fonts.ready);
       await cellPage.waitForTimeout(250);
       const cell=`${width}x${height} ${100+step*25}%`;
-      const hidden=await cellPage.getByTestId("allow-notice").evaluate(el=>el.getBoundingClientRect().bottom>innerHeight+1);
+      const hidden=await cellPage.getByTestId("allow-notice").evaluate(el=>{const dock=document.querySelector("[data-v5-page-dock]")!;const edge=getComputedStyle(dock).position==="fixed"?dock.getBoundingClientRect().top:innerHeight;return el.getBoundingClientRect().bottom>edge+1});
       const cue=cellPage.locator('[data-testid="more-below"][data-shown="true"] button');
       if(hidden) {
         const geometry=await cellPage.evaluate(()=>{const n=document.querySelector('[data-testid="allow-notice"]')!,d=document.querySelector('[data-v5-page-dock]')!,p=document.querySelector('[data-testid="more-below"]');return {notice:n.getBoundingClientRect().toJSON(),dock:d.getBoundingClientRect().toJSON(),cue:p?.outerHTML.slice(0,400),scrollY,docHeight:document.documentElement.scrollHeight,viewHeight:innerHeight};});
         await expect(cue,`${cell}: hidden notice has cue ${JSON.stringify(geometry)}`).toBeVisible();
       }
       const allow=cellPage.getByTestId("allow-continue");
-      if(await cue.isVisible()) await cue.click();
+      if(hidden) {await cue.click();await expect.poll(()=>cellPage.evaluate(()=>scrollY)).toBeGreaterThan(0);}
+      else await expect(cue,`${cell}: no clipped words`).toHaveCount(0);
       await allow.scrollIntoViewIfNeeded();
       await expect(allow,cell).toBeInViewport({ratio:1});
       await cellPage.getByTestId("allow-notice-why").scrollIntoViewIfNeeded();
@@ -75,7 +76,7 @@ test("a little less height, such as the browser's own bar: the pill comes when w
     await page.setViewportSize({width:360,height});
     const notice=page.getByTestId("allow-notice");
     await page.waitForTimeout(250);
-    const hidden=await notice.evaluate(el=>el.getBoundingClientRect().bottom>innerHeight+1);
+    const hidden=await notice.evaluate(el=>{const dock=document.querySelector("[data-v5-page-dock]")!;const edge=getComputedStyle(dock).position==="fixed"?dock.getBoundingClientRect().top:innerHeight;return el.getBoundingClientRect().bottom>edge+1});
     if(hidden) await expect(page.locator('[data-testid="more-below"][data-shown="true"] button')).toBeVisible();
     else await expect(notice).toBeInViewport({ratio:1});
   }
