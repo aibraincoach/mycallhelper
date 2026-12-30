@@ -49,8 +49,8 @@ async function waitPillAndCardSettled(page: P, cardSel: string) {
   }
 }
 
-async function sweep(page: P, scroller: string) {
-  return page.evaluate(async (sel) => {
+async function sweep(page: P, scroller: string, initialOnly=false) {
+  return page.evaluate(async ({sel,initialOnly}) => {
     const frames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     const box = document.querySelector<HTMLElement>(sel);
     const inBox = () => !!box && box.scrollHeight - box.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(box).overflowY);
@@ -117,6 +117,7 @@ async function sweep(page: P, scroller: string) {
     to(0);
     await frames();
     read(0);
+    if(initialOnly) return {faults:[...faults],above:seen.above,waits:[...waits]};
     const max = inBox() ? box!.scrollHeight - box!.clientHeight : document.documentElement.scrollHeight - innerHeight;
     const by = Math.max(23, max / 24);
     const ys: number[] = [];
@@ -127,7 +128,7 @@ async function sweep(page: P, scroller: string) {
       read(Math.round(y));
     }
     return { faults: [...faults].slice(0, 6), above: seen.above, waits: [...waits] };
-  }, scroller);
+  }, {sel:scroller,initialOnly});
 }
 
 /** Every size at the given text steps, on the screen that is open. */
@@ -139,7 +140,7 @@ async function everySize(page: P, name: string, scroller: string, steps: number[
       await page.setViewportSize({ width, height });
       await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
       await page.waitForTimeout(200);
-      const m = await sweep(page, scroller);
+      const m = await sweep(page, scroller, name.startsWith("microphone blocked"));
       above += m.above;
       if (m.waits.length) console.log("461 waits", name, `${width}x${height} ${100 + step * 25}%`, m.waits.join(" | "));
       expect.soft(m.faults, `${name} ${width}x${height} ${100 + step * 25}%`).toEqual([]);
@@ -335,3 +336,30 @@ test("pictures at 200%", async ({ browser }) => {
     await context.close();
   }
 });
+
+for(const lang of ["en","fr","es"] as const) for(const input of ["wheel","touch"] as const) {
+  test(`blocked microphone ${lang} ${input} removes cue after real scroll`,async({page,context})=>{
+    await page.setViewportSize({width:390,height:844});
+    await seedSettings(page,{textStep:4,contrast:"normal"});
+    if(lang!=="en")await previewLang(page,lang);
+    await page.addInitScript(()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("denied","NotAllowedError"));});
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    await page.getByTestId("allow-continue").click();
+    await expect(page.getByTestId("allow-blocked")).toBeVisible();
+    const cue=page.locator('[data-testid="more-below"][data-shown="true"] button');
+    await expect(cue).toBeVisible();
+    const before=await page.evaluate(()=>scrollY);
+    if(input==="wheel"){await page.mouse.move(150,300);await page.mouse.wheel(0,160);}
+    else {
+      const cdp=await context.newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:150,y:400}]});
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:150,y:230}]});
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }
+    await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(before);
+    await expect(cue).toHaveCount(0);
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await expect(page.getByTestId("privacy-footer")).toBeInViewport({ratio:0.99});
+  });
+}

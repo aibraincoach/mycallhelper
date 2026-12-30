@@ -60,7 +60,7 @@ async function openRealToLevel(page: import("@playwright/test").Page, level: "ca
 }
 
 test.describe("restored retry title", () => {
-  test.use({allowedConsoleErrors: [/502/]});
+  test.use({allowedConsoleErrors: [/502/, /Blocked call to navigator\.vibrate because user hasn't tapped/]});
 for (const level of ["careful", "stop"] as const) {
   test(`restored ${level} retry title matches the bar`, async ({page}) => {
     await openRealToLevel(page, level);
