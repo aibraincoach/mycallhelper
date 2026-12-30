@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { settledCallPress } from "./listening-script";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -544,8 +545,10 @@ test.describe("stopped card matrix", () => {
           await expect(btn).toBeInViewport({ratio:1});
           await expect(btn).toBeEnabled();
           expect(m.onTop).toBe(true);
+          await waitForWarningScrollHold(page);
           await page.getByTestId("session-stopped").locator("p").first().scrollIntoViewIfNeeded();
           await expect(page.getByTestId("session-stopped").locator("p").first()).toBeInViewport();
+          await waitForWarningScrollHold(page);
           await page.getByTestId("note").last().scrollIntoViewIfNeeded();
           await expect(page.getByTestId("note").last()).toBeInViewport();
           expect(m.hearing, '"I can hear the call." is hidden').toBe(false);

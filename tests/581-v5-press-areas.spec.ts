@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { APP, MY_CALLS, seedSettings, waitForHydration } from './helpers';
@@ -132,6 +133,7 @@ async function auditTextTargets(page: Page, screen: string) {
     if (seen.has(selector)) continue;
     const link = page.locator(selector);
     if (!await link.count() || !await link.isVisible()) continue;
+    await waitForWarningScrollHold(page);
     await link.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
     for (const reached of await auditVisible(page, `${screen}: scrolled target`)) seen.add(reached);
   }
@@ -244,6 +246,7 @@ for (const size of [{ width: 390, height: 844, step: 0 }, { width: 320, height: 
     expect(first.stop).toBeLessThanOrEqual(first.body);
     expect(first.hang).toBeLessThanOrEqual(first.body);
     const end = await page.getByTestId('i-hung-up').boundingBox();
+    await waitForWarningScrollHold(page);
     await page.getByTestId('false-alarm').scrollIntoViewIfNeeded();
     await auditVisible(page, 'STOP false alarm');
     const regions = await pressProof(page);
@@ -304,6 +307,7 @@ test('false alarm ignores an early press and accepts a deliberate press after 60
   }
   await expect(stop).toBeVisible();
   const alarm = page.getByTestId('false-alarm');
+  await page.clock.runFor(200);
   await alarm.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const age = () => page.evaluate(() => Date.now() - (window as any).__stopPaintTime);
   expect(await age()).toBeLessThanOrEqual(300);

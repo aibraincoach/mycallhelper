@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { midWordBreaks, seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
@@ -89,8 +90,10 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
         }
         await page.getByTestId("more-below").click();
         await expect(page.getByTestId("more-below")).toHaveCount(0);
+        await waitForWarningScrollHold(page);
         await note.scrollIntoViewIfNeeded();
         await expect(note).toBeInViewport({ratio:1});
+        await waitForWarningScrollHold(page);
         await page.locator("[data-listening-body]").evaluate(el => el.scrollTop = el.scrollHeight);
         await page.screenshot({path:`${path}-scrolled.png`});
       }
@@ -126,10 +129,12 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     expect(hungSlot!.y+hungSlot!.height).toBeCloseTo(endSlot!.y+endSlot!.height,0);
     expect(hungSlot!.width).toBeCloseTo(endSlot!.width,0);
     const helper=page.getByTestId("stop-call");
+    await waitForWarningScrollHold(page);
     await helper.scrollIntoViewIfNeeded();
     await expect(helper).toHaveText("Call Sarah");
     await expect(helper).toBeInViewport({ratio:1});
     const newest=page.locator('[data-newest="true"]');
+    await waitForWarningScrollHold(page);
     await newest.scrollIntoViewIfNeeded();
     await page.screenshot({path:info.outputPath("stop-newest-note.png")});
     await expect(newest).toBeInViewport();
@@ -137,6 +142,7 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     const warning=page.getByTestId("status-stop");
     await expect(warning.getByText("Hang up now.",{exact:true})).toBeVisible();
     await expect(page.getByTestId("false-alarm")).toBeVisible();
+    await waitForWarningScrollHold(page);
     await page.getByTestId("false-alarm").scrollIntoViewIfNeeded();
     await expect(page.getByTestId("false-alarm")).toBeInViewport({ratio:1});
     expect.soft(await midWordBreaks(page)).toEqual([]);
@@ -204,6 +210,7 @@ test("upward wheel after reaching the end is never pulled back",async({page})=>{
   for(const line of SAMPLE_LINES.slice(0,5))await say(page,line);
   await expect(page.getByTestId("note")).toHaveCount(5);
   const body=page.locator(".v5-listening-body");
+  await waitForWarningScrollHold(page);
   await body.evaluate(el=>el.scrollTop=el.scrollHeight);
   const end=await body.evaluate(el=>el.scrollTop);
   const bounds=(await body.boundingBox())!;

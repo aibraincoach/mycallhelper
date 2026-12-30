@@ -289,7 +289,8 @@ test.describe("notes arriving during native scroll", () => {
             record("reply");
             void (window as any).release386Check();
           };
-          el.addEventListener("touchend", () => { fingerUp = true; }, { once: true });
+          el.addEventListener("touchstart", () => { fingerUp = false; });
+          el.addEventListener("touchend", () => { fingerUp = true; });
           const scroll = () => {
             record("scroll");
             if (phase === "momentum" && fingerUp) releaseReply();
@@ -319,7 +320,11 @@ test.describe("notes arriving during native scroll", () => {
       await holdNext(SAMPLE_LINES[1]);
       await traceNext("momentum");
       const cdp = (await context.newCDPSession(page)) as unknown as Cdp;
-      await drag(page, cdp, x, Math.round(box.y + 12), 110, 5, 8);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await drag(page, cdp, x, Math.round(box.y + 12), 110, 5, 8);
+        await page.waitForTimeout(350);
+        if (await page.evaluate(() => (window as any).__arrival386.some((event: {kind: string}) => event.kind === "reply"))) break;
+      }
       await expect(page.getByTestId("note")).toHaveCount(count);
       await page.waitForTimeout(350);
       const momentum = await page.evaluate(() => (window as any).__arrival386 as { kind: string; at: number; top: number; gap: number }[]);

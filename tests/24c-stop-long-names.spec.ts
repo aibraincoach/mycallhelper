@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { splitFirstName } from "../lib/listening/first-name";
 import { proofPath, seedSettings } from "./helpers";
@@ -93,6 +94,7 @@ for (const who of NAMES) {
             const emailLines = await email.evaluate(el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
             if (step.textStep === 0) expect(emailLines, `${who.name} ${size.key} 100% email lines`).toBeLessThanOrEqual(who.key === "dr" ? 3 : who.key === "maximiliana" && size.width === 320 ? 4 : 2);
             for (const target of [card.locator(".v5-stop-word"), card.locator(".v5-stop-hangup"), page.getByTestId("i-hung-up"), call, email, page.getByTestId("false-alarm")]) {
+              await waitForWarningScrollHold(page);
               await target.scrollIntoViewIfNeeded();
               await expect(target).toBeInViewport();
               const textBounds = await target.evaluate(el => {
@@ -158,10 +160,12 @@ test("V5 STOP bar: Call shows the first name; STOP, Hang up now., I hung up and 
   const cue = page.getByTestId("more-below");
   await expect(cue).toBeVisible();
   await cue.click();
+  await waitForWarningScrollHold(page);
   await page.getByTestId("stop-call").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("stop-call")).toBeInViewport({ratio:0.99});
   // The false alarm link stays reachable: on screen, or by scrolling the call body.
   const fa = page.getByTestId("false-alarm");
+  await waitForWarningScrollHold(page);
   await fa.scrollIntoViewIfNeeded();
   const box = (await fa.boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(-0.5);
@@ -207,6 +211,7 @@ test("STOP keeps reading position and action slots through browser chrome height
   await openScripted(page,{helper:{name:"Sarah",email:"helper@example.com",phone:PHONE}});
   for(const line of SAMPLE_LINES.slice(0,5)) await say(page,line);
   await expect(page.getByTestId("status-stop")).toBeVisible();
+  await waitForWarningScrollHold(page);
   await page.locator(".v5-listening-body").evaluate(el=>el.scrollTop=120);
   const read=()=>page.evaluate(()=>{
     const body=document.querySelector(".v5-listening-body")!;

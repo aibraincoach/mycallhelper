@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { test, expect } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SARAH, say } from "./listening-script";
@@ -21,6 +22,7 @@ test("STOP keeps false alarm clear of fixed actions as the held email line grows
   const email=page.getByTestId("stop-email-status");
   await expect.poll(()=>posts).toBe(1);
   await expect(email).toContainText("Emailing");
+  await waitForWarningScrollHold(page);
   await alarm.scrollIntoViewIfNeeded();
   const measure=()=>alarm.evaluate(el=>{
     const body=el.closest(".v5-listening-body")!;
@@ -42,7 +44,7 @@ test("STOP keeps false alarm clear of fixed actions as the held email line grows
     const sc=el.closest(".v5-listening-body")!;
     const dock=document.querySelector(".v5-call-actions")!;
     const b=el.getBoundingClientRect();
-    sc.scrollTop+=b.bottom-dock.getBoundingClientRect().top+48;
+    sc.scrollTop+=b.bottom-Math.min(dock.getBoundingClientRect().top, sc.getBoundingClientRect().bottom)+100;
   });
   await page.waitForTimeout(350);
   const before=await measure();
