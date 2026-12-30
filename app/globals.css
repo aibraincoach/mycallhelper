@@ -26,7 +26,7 @@
   --c-ok: #2F7A3B;           /* the dot beside "No warning signs" only */
 
   /* High contrast (html[data-contrast="high"]) */
-  --hc-ink: #000000; --hc-line: #000000; --hc-control: #000000; --hc-muted: #1C1B18;
+  --hc-ink: #000000; --hc-line: #000000; --hc-control: #000000; --hc-muted: #1C1B18; --hc-stop: #981B12;
 
   /* Type: one family, four sizes, plus STOP */
   --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -74,6 +74,7 @@ html[data-contrast="high"] {
   --c-line: var(--hc-line);
   --c-control: var(--hc-control);
   --c-muted: var(--hc-muted);
+  --c-stop: var(--hc-stop);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

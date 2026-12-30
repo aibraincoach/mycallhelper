@@ -48,6 +48,10 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     expect(await stop.boundingBox()).toEqual(endSlot);
     await say(page,SAMPLE_LINES[4]);
     await card("status-stop");
+    if(width===390 && height===844 && textStep===0 && contrast==="high") {
+      await expect(page.getByTestId("status-stop")).toHaveCSS("background-color","rgb(152, 27, 18)");
+      await page.screenshot({path:"proof/v5/step-6/stop-high-390x844.png"});
+    }
     if(width>=600 && width<1024 && height>=500) {
       await expect(page.getByTestId("live-strip")).toHaveCount(0);
       await expect(page.locator(".v5-stop-word")).toBeInViewport({ratio:1});
@@ -125,7 +129,7 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     await helper.scrollIntoViewIfNeeded();
     await expect(helper).toHaveText("Call Sarah");
     await expect(helper).toBeInViewport({ratio:1});
-    const newest=page.getByTestId("note").last();
+    const newest=page.locator('[data-newest="true"]');
     await newest.scrollIntoViewIfNeeded();
     await page.screenshot({path:info.outputPath("stop-newest-note.png")});
     await expect(newest).toBeInViewport();

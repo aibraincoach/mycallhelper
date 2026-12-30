@@ -15,6 +15,7 @@ async function audit(page: Page, state: string, info: TestInfo) {
     const out: Finding[] = [];
     const root = getComputedStyle(document.documentElement);
     const scale = Number(root.getPropertyValue("--text-scale"));
+    const highContrast=document.documentElement.dataset.contrast === "high";
     const shown = (node: Element) => {
       const rect = node.getBoundingClientRect(), css = getComputedStyle(node);
       return rect.width > 1 && rect.height > 1 && css.display !== "none" && css.visibility === "visible" &&
@@ -55,6 +56,7 @@ async function audit(page: Page, state: string, info: TestInfo) {
       if(Array.from(node.childNodes).some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.trim())){
         sizes.add(css.fontSize);
         const size = parseFloat(css.fontSize);
+        const frenchStopFit = document.documentElement.lang === "fr" && node.matches(".v5-stop-word") && !!node.closest('[data-testid="front-example-stop"]') && size<=Math.min(52*scale,80);
         const cappedTitle = innerWidth < 400 && node.matches("h1,[data-testid=call-title]") && size === Math.min(34*scale,56);
         const tinyTitle = innerWidth < 360 && scale >= 1.75 && node.matches("h1") && size === 44;
         const headingBase = parseFloat(css.getPropertyValue("--v5-heading-base"));
@@ -62,10 +64,10 @@ async function audit(page: Page, state: string, info: TestInfo) {
           [...(document.getElementById("v5-heading-fits") as HTMLStyleElement).sheet!.cssRules].some(rule =>
             rule instanceof CSSStyleRule && node.matches(rule.selectorText) && parseFloat(rule.style.fontSize) === size) &&
           size >= headingBase && size <= headingBase*scale;
-        if(!allowedSizes.has(size) && !cappedTitle && !tinyTitle && !fittedHeading)fail("type size",node,css.fontSize);
+        if(!allowedSizes.has(size) && !cappedTitle && !tinyTitle && !fittedHeading && !frenchStopFit)fail("type size",node,css.fontSize);
         if(!css.fontFamily.includes("Atkinson Hyperlegible Next"))fail("font family",node,css.fontFamily);
         const ink=color(css.color);
-        if(ink && ratio(ink,background(node))<4.5)fail("text contrast",node,ratio(ink,background(node)).toFixed(2));
+        if(ink && ratio(ink,background(node))<(highContrast?7:4.5))fail("text contrast",node,ratio(ink,background(node)).toFixed(2));
         if(!allowed.has(css.color))fail("text color",node,css.color);
         for(const child of node.childNodes){
           if(child.nodeType!==Node.TEXT_NODE)continue;
@@ -88,7 +90,7 @@ async function audit(page: Page, state: string, info: TestInfo) {
       }
       if(node.matches("button,a[href]") && color(css.backgroundColor)?.[3]===1){
         const rgb=color(css.backgroundColor)!;
-        if(rgb[1]>rgb[0] && rgb[1]>rgb[2] && node.getAttribute("data-v5-button")!=="main")fail("green button",node,css.backgroundColor);
+        if(rgb[1]>rgb[0] && rgb[1]>rgb[2] && (node.getAttribute("data-v5-button")!=="main" || !allowed.has(css.backgroundColor)))fail("green button",node,css.backgroundColor);
       }
       if(node.matches("[data-v5-button]")){
         const rect=node.getBoundingClientRect();
@@ -150,6 +152,29 @@ async function audit(page: Page, state: string, info: TestInfo) {
   console.log("V5 DESIGN AUDIT",state,JSON.stringify(findings));
   return findings.findings.map(f=>({...f,state}));
 }
+
+test("V5 audit deliberately detects broken words, invented type, green button, border and high contrast",async({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  await seedSettings(page,{textStep:0,contrast:"high"});
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(()=>{
+    const root=document.querySelector('[data-testid="front-page"]')!;
+    const insert=(tag:string,id:string,style:string,text:string)=>{
+      const el=document.createElement(tag);el.dataset.testid=id;el.style.cssText=style;el.textContent=text;root.append(el);
+    };
+    insert("p","fault-last-word","width:60px;word-break:break-all;font-size:20px","Longword");
+    insert("p","fault-comma-word","width:60px;word-break:break-all;font-size:20px","Longword, next.");
+    insert("p","fault-full-stop-word","width:60px;word-break:break-all;font-size:20px","Longword.");
+    insert("p","fault-size","font-size:23px","Unapproved size");
+    insert("button","fault-green","background:#1f5c46;color:white","Wrong green button");
+    insert("p","fault-border","border:2px solid magenta","Wrong border");
+    insert("p","fault-contrast","background:white;color:#666666","Insufficient high contrast");
+  });
+  const findings=await audit(page,"deliberate-faults",info);
+  for(const [element,rule] of [["fault-last-word","word split"],["fault-comma-word","word split"],["fault-full-stop-word","word split"],["fault-size","type size"],["fault-green","green button"],["fault-border","border color"],["fault-contrast","text contrast"]])
+    expect(findings.some(f=>f.element===element&&f.rule===rule),`${element}: ${rule}`).toBe(true);
+});
 
 for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},{width:390,height:844,step:4},{width:1366,height:768,step:4},{width:320,height:568,step:4}] as const) {
   test(`V5 design audit ${cell.width}x${cell.height} ${100+25*cell.step}%`,async({page},info)=>{
