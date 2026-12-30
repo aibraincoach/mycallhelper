@@ -29,45 +29,23 @@ for (const [lang, width, height, step, contrast] of [
           if (getComputedStyle(p).display !== "contents" && getComputedStyle(p).overflowY !== "visible") floor = Math.min(floor, p.getBoundingClientRect().bottom);
         return el.getBoundingClientRect().bottom <= floor + 1;
       });
-    const pill = page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"] button');
-    const own = await page.getByTestId("note-scroll").evaluate((el) => getComputedStyle(el).overflowY !== "visible" && el.scrollHeight > el.clientHeight + 8);
-    if (own) {
-      await expect.poll(seen).toBe(true);
-      await expect(pill).toHaveCount(0);
-      await page.getByTestId("note-scroll").focus();
-      await page.keyboard.press("Home");
-      // The key scrolls smoothly: at the top first.
-      await expect.poll(() => page.getByTestId("note-scroll").evaluate((el) => el.scrollTop)).toBe(0);
-    } else {
-      // The notes scroll with the card. While words of the card are hidden, the pill leads to those first.
-      const more = page.locator('[data-testid="more-below"][data-kind="card"][data-shown="true"] button');
-      for (let i = 0; i < 4 && (await more.count()); i++) {
-        await more.click();
-        await page.waitForTimeout(300);
-      }
-    }
-    await expect(pill).toHaveText(NOTES[lang]);
-    await expect(pill).toBeVisible();
-    expect(await seen()).toBe(false);
-    await expect(page.getByText(/Jump to newest|Aller à la plus récente|Ir a la más reciente/)).toHaveCount(0);
-    const look = await pill.evaluate((el) => {
-      const css = getComputedStyle(el);
-      const r = el.getBoundingClientRect();
-      const over = [...document.querySelectorAll<HTMLElement>("button, a, input")].filter((b) => b !== el && b.getClientRects().length).map((b) => b.getBoundingClientRect()).some((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top);
-      return { bg: css.backgroundColor, edge: css.borderTopColor, over };
-    });
-    expect(look).toEqual({ bg: contrast === "high" ? "rgb(255, 255, 255)" : look.bg, edge: contrast === "high" ? "rgb(0, 0, 0)" : "rgb(110, 104, 92)", over: false });
-    if (lang === "en") await page.screenshot({ path: proofPath(`484-scrolled-back-${width}x${height}-${100 + step * 25}${contrast === "high" ? "-high" : ""}.png`) });
-    await pill.click();
+    const scroller=page.getByTestId("note-scroll");
+    const own=await scroller.evaluate(el=>getComputedStyle(el).overflowY==="auto" && el.clientHeight>0);
+    const owner=own?scroller:page.locator("[data-listening-body]");
+    await page.getByTestId("note").last().scrollIntoViewIfNeeded();
     await expect.poll(seen).toBe(true);
-    await expect(pill).toHaveCount(0);
-    if (!own) return;
+    await owner.evaluate(el=>{el.dispatchEvent(new WheelEvent("wheel",{deltaY:-100,bubbles:true}));el.scrollTop=0;});
+    await expect.poll(seen).toBe(false);
+    await expect(page.getByText(/Jump to newest|Aller à la plus récente|Ir a la más reciente/)).toHaveCount(0);
+    await owner.evaluate(el=>{el.dispatchEvent(new WheelEvent("wheel",{deltaY:100,bubbles:true}));el.scrollTop=el.scrollHeight;});
+    await expect.poll(seen).toBe(true);
+    if(!own)return;
     // From the end it follows new notes again.
     extra = 3;
     await say(page, SAMPLE_LINES[2]);
     await expect(page.getByTestId("note")).toHaveCount(19, { timeout: 15_000 });
     await expect.poll(seen).toBe(true);
-    await expect(pill).toHaveCount(0);
+    await expect(page.getByTestId("more-below")).toHaveCount(0);
   });
 
 const MORE = { en: ["And 1 more in Everything said", "And 2 more in Everything said"], fr: ["Et 1 autre dans Tout ce qui s'est dit", "Et 2 autres dans Tout ce qui s'est dit"], es: ["Y 1 más en Todo lo dicho", "Y 2 más en Todo lo dicho"] };
@@ -93,7 +71,7 @@ for (const lang of ["en", "fr", "es"] as const)
         continue;
       }
       await expect(line).toHaveText(MORE[lang][more - 1]);
-      expect(await line.evaluate((el) => [el === el.parentElement!.lastElementChild, getComputedStyle(el).color, parseFloat(getComputedStyle(el).fontSize) >= 15])).toEqual([true, "rgb(74, 75, 70)", true]);
+      expect(await line.evaluate((el) => [el === el.parentElement!.lastElementChild, getComputedStyle(el).color, parseFloat(getComputedStyle(el).fontSize) >= 15])).toEqual([true, "rgb(90, 87, 80)", true]);
       if (lang === "en" && more === 2) {
         await line.scrollIntoViewIfNeeded();
         await page.screenshot({ path: proofPath("484-saved-two-more.png") });

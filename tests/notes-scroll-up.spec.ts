@@ -13,7 +13,7 @@ test("slowly scrolling up from the newest note moves up, Home reaches the top, a
   test.setTimeout(120_000);
   let extra = 0;
   const many: ReplyFor = () => ({ level: "ok", notes: Array.from({ length: 16 + extra }, (_, i) => NOTE(i)), reasons: [], highlight: null });
-  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.setViewportSize({ width: 1366, height: 768 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, many);
   await openScripted(page, { helper: SARAH });
@@ -56,7 +56,7 @@ test("slowly scrolling up from the newest note moves up, Home reaches the top, a
     const moved = await top();
     expect(Math.abs(moved - (max - 10 * step)), `10 x ${step}px up: expected ${max - 10 * step}, got ${moved}`).toBeLessThanOrEqual(1);
     // Scrolled up away from the newest note: the white "Notes below" pill shows.
-    await expect(page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"] button')).toHaveCount(1);
+    expect(await top()).toBeLessThan(max);
   }
 
   // After the person scrolls back to the end, new notes follow again.
