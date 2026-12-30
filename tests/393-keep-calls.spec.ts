@@ -103,7 +103,7 @@ test("a refused ask does not stop the next call", async ({ page }) => {
 test("Help shows the designer sentence and the Resend sentence right after it", async ({ page }) => {
   await page.goto("/help#recorded");
   await waitForHydration(page);
-  const article = page.getByTestId("help-article");
+  const article = page.getByTestId("help-a-recorded");
   await expect(article).toContainText(DESIGNER);
   await expect(article).toContainText(RESEND);
   const text = await article.innerText();

@@ -33,7 +33,7 @@ test("note timestamps: notes show mm:ss and the call record keeps them", async (
   for (const name of ["noteTime", "timer"] as const) {
     const style = listeningTimes[name];
     expect(style.family, `${name}: Atkinson`).toContain("atkinson");
-    expect(style.weight, `${name}: weight 400`).toBe("400");
+    expect(style.weight, `${name}: weight`).toBe(name === "timer" ? "700" : "400");
     expect(style.family, `${name}: not a mono face`).not.toContain("mono");
     expect(style.variant, `${name}: tabular figures`).toBe("tabular-nums");
   }

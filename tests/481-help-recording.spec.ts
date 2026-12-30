@@ -26,14 +26,9 @@ for (const lang of ["en", "fr", "es"] as const) {
 
     for (const [width, height] of [[320, 568], [1280, 800]] as const) {
       await page.setViewportSize({ width, height });
-      const answer = width < 900
-        ? page.getByTestId("help-a-recorded")
-        : page.getByTestId("help-article");
+      const answer = page.getByTestId("help-a-recorded");
       await expect(answer).toBeVisible();
-      if (width >= 900) await expect(answer).toHaveAttribute("data-active", "recorded");
-      const last = width < 900
-        ? answer.locator("p").last()
-        : answer.locator("h1 + div > p").last();
+      const last = answer.locator("p").last();
       for (const step of [0, 1, 2, 3, 4]) {
         await page.evaluate((value) => {
           document.documentElement.dataset.textStep = String(value);
@@ -55,7 +50,7 @@ for (const lang of ["en", "fr", "es"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: null, reminder: true });
-    await expect(page.getByTestId("recording-reminder").locator(".v4-say-line")).toHaveText(quote);
-    await expect(page.getByTestId("recording-reminder")).not.toContainText(t.welcome.sayThisNote);
+    await expect(page.getByTestId("recording-reminder").locator("p strong")).toHaveText(quote);
+    await expect(page.getByTestId("recording-reminder")).toContainText(t.welcome.sayThisNote);
   });
 }

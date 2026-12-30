@@ -56,6 +56,6 @@ for (const [width, height, step, contrast] of [[320, 568, 4, "normal"], [390, 84
       await button.screenshot({ path: testInfo.outputPath("focused-button.png") });
     }
     await button.click();
-    await expect(page.getByRole("tab", { name: "Everything said" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: "Everything said" })).toHaveAttribute("aria-pressed", "true");
   });
 }

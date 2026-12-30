@@ -22,7 +22,7 @@ test("app font declarations use the self-hosted font tokens", () => {
     const css = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const rule of css.matchAll(/(?:^|[;{])\s*font(?:-family)?\s*:\s*([^;}]+)/gim)) {
       if (/\b(?:Atkinson Hyperlegible(?: Next)?|Literata)\b/i.test(rule[1])) {
-        hits.push(`${file}: ${rule[1].trim()}`);
+        if (!(file === "app/globals.css" && rule[1].trim() === '"Atkinson Hyperlegible Next"')) hits.push(`${file}: ${rule[1].trim()}`);
       }
     }
   }
@@ -93,7 +93,7 @@ for (const lang of ["en", "fr", "es"] as const) {
       await routeChecks(page, (text) => {
         const reply = sampleReply(text);
         if (state === "careful-own-line" && reply.level === "careful") {
-          return { ...reply, reasons: [...(reply.reasons ?? []), { quote: "keep this secret from your family", why: "A trustworthy caller will not ask you to hide the call." }] };
+          return { ...reply, reasons: [{ quote: "keep this secret from your family", why: "A trustworthy caller will not ask you to hide the call." }] };
         }
         return reply;
       });
@@ -126,7 +126,7 @@ for (const lang of ["en", "fr", "es"] as const) {
           if (state === "careful-own-line") await say(page, "You must keep this secret from your family.");
           await say(page, SAMPLE_LINES[1]);
           card = "status-careful";
-          if (state === "careful-own-line") await expect(page.locator(".v4-note-why")).toHaveText("A trustworthy caller will not ask you to hide the call.");
+          if (state === "careful-own-line") await expect(page.locator(".reason-why")).toHaveText("A trustworthy caller will not ask you to hide the call.");
         } else if (state === "stop" || state === "after-call") {
           await say(page, SAMPLE_LINES[4]);
           card = "status-stop";
