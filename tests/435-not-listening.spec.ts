@@ -96,6 +96,8 @@ for (const level of ["careful", "stop"] as const)
       await start(page, level, v.width, v.height, v.step);
       const card = page.getByTestId(`status-${level}`);
       await page.waitForTimeout(700);
+      const layout = () => card.evaluate(el => [...el.children].map(child => ({text:child.textContent?.slice(0,40),height:child.getBoundingClientRect().height,marginTop:getComputedStyle(child).marginTop,marginBottom:getComputedStyle(child).marginBottom})));
+      const beforeLayout = await layout();
       const before = (await card.boundingBox())!;
       const headerBefore = (await page.getByTestId("top-bar").boundingBox())!.height;
       await drop(page, "c");
@@ -106,6 +108,7 @@ for (const level of ["careful", "stop"] as const)
       const headerAfter = (await page.getByTestId("top-bar").boundingBox())!.height;
       expect(after.x).toBeCloseTo(before.x,0);
       expect(after.width).toBeCloseTo(before.width,0);
+      expect(after.height, JSON.stringify({beforeLayout,afterLayout:await layout()})).toBeCloseTo(before.height,0);
       expect(after.y-headerAfter).toBeCloseTo(before.y-headerBefore,0);
       await expect(card).toBeVisible();
       const box = (await row(page).boundingBox())!;

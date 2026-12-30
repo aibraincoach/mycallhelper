@@ -76,6 +76,13 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
         await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
         const path = `proof/v5/step-6/tablet-stop-${width}x${height}-${100+25*textStep}`;
         await page.screenshot({path:`${path}.png`});
+        if (width===1000 && height===630) {
+          const cue = (await page.getByTestId("more-below").boundingBox())!;
+          const link = (await page.getByTestId("false-alarm").boundingBox())!;
+          await page.mouse.click(link.x + link.width / 2, cue.y - 12);
+          await expect(page.getByTestId("status-stop")).toBeVisible();
+          await expect(page.getByTestId("more-below")).toBeVisible();
+        }
         await page.getByTestId("more-below").click();
         await expect(page.getByTestId("more-below")).toHaveCount(0);
         await note.scrollIntoViewIfNeeded();

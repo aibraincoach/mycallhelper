@@ -7,6 +7,7 @@ export type PressRegion = {
   inline: boolean;
   button: boolean;
   falseAlarm: boolean;
+  fixedCallControl?: boolean;
 };
 export type PressPlacement = PressRegion & {
   area: PressRect;
@@ -38,7 +39,7 @@ export function placePressRegions(regions: readonly PressRegion[]): PressPlaceme
     if (!region.expandable) return { ...region, area, spaceBefore, spaceAfter, conflict };
     const own = region.base;
     for (const other of regions) {
-      if (other === region) continue;
+      if (other === region || (region.falseAlarm && other.fixedCallControl)) continue;
       const gap = region.falseAlarm && other.button ? 24 : 0;
       if (!pressRectsOverlap(area, other.desired, gap)) continue;
       const next = other.base;

@@ -66,6 +66,7 @@ test("small notice keeps in-flow page buttons reachable and a real page action d
   await expect(page.getByTestId("privacy-notice")).toBeVisible();
   const dock=page.locator("main [data-v5-page-dock]");
   await expect(dock).toHaveCSS("position","static");
+  // Before hydration a navigation may occur without acknowledging the notice; it stays visible on the next page.
   await waitForHydration(page);
   await page.getByTestId("top-bar-help").click();
   await expect(page.getByTestId("help-screen")).toBeVisible();

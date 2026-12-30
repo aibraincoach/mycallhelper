@@ -65,24 +65,25 @@ function collectControls(): { controls: Control[]; regions: PressRegion[] } {
     const expandable = !protectedTarget && !staticLink && element.matches("a[href], button");
     const words = expandable ? visibleWords(element) : [];
     const falseAlarm = element.matches('[data-testid="false-alarm"]');
+    const fixedCallControl = !!element.closest(".v5-listening > .v5-call-actions, .v5-listening > .v5-more-wrap, .v5-status-column > .v5-more-wrap");
     const button = element.matches("[data-v5-button], input, select, textarea, label") || (element.tagName === "BUTTON" && !expandable && !staticLink);
     if (!words.length) {
       const base = asRect(box);
       if (staticLink) { base.left -= 8; base.right += 8; const extra = Math.max(0, (48 - box.height) / 2); base.top -= extra; base.bottom += extra; }
-      regions.push({ owner, base, desired: base, expandable: false, inline, button, falseAlarm });
+      regions.push({ owner, base, desired: base, expandable: false, inline, button, falseAlarm, fixedCallControl });
     } else if (inline) {
       for (const baseRect of rects) {
         const base = asRect(baseRect);
         const text = words.filter(word => pressRectsOverlap(word, base));
         const line = text.reduce(unionPressRects, base);
-        regions.push({ owner, base, desired: desiredPressRect(base, line), expandable, inline, button, falseAlarm });
+        regions.push({ owner, base, desired: desiredPressRect(base, line), expandable, inline, button, falseAlarm, fixedCallControl });
       }
     } else {
       const base = asRect(box);
       const text = words.reduce(unionPressRects);
       const desired = desiredPressRect(base, text);
       const grows = desired.left < base.left - 0.1 || desired.right > base.right + 0.1 || desired.top < base.top - 0.1 || desired.bottom > base.bottom + 0.1;
-      regions.push({ owner, base, desired, expandable: grows || falseAlarm, inline, button, falseAlarm });
+      regions.push({ owner, base, desired, expandable: grows || falseAlarm, inline, button, falseAlarm, fixedCallControl });
     }
   }
   return { controls, regions };
@@ -144,7 +145,7 @@ export function PressAreas() {
         const selector = selectorFor(element);
         if (element.matches('[data-testid="false-alarm"]')) {
           const bounds = extra.map(region => region.area).reduce(unionPressRects);
-          const fixed = [...document.querySelectorAll<HTMLElement>('.v5-listening > .v5-call-actions [data-v5-button], .v5-listening > .v5-more-wrap button')]
+          const fixed = [...document.querySelectorAll<HTMLElement>('.v5-listening > .v5-call-actions [data-v5-button], .v5-listening > .v5-more-wrap button, .v5-status-column > .v5-more-wrap button')]
             .map(button => button.getBoundingClientRect())
             .filter(rect => rect.right > bounds.left && rect.left < bounds.right && rect.top > origin.top);
           const limit = Math.min(Infinity, ...fixed.map(rect => rect.top - 24));

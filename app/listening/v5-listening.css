@@ -231,5 +231,9 @@ main.page:has(.v5-listening) { padding: 0; }
 
 .v5-listening[data-level="stop"] > .v5-more-wrap[data-mode="row"] { margin-top: 8px; }
 @media (min-width: 600px) and (max-width: 1023.98px) and (min-height: 500px) {
-  .v5-listening[data-level="stop"] > .v5-more-wrap[data-mode="row"] { margin-top: 24px; }
+  .v5-listening[data-level="stop"] > .v5-more-wrap[data-mode="row"] { margin-top: 24px; position: relative; }
+  .v5-listening[data-level="stop"] > .v5-more-wrap[data-mode="row"]::before {
+    content: ""; position: absolute; inset: -24px 0 auto; height: 24px;
+    background: var(--c-page); pointer-events: auto;
+  }
 }

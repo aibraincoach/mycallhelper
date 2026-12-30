@@ -188,8 +188,9 @@ for(const kind of ['check','c','f'] as const) {
     }
     const status=kind==='check'?'Not checking':'Not listening';
     await expect(page.getByTestId('listening-status')).toHaveText(status,{timeout:15000});
-    const retryStatus=page.getByTestId('listening-retry-status');
-    await expect(retryStatus).toHaveText('',{timeout:2000});
+    const retryStatus=page.getByTestId(kind==='f'?'listening-problem-status':'listening-retry-status');
+    const announced=kind==='f'?'The microphone stopped':status;
+    await expect(retryStatus).toHaveText(kind==='f'?announced:'',{timeout:2000});
     await retryStatus.evaluate(el=>{
       (window as any).__retryAnnouncements=[];
       new MutationObserver(()=>((window as any).__retryAnnouncements as string[]).push(el.textContent??'')).observe(el,{subtree:true,childList:true,characterData:true});
@@ -198,11 +199,11 @@ for(const kind of ['check','c','f'] as const) {
       const button=page.getByTestId(kind==='check'?'not-checking-try-again':'not-hearing-try-again');
       await expect(button).toBeVisible();
       await button.click();
-      await expect.poll(()=>page.evaluate(status=>((window as any).__retryAnnouncements as string[]).filter(v=>v===status).length,status),{timeout:15000}).toBe(press);
-      await expect(retryStatus).toHaveText(status);
+      await expect.poll(()=>page.evaluate(status=>((window as any).__retryAnnouncements as string[]).filter(v=>v===status).length,announced),{timeout:15000}).toBe(press);
+      await expect(retryStatus).toHaveText(announced);
       await expect(page.getByTestId('listening-status')).toHaveText(status);
     }
-    expect(await page.evaluate(()=>((window as any).__retryAnnouncements as string[]).includes(''))).toBe(true);
+    expect(await page.evaluate(value=>((window as any).__retryAnnouncements as string[]).includes(value),kind==='f'?'Reconnecting…':'')).toBe(true);
   });
 }
 

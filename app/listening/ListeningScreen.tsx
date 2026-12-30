@@ -249,14 +249,14 @@ export function ListeningScreen() {
   // Designer on PR 529: after a failed connect the browser tab says the same words as the bar.
   // Try again puts the usual listening title back until the next failure.
   useLayoutEffect(() => {
-    if (callEnded || connectPhase !== "failed" || connectRetrying) return;
+    if (callEnded || connectPhase !== "failed") return;
     const before = document.title;
-    const title = t.listening.v4.notListening;
+    const title = connectRetrying ? t.listening.connecting.line : t.listening.v4.notListening;
     document.title = title;
     return () => {
       if (document.title === title) document.title = before;
     };
-  }, [callEnded, connectPhase, connectRetrying, t.listening.v4.notListening]);
+  }, [callEnded, connectPhase, connectRetrying, t.listening.v4.notListening, t.listening.connecting.line]);
   const hungUpAtEndRef = useRef(false);
   const [endSettled, setEndSettled] = useState(false);
   const [pendingExit, setPendingExit] = useState<string | null>(null);
@@ -467,6 +467,10 @@ export function ListeningScreen() {
     announceTimerRef.current = setTimeout(() => {
       announceTimerRef.current = null;
       const kind = shownProblemRef.current;
+      if (kind === "f") {
+        // The primary status announces the microphone title on the transition from reconnecting.
+        return;
+      }
       if (kind) {
         const words = tRef.current.listening.v4;
         setAnnouncement(kind === "d" && problemSourceRef.current === "check" ? words.notChecking : words.notListening);
@@ -1491,10 +1495,10 @@ export function ListeningScreen() {
     const stoppedElapsedMs = callEnded
       ? bar?.stoppedElapsedMs
       : stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
-    const connectingOn = !callEnded && connectPhase === "connecting";
+    const connectingOn = !callEnded && (connectPhase === "connecting" || (connectRetrying && !everConnectedRef.current && !restoredWarning));
     const reconnectingOn = !callEnded && ((connectingOn && levelState.level !== "ok") ||
       (retrying && retryKindRef.current !== "check") || (connectRetrying && (restoredWarning || everConnectedRef.current)) || restarting);
-    const connectFailedOn = !callEnded && connectPhase === "failed";
+    const connectFailedOn = !callEnded && connectPhase === "failed" && !connectRetrying;
     const problemOn = callEnded ? null : shownProblem;
     const notCheckingOn = !callEnded && notChecking;
     const announcementOn = callEnded ? "" : announcement;

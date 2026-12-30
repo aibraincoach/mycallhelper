@@ -256,7 +256,7 @@ test.describe("f during Be careful and STOP: the pill, no card", () => {
         const row = page.getByTestId("not-hearing");
         await expect(row).toContainText("I can't hear the call");
         await expect(row.getByRole("button", { name: "Try again" })).toBeEnabled();
-        await expect.poll(() => statusSets(page)).toEqual(["Not listening"]);
+        await expect.poll(() => statusSets(page)).toEqual(["The microphone stopped"]);
         expect(await activeCallId(page)).toBe(id);
         await page.screenshot({ path: path.join(PROOF, `pill-f-${level}-${v.name}.png`) });
         // Still no card a while later (no card during warnings).
@@ -415,7 +415,7 @@ test.describe("f's Try again", () => {
           console.log(`failed text visible ${v.name}: ${failedTextVisible}`);
           expect(failedTextVisible, "the failed text shows where it fits").toBe(true);
           await expect(page.getByText("No warning signs")).toHaveCount(0);
-          expect(await statusSets(page)).toEqual(["Reconnecting…","Not listening"]);
+          expect(await statusSets(page)).toEqual(["Reconnecting…","The microphone stopped"]);
           await page.screenshot({ path: path.join(PROOF, `try-again-f-failed-${v.name}.png`) });
         }
       });

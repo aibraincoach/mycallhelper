@@ -61,6 +61,14 @@ for (const p of PAGES) {
           if (m.markOnly) {
             expect(m.shownW, `${cell}: words hidden, mark only`).toBeLessThanOrEqual(2);
             await expect(brand).toHaveAccessibleName("My Call Helper");
+            const hit = await brand.evaluate(el => {
+              const r = el.getBoundingClientRect();
+              const y = (r.top+r.bottom)/2;
+              return {height:r.height, left:el.contains(document.elementFromPoint(r.left-5,y)),right:el.contains(document.elementFromPoint(r.right+5,y))};
+            });
+            expect(hit.height).toBeGreaterThanOrEqual(48);
+            expect(hit.left).toBe(true);
+            expect(hit.right).toBe(true);
           } else {
             expect(m.wordsW, `${cell}: words visible`).toBeGreaterThan(10);
             expect(m.gap, `${cell}: words 8px clear of the first button`).toBeGreaterThanOrEqual(8);

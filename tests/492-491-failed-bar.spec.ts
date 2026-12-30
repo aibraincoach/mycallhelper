@@ -202,6 +202,8 @@ test("after a failed connect the heading and the browser tab say Not listening, 
   await settledCallPress(page.getByTestId("connect-try-again"));
   await expect.poll(sdp.offers).toBe(2);
   await expect(page.getByTestId("connect-try-again")).toHaveText("Trying again…");
+  await expect(page.getByTestId("connecting-bar-label")).toHaveText("Connecting…");
+  await expect(page).toHaveTitle("Connecting…");
   sdp.release(1);
   await waitConnected(page,2);
   await expect(page.getByTestId("listening-timer")).toBeVisible();
@@ -280,6 +282,8 @@ test("Try again puts Connecting and Cancel back in the bar, then the listening b
   const bar = page.getByTestId("listen-bar");
   await expect(bar).toBeVisible();
   await expect(page.getByTestId("connect-try-again")).toHaveText("Trying again…");
+  await expect(page.getByTestId("connecting-bar-label")).toHaveText("Connecting…");
+  await expect(page).toHaveTitle("Connecting…");
   await expect(page.getByTestId("cancel-connecting")).toBeVisible();
   await expect(page.getByTestId("listen-connect-failed")).toBeVisible();
   sdp.release(0);

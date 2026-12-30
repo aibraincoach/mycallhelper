@@ -79,7 +79,7 @@ export function TopBar() {
     : listening?.stopped ? spokenStoppedElapsed(elapsed, t)
     : listening?.sampleDemo ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t));
   const showCalls = !helperVisitor && hasCall && pathname !== "/my-calls" && !ended;
-  const liveStatus = ended ? t.listening.v5.callEnded : inCall ? status ?? t.topBar.spokenListening : "";
+  const liveStatus = ended ? t.listening.v5.callEnded : inCall ? (listening?.problem === "f" && !reconnecting ? t.problems.f.title : status ?? t.topBar.spokenListening) : "";
 
   // Keep the row single-line: measure the full label first, then compact it,
   // then retain only the named mark if the complete wordmark still cannot fit.
@@ -178,7 +178,7 @@ export function TopBar() {
           <span className={hideName ? "visually-hidden" : styles.wordmarkText} data-testid={hideName ? undefined : "top-bar-title"}>{t.topBar.appName}</span>
         </span>
       ) : (
-        <Link href={brandHref} onClick={event => onEndedLink(event, brandHref)} className={styles.brand} aria-label={t.topBar.appName} data-testid="top-bar-brand">
+        <Link href={brandHref} onClick={event => onEndedLink(event, brandHref)} className={styles.brand} aria-label={t.topBar.appName} data-testid="top-bar-brand" data-mark-only={hideName ? "true" : undefined}>
           {mark}
           {!hideName && <span className={styles.wordmarkText} data-testid="top-bar-title">{t.topBar.appName}</span>}
         </Link>

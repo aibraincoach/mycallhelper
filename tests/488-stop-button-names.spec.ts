@@ -156,7 +156,30 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
         if(action.cut>0.5)failures.push(`${cell}: ${action.id} clips ${action.cut}px`);
         if(action.radius!==12)failures.push(`${cell}: incorrect radius`);
       }
+      expect(hung.text).toBe(words.hungUp);
+      expect(call.text).toBe(`${words.call.short}${name}`);
+      for (const action of m.actions) if (action.clearance < 11.5) failures.push(`${cell}: ${action.id} clearance ${action.clearance}`);
+      if (name !== LONG_NAME) {
+        const breaks = await page.getByTestId("stop-call").evaluate(el => {
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          const broken: string[] = [];
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? "";
+            let previous = 0;
+            for (let i=0;i<text.length;i++) {
+              range.setStart(node,i);range.setEnd(node,i+1);
+              const top=range.getBoundingClientRect().top;
+              if(i && top>previous+2 && /[\p{L}\p{N}]/u.test(text[i]) && /[\p{L}\p{N}]/u.test(text[i-1])) broken.push(text);
+              previous=top;
+            }
+          }
+          return broken;
+        });
+        if(breaks.length) failures.push(`${cell}: mid-word breaks ${breaks.join(",")}`);
+      }
       expect(hung.inView, cell).toBe(true);
+      if (!(await page.getByTestId("stop-call").evaluate(el=>!!el.closest('[data-testid="status-stop"]')))) expect(call.inView,cell).toBe(true);
       await page.getByTestId("stop-call").scrollIntoViewIfNeeded();
       await expect(page.getByTestId("stop-call")).toBeInViewport();
       expect(m.pageOverflow).toBeLessThanOrEqual(0);
