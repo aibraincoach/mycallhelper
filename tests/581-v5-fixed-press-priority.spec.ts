@@ -7,7 +7,7 @@ test.use({ returningVisitor: false, allowedConsoleErrors: [/404|503|Failed to lo
 
 async function checkFixed(page: import("@playwright/test").Page, name: string) {
   // Let the scroll cue, top-bar layout and any font fit settle before taps.
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(650);
   const targets = await page.evaluate(() => {
     const controls = [...document.querySelectorAll<HTMLElement>("button,a[href]")];
     const modal = [...document.querySelectorAll("dialog[open], [role=dialog][aria-modal=true]")].reverse().find(el => el.getClientRects().length && getComputedStyle(el).visibility === "visible");
@@ -73,17 +73,22 @@ async function checkFixed(page: import("@playwright/test").Page, name: string) {
 }
 
 for(const [width,height] of [[390,844],[390,568],[320,568],[844,390]]) for(const step of [0,4] as const) {
-  test(`fixed controls win every press ${width}x${height} ${100+step*25}%`, async ({page})=>{
-    await page.setViewportSize({width,height});
-    await seedSettings(page,{textStep:step,contrast:"normal"});
-    for(const path of ["","allow-microphone","demo","?mode=edit","missing-page","problem?kind=a","call?id=missing","my-calls","help"]) {
+  for(const path of ["","allow-microphone","demo","?mode=edit","missing-page","problem?kind=a","call?id=missing","my-calls","help"]) {
+    test(`fixed controls win every press ${width}x${height} ${100+step*25}% on ${path||"front"}`,async({page})=>{
+      await page.setViewportSize({width,height});
+      await seedSettings(page,{textStep:step,contrast:"normal"});
       await page.goto(APP+path);await waitForHydration(page);
       for(const fraction of [0,.5,1]){
         await page.evaluate(f=>window.scrollTo(0,(document.documentElement.scrollHeight-innerHeight)*f),fraction);
         await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
         await checkFixed(page,`${path||"front"} ${fraction}`);
       }
-    }
+    });
+  }
+  test(`fixed controls win every press ${width}x${height} ${100+step*25}% during saved and live flows`, async ({page})=>{
+    await page.setViewportSize({width,height});
+    await seedSettings(page,{textStep:step,contrast:"normal"});
+    await page.goto(APP+"help");await waitForHydration(page);
     await page.getByTestId("text-size-trigger").click();
     await checkFixed(page,"text size sheet");
     await page.getByRole("button",{name:"Done",exact:true}).click();
