@@ -1,3 +1,4 @@
+import { settledCallPress } from "./listening-script";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
@@ -51,7 +52,7 @@ for (const [width, height] of [
       expect(await scrollDown(page)).toBeGreaterThan(50);
       await say(page, SAMPLE_LINES[4]);
       await expect(page.getByTestId("status-stop")).toBeVisible();
-      await expect(page.locator(".v4-stop-word")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator(".v5-stop-word")).toBeInViewport({ ratio: 0.99 });
       expect(await page.evaluate((el) => document.activeElement === el, focus), "only the scroll moves").toBe(true);
 
       // After the warning the person may go back to the notes and stay there.
@@ -95,7 +96,7 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
     await say(page, SAMPLE_LINES[4]);
     await expect(page.getByTestId("status-stop")).toBeVisible();
     await expect(page.getByText(EXTRA_STOP)).toBeVisible();
-    await expect(page.locator(".v4-stop-word")).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator(".v5-stop-word")).toBeInViewport({ ratio: 0.99 });
     expect(await page.evaluate((el) => document.activeElement === el, focus), "only the scroll moves").toBe(true);
   });
 }
