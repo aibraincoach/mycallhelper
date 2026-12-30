@@ -151,7 +151,8 @@ test.describe("R4 failed summary card", () => {
       });
       expect(m.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
       expect(m.button.h).toBeGreaterThanOrEqual(24);
-      await show.scrollIntoViewIfNeeded();
+      await show.evaluate(el=>el.scrollIntoView({block:"center"}));
+      await expect.poll(()=>show.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
       const hit=await show.evaluate(el=>{
         const r=el.getBoundingClientRect(), x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
         return {height:r.height, pseudo:parseFloat(getComputedStyle(el,"::after").height)||0,top:el.contains(document.elementFromPoint(x,y-23.5)),bottom:el.contains(document.elementFromPoint(x,y+23.5))};
