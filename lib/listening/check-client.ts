@@ -46,6 +46,7 @@ export const CHECK_TIMEOUT_MS = 25_000;
 export type CheckClientCallbacks = {
   /** The level state changed (new notes or a higher level). */
   onLevel(state: LevelState): void;
+  onAnswered?(): void;
   /** A check failed (both providers down, or the network): show §4.8 d. Checking carries on. */
   onUnavailable(): void;
   /** A check succeeded after a failure: clear §4.8 d. */
@@ -58,6 +59,7 @@ export type CheckClient = {
   updateText(text: string, completedLine: boolean, finishedLength?: number): void;
   /** "Try again" on §4.8 d: send the current text now. */
   resume(): void;
+  newConnection(): void;
   stop(): void;
   /** "This is a false alarm" (packet §4.6; PM decision C). */
   falseAlarm(note?: string): void;
@@ -105,6 +107,7 @@ export function createCheckClient(
   let lastSentText: string | null = null;
   let lastSentAt: number | null = null;
   let seq = 0;
+  let connection = 0;
   let failing = false;
   // Slice 47: "Try again" was pressed; the next decided check reports either way.
   let retrying = false;
@@ -191,6 +194,7 @@ export function createCheckClient(
     lastSentAt = now();
     seq += 1;
     const sentSeq = seq;
+    const sentConnection = connection;
     const sentText = text;
     const extra = state.level === "stop" && !explicitStopRetry;
     if (extra) {
@@ -297,6 +301,7 @@ export function createCheckClient(
       clearTimeout(timeout);
       controllers.delete(controller);
     }
+    if (ok && sentConnection === connection && !stopped) callbacks.onAnswered?.();
     inFlight -= 1;
     sentAt.delete(sentSeq);
     const extraDone = extraSeqs.delete(sentSeq);
@@ -356,6 +361,9 @@ export function createCheckClient(
       if (completedLine) completedPending = true;
       watchdog();
       attempt(completedLine);
+    },
+    newConnection() {
+      connection += 1;
     },
     resume() {
       if (stopped) return;

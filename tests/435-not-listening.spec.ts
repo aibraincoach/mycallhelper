@@ -59,11 +59,12 @@ for (const kind of ["c", "d"] as const)
     await settledCallPress(page.getByTestId("listening-try-again"));
     await expect(pill(page)).toHaveText(/^Listening(?: ·|\s)/);
     await expect(page.getByTestId("top-bar").locator('[role="timer"], [data-testid="listening-status"]')).toHaveText(/^Listening(?: ·|\s)/);
-    // V5 keeps the already checked calm result while the same call reconnects.
-    await expect(page.getByTestId("tip-card")).toContainText("No warning signs yet");
+    await expect(page.getByTestId("tip-card")).toContainText("Checking…");
+    await expect(page.getByTestId("tip-card")).not.toContainText("No warning signs");
     // The check client sends again only when the words change.
     await say(page, "Thank you for calling.");
     await expect.poll(() => releaseCheck !== null, { timeout: 10_000 }).toBe(true);
+    await expect(page.getByTestId("tip-card")).toContainText("Checking…");
     releaseCheck!();
     await expect(page.getByTestId("tip-card")).toContainText("No warning signs");
   });
@@ -273,3 +274,31 @@ for (const lang of ["en", "fr", "es"] as const)
       await settled(page);
       await page.screenshot({ path: proofPath(`435-not-listening/bar-${lang}-${level}-320-200.png`) });
     });
+
+for (const reconnect of ["automatic", "reload"] as const) {
+  test(`calm ${reconnect}: a new connection must earn its own answered check`, async ({ page }) => {
+    await start(page, "ok");
+    const card = page.getByTestId("tip-card");
+    await expect(card).toContainText("No warning signs yet");
+    let release: (() => void) | undefined;
+    await page.route("**/api/check", async route => {
+      await new Promise<void>(resolve => { release = resolve; });
+      await route.fallback();
+    });
+    if (reconnect === "reload") {
+      await page.reload();
+    } else {
+      await drop(page, "c");
+      await expect(pill(page)).toHaveText("Not listening");
+      await page.evaluate(() => window.__myCallHelperScript!.recovered());
+    }
+    await expect(page.getByTestId("listening-timer")).toBeVisible();
+    await expect(card).toContainText("Checking…");
+    await expect(card).not.toContainText("No warning signs");
+    await say(page, "Thank you for calling.");
+    await expect.poll(() => !!release).toBe(true);
+    await expect(card).toContainText("Checking…");
+    release!();
+    await expect(card).toContainText("No warning signs yet");
+  });
+}

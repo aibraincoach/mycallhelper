@@ -504,6 +504,17 @@ export function ListeningScreen() {
       if (!checkAnsweredRef.current) setCheckWaitOver(true);
     }, CHECK_WAIT_MS);
   }, []);
+  const resetCalmCheck = useCallback(() => {
+    if (levelRef.current.level !== "ok") return;
+    checkRef.current?.newConnection();
+    checkAnsweredRef.current = false;
+    setCheckAnswered(false);
+    wordsHeardRef.current = false;
+    setWordsHeard(false);
+    setCheckWaitOver(false);
+    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
+    checkWaitTimerRef.current = null;
+  }, []);
   // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
   // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
   const connectRunRef = useRef(0);
@@ -521,8 +532,7 @@ export function ListeningScreen() {
     const source = sourceRef.current;
     const call = callRef.current;
     if (!source || !call) return false;
-    // The check client owns a call, not a transcription connection. Keep its
-    // first-check result across reconnects; only new unjudged words can arm it.
+    resetCalmCheck();
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
@@ -582,6 +592,7 @@ export function ListeningScreen() {
         onRecovered: () => {
           if (!current()) return;
           const ownC = problemSourceRef.current === "listen" && problemRef.current === "c";
+          if (sessionProblemRef.current) resetCalmCheck();
           sessionProblemRef.current = false;
           setSessionDown(false);
           if (problemRef.current === "c") problemRef.current = null;
@@ -628,7 +639,7 @@ export function ListeningScreen() {
       setSessionStart(Date.now());
       // A new or restored call with unheard-by-the-check words can still
       // reach the 20-second first-check limit. An already answered call cannot.
-      if (!checkAnsweredRef.current && (textRef.current.trim() || partialRef.current.trim())) armCheckWait();
+
       connectPhaseRef.current = "connected";
       setConnectPhase("connected");
       connectRetryingRef.current = false;
@@ -668,7 +679,7 @@ export function ListeningScreen() {
       setProblem(kind);
       return false;
     }
-  }, [endRetry, armCheckWait, noteSaved]);
+  }, [endRetry, armCheckWait, noteSaved, resetCalmCheck]);
 
   // Designer connecting state: "Try again" on the failed card. The card stays until it really
   // connects; the button says "Trying again…" with aria-busy while the attempt runs.
@@ -1153,7 +1164,7 @@ export function ListeningScreen() {
           setHelper(h && h.phone ? { name: h.name || tRef.current.summary.yourHelper, phone: h.phone } : null);
         })
         .catch(() => {});
-      const priorCheck = call.checked === true || call.verdict !== "ok" || (call.checkedUpTo ?? 0) > 0;
+      const priorCheck = levelRef.current.level !== "ok";
       checkAnsweredRef.current = priorCheck;
       setCheckAnswered(priorCheck);
       setEmailFields({
@@ -1210,9 +1221,8 @@ export function ListeningScreen() {
     if (!ready) return;
     const client = createCheckClient(
       {
-      onLevel: (next) => {
-        // Issue 379: a check answered in this session; the bar may now say "No warning signs".
-        if (next.notesSeq >= 0 && !checkAnsweredRef.current) {
+      onAnswered: () => {
+        if (!checkAnsweredRef.current) {
           checkAnsweredRef.current = true;
           setCheckAnswered(true);
           setCheckWaitOver(false);
@@ -1221,6 +1231,8 @@ export function ListeningScreen() {
             checkWaitTimerRef.current = null;
           }
         }
+      },
+      onLevel: (next) => {
         levelRef.current = next;
         // V4-3: queue the visible change so warnings and new lines never land together.
         // STOP is never held back: it shows at once, with its notes (the causing line and
