@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { previewLang, SARAH_PHONE, seed, seededCalls } from "./i18n-helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say, settledCallPress } from "./listening-script";
 import { en, messages, type Lang } from "../lib/i18n";
 
 // Slice 49 (issue 14), phase (b): with lang=fr and lang=es, every screen shows no
@@ -118,7 +118,7 @@ const SCREENS: Screen[] = [
       await page.getByTestId("call-list").waitFor();
     },
   },
-  { name: "my calls (no helper, search with no match)", run: async (page, lang) => { await seed(page, { calls: [seededCalls(lang).ok] }); await page.goto(MY_CALLS); await waitForHydration(page); await page.getByTestId("search-button").click(); await page.getByTestId("call-search-input").fill("zebra"); await page.getByTestId("call-search-no-results").waitFor(); } },
+  { name: "my calls (no helper, search with no match)", run: async (page, lang) => { await seed(page, { calls: Array.from({length:6},(_,i)=>({...seededCalls(lang).ok,id:`search-${i}`})) }); await page.goto(MY_CALLS); await waitForHydration(page); await page.getByTestId("search-button").click(); await page.getByTestId("call-search-input").fill("zebra"); await page.getByTestId("call-search-no-results").waitFor(); } },
   {
     name: "the Aa sheet with the Language row",
     width: 390,
@@ -148,12 +148,14 @@ const SCREENS: Screen[] = [
   })),
   {
     name: "summary (everything said, delete dialog)",
+    width:390,
     run: async (page, lang) => {
       const call = seededCalls(lang).stop;
       await seed(page, { helper: SARAH_PHONE, calls: [call] });
       await page.goto(`${APP}call?id=${call.id}`);
       await waitForHydration(page);
-      await page.getByRole("tab", { name: t(lang).summary.tabEverything }).click();
+      await expect(page.locator('[data-call-action="saved-words-tab"]')).toBeVisible();
+      await page.locator('[data-call-action="saved-words-tab"]').click();
       await page.getByTestId("saved-full-text").waitFor();
       await page.getByTestId("call-more").click();
       await page.getByTestId("delete-call").click();
@@ -178,7 +180,7 @@ const SCREENS: Screen[] = [
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: SARAH_PHONE, reminder: true });
       await say(page, SAMPLE_LINES[0]);
-      await page.getByRole("button", { name: t(lang).listening.advice.saidIt }).click();
+      await settledCallPress(page.getByRole("button", { name: t(lang).listening.advice.saidIt }));
       await page.getByTestId("tip-card").waitFor();
       await page.getByTestId("note").first().waitFor();
     },
@@ -220,7 +222,7 @@ const SCREENS: Screen[] = [
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: SARAH_PHONE });
       for (const line of SAMPLE_LINES) await say(page, line);
-      await page.getByTestId("false-alarm").click();
+      await settledCallPress(page.getByTestId("false-alarm"));
       await page.waitForSelector('[data-testid="listening"][data-level="ok"]');
     },
   },
