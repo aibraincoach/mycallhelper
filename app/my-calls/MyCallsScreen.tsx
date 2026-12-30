@@ -523,7 +523,7 @@ export function MyCallsScreen() {
       </div>
       {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card" data-v5-page-dock="">{actions}</section>}
       {isPhone && shortLarge && <span ref={flowEndRef} className={styles.listEnd} aria-hidden="true" />}
-      {isPhone && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={shortLarge ? flowEndRef : listEndRef} dock={dockHeight} dockRef={dockRef} />}
+      {(isPhone || empty) && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={isPhone && shortLarge ? flowEndRef : listEndRef} dock={dockHeight} dockRef={dockRef} />}
       {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" data-pinned={deleteAllPinned} aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
         onCancel={e => { e.preventDefault(); if (!deletingAll) closeDeleteAll(); }} onClose={() => setShowDeleteAll(false)}>
         <div className={styles.deleteDialogWrap}>

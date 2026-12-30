@@ -9,8 +9,8 @@ import { previewLang } from "./i18n-helpers";
 
 const SIZES = [[320, 568], [360, 640], [360, 780], [375, 667], [390, 844], [430, 932], [560, 800], [667, 375], [844, 390], [768, 1024], [1151, 691], [1366, 768]] as const;
 
-async function openEmpty(page: Page, lang: string, person: boolean, contrast: "normal" | "high" = "normal") {
-  await seedSettings(page, { textStep: 0, contrast });
+async function openEmpty(page: Page, lang: string, person: boolean, contrast: "normal" | "high" = "normal", step=0) {
+  await seedSettings(page, { textStep: step, contrast });
   if (lang !== "en") await previewLang(page, lang as "fr" | "es");
   await page.goto(`${APP}my-calls`);
   await waitForHydration(page);
@@ -42,28 +42,35 @@ const read = (page: Page) => page.evaluate(() => {
   const limit = fixed ? Math.min(innerHeight,dock.getBoundingClientRect().top) : innerHeight;
   const r = [...steps,...controls].map(el => el.getBoundingClientRect());
   return { hidden: r.some((r,i) => r.bottom > (i < steps.length ? limit : innerHeight)+1), pill: !!p,
-    overlap: !!p && controls.some(el => { const r=el.getBoundingClientRect(); return r.left<p.right && r.right>p.left && r.top<p.bottom && r.bottom>p.top; }), sideways: document.documentElement.scrollWidth-innerWidth };
+    overlap: !!p && controls.some(el => { 
+      const r=el.getBoundingClientRect();
+      const left=Math.max(r.left,p.left), right=Math.min(r.right,p.right), top=Math.max(r.top,p.top), bottom=Math.min(r.bottom,p.bottom);
+      if(right<=left || bottom<=top) return false;
+      const hit=document.elementFromPoint((left+right)/2,(top+bottom)/2);
+      return hit!==null && el.contains(hit);
+    }), sideways: document.documentElement.scrollWidth-innerWidth };
 });
 
 for (const lang of ["en", "fr", "es"])
   for (const person of [false, true])
-    test(`empty My calls: every word or the pill, ${lang}, ${person ? "a person saved" : "nobody saved"}`, async ({ page }) => {
+    test(`empty My calls: every word or the pill, ${lang}, ${person ? "a person saved" : "nobody saved"}`, async ({ context }) => {
       test.setTimeout(240_000);
-      await openEmpty(page, lang, person);
       let pills = 0;
       for (const [width,height] of SIZES) for (const step of [0,1,2,3,4]) {
-        await size(page,width,height,step);
-        await page.reload();
-        await waitForHydration(page);
-        await page.evaluate((s) => document.documentElement.dataset.textStep = String(s),step);
-        await page.evaluate(() => window.scrollTo(0,0));
-        await page.waitForTimeout(100);
+        const page=await context.newPage();
+        await page.setViewportSize({width,height});
+        await openEmpty(page,lang,person,"normal",step);
         const cell = `${lang} ${width}x${height} ${100+25*step}%`;
         const m = await read(page);
         pills += Number(m.pill);
+        if(m.hidden) {
+          const cue=page.locator('[data-testid="more-below"][data-shown="true"] button');
+          await expect(cue).toBeVisible();
+          await cue.click();
+        }
         expect.soft(m.overlap,cell).toBe(false);
         expect.soft(m.sideways,cell).toBeLessThanOrEqual(0);
-        if(m.hidden && width<600) expect.soft(m.pill,`${cell}: cue for clipped content`).toBe(true);
+        if(m.hidden) expect.soft(m.pill,`${cell}: cue for clipped content`).toBe(true);
         for(const id of ["empty-step-speaker","empty-step-notes","empty-step-stop","try-sample-call"]) {
           const target=page.getByTestId(id);
           await target.scrollIntoViewIfNeeded();
@@ -71,6 +78,9 @@ for (const lang of ["en", "fr", "es"])
         }
         await page.locator('[data-testid="start-card"] button').scrollIntoViewIfNeeded();
         await expect.soft(page.locator('[data-testid="start-card"] button')).toBeInViewport();
+        await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+        await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
+        await page.close();
       }
       expect(pills).toBeGreaterThan(0);
     });

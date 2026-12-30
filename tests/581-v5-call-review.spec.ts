@@ -330,3 +330,46 @@ test("V5 live Help and Text size sheets fit 320x568 at 200% and their choices re
   await text.getByTestId("display-close").click();
   await expect(text).not.toBeVisible();
 });
+
+for(const kind of ["c","d","f"] as const) {
+  test(`recovered failed check retry announces new ${kind} once`, async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    let failing=false;
+    await routeChecks(page,sampleReply);
+    await page.route("**/api/check",route=>failing?route.fulfill({status:503,body:'{"ok":false}'}):route.fallback());
+    await openScripted(page);
+    await say(page,SAMPLE_LINES[0]);
+    failing=true;
+    await say(page,"Please confirm your name.");
+    await expect(page.getByTestId("problem-d")).toBeVisible({timeout:15000});
+    await page.getByTestId("listening-try-again").click();
+    await expect(page.getByTestId("listening-try-again")).toBeEnabled({timeout:15000});
+    failing=false;
+    await say(page,"Here is another ordinary sentence.");
+    await expect(page.getByTestId("problem-d")).toHaveCount(0,{timeout:15000});
+    await page.evaluate(kind=>{
+      if(kind==="f")window.__myCallHelperScript!.micStopped();
+      else window.__myCallHelperScript!.problem(kind);
+    },kind);
+    const problem=page.getByTestId(`problem-${kind}`);
+    await expect(problem).toBeVisible();
+    const title=await problem.getByRole("heading").innerText();
+    await expect(page.getByTestId("listening-problem-status")).not.toHaveText(title);
+    await expect(problem).not.toContainText("It didn't start again");
+  });
+}
+for(const size of [{width:320,height:568},{width:820,height:600},{width:1366,height:480}]) {
+  test(`replacement problem returns to top ${size.width}x${size.height}`,async({page})=>{
+    await page.setViewportSize(size);
+    await seedSettings(page,{textStep:4,contrast:"normal"});
+    await routeChecks(page,sampleReply);
+    await openScripted(page);
+    await say(page,SAMPLE_LINES[0]);
+    await page.evaluate(()=>window.__myCallHelperScript!.problem("c"));
+    await expect(page.getByTestId("problem-c")).toBeVisible();
+    await page.evaluate(()=>{for(const el of document.querySelectorAll<HTMLElement>(".v5-listening-body,.v5-status-scroll"))el.scrollTop=el.scrollHeight;});
+    await page.evaluate(()=>window.__myCallHelperScript!.micStopped());
+    await expect(page.getByTestId("problem-f").getByRole("heading")).toBeInViewport({ratio:0.99});
+    expect(await page.evaluate(()=>Math.max(...[...document.querySelectorAll<HTMLElement>(".v5-listening-body,.v5-status-scroll")].map(el=>el.scrollTop)))).toBe(0);
+  });
+}

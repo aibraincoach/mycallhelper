@@ -1470,6 +1470,7 @@ export function ListeningScreen() {
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       announceTimerRef.current = null;
       setAnnouncement("");
+      setRetryFailed(false);
       return;
     }
   }, [shownProblem, connectPhase]);
@@ -1845,7 +1846,7 @@ export function ListeningScreen() {
     if (!problemShowing) return;
     for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
       el?.scrollTo({ top: 0, behavior: "instant" });
-  }, [problemShowing]);
+  }, [problemShowing, shownProblem, stopped]);
 
   // A new card gets one cue. Scrolling dismisses it for that card, even
   // if more words arrive or its layout changes while the person is reading.
@@ -1860,7 +1861,7 @@ export function ListeningScreen() {
     moreBelowReserved.current = false;
     for (const body of [bodyRef.current, statusScrollRef.current]) body?.style.removeProperty("--v5-cue-reserve");
     setMoreBelow(false);
-  }, [levelState.level, problemShowing, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+  }, [levelState.level, problemShowing, shownProblem, stopped, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
   useLayoutEffect(() => {
     const body = wideCall ? statusScrollRef.current : bodyRef.current;
     if (!body) return;
@@ -1956,7 +1957,10 @@ export function ListeningScreen() {
     <button type="button" className="v5-more-below" data-testid="more-below" data-call-action="more-below" onClick={() => {
       const body = wideCall ? statusScrollRef.current : bodyRef.current;
       if (body) {
-        const destination = body.scrollTop + Math.max(48, body.clientHeight - 64);
+        const advice=body.querySelector<HTMLElement>('[data-testid="status-careful"] > p');
+        const destination = advice && advice.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom
+          ? body.scrollTop + advice.getBoundingClientRect().top - body.getBoundingClientRect().top
+          : body.scrollTop + Math.max(48, body.clientHeight - 64);
         moreBelowDismissed.current = true;
         setMoreBelow(false);
         requestAnimationFrame(() => {
