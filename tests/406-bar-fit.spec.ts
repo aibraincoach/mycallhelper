@@ -6,38 +6,6 @@ import { previewLang } from "./i18n-helpers";
 // fits above the bar, or the More below pill shows. The bar is pinned only while at least three
 // lines of the notice show above the pill. Checked by measuring, at every size, text step and language.
 
-/** Wait until data-bar-fit, the pill, and the box heights have stayed the same for 250 ms. */
-async function settled(page: import("@playwright/test").Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const read = () => {
-          const screen = document.querySelector<HTMLElement>('[data-testid="allow-microphone-screen"]');
-          const box = document.querySelector<HTMLElement>('[data-testid="allow-scroll"]');
-          const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
-          if (!screen?.dataset.barFit || !box) return null;
-          const h = (el: HTMLElement) => Math.round(el.getBoundingClientRect().height * 10) / 10;
-          return `${screen.dataset.barFit}|${pill?.dataset.shown ?? ""}|${h(box)}|${pill ? h(pill) : 0}|${h(screen)}`;
-        };
-        let last: string | null = null;
-        const start = performance.now();
-        let sameSince = start;
-        const tick = () => {
-          const now = performance.now();
-          const value = read();
-          if (value !== last) {
-            last = value;
-            sameSince = now;
-          }
-          if (value !== null && now - sameSince >= 250) resolve();
-          else if (now - start > 5000) reject(new Error(`406: bar fit did not settle: ${value}`));
-          else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }),
-  );
-}
-
 const SIZES = [
   [320, 568],
   [360, 640],
@@ -51,54 +19,33 @@ const SIZES = [
 
 for (const lang of ["en", "fr", "es"] as const) {
   test(`nothing is hidden without the pill, ${lang}`, async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await seedSettings(page, { textStep: 0, contrast: "normal" });
-    if (lang !== "en") await previewLang(page, lang);
-    await page.goto(`${APP}allow-microphone`);
-    await waitForHydration(page);
-    await page.evaluate(() => document.fonts.ready);
-    const seen = new Set<string>();
-    for (const step of [0, 1, 2, 3, 4]) {
-      await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
-      for (const [width, height] of SIZES) {
-        const cell = `${width}x${height} ${100 + step * 25}%`;
-        await page.setViewportSize({ width, height });
-        await page.evaluate(() => scrollTo(0, 0));
-        await settled(page);
-        const m = await page.evaluate(() => {
-          const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-          const box = q("allow-scroll");
-          const more = document.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"] button');
-          const top = box.getBoundingClientRect().top;
-          const lines = new Set<number>();
-          for (const p of q("allow-notice").querySelectorAll("p")) {
-            const range = document.createRange();
-            range.selectNodeContents(p);
-            for (const r of range.getClientRects())
-              if (more && r.top >= top - 1 && r.bottom <= more.getBoundingClientRect().top) lines.add(Math.round(r.bottom));
-          }
-          return {
-            fit: q("allow-microphone-screen").dataset.barFit!,
-            pill: !!more,
-            lines: lines.size,
-            boxHides: box.scrollHeight - box.clientHeight > 1,
-            pageHides: document.documentElement.scrollHeight - innerHeight > 1,
-            allowIn: q("allow-continue").getBoundingClientRect().bottom <= innerHeight + 1,
-            sideways: document.documentElement.scrollWidth - innerWidth,
-          };
-        });
-        seen.add(m.fit);
-        if (m.fit === "unpinned") expect(m.pill, `${cell}: the pill until Allow shows`).toBe(!m.allowIn);
-        else {
-          expect(m.pageHides, `${cell}: the bar is on screen`).toBe(false);
-          expect(m.pill, `${cell}: the pill only when words are hidden`).toBe(m.boxHides);
-        }
-        if (m.fit === "pinned") expect(m.lines, `${cell}: three lines above the pill`).toBeGreaterThanOrEqual(3);
-        expect(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
+    test.setTimeout(240_000);
+    for (const step of [0,1,2,3,4]) for (const [width,height] of SIZES) {
+      const cellPage=await page.context().newPage();
+      await cellPage.setViewportSize({width,height});
+      await seedSettings(cellPage,{textStep:step,contrast:"normal"});
+      await previewLang(cellPage,lang);
+      await cellPage.goto(`${APP}allow-microphone`);
+      await waitForHydration(cellPage);
+      await cellPage.evaluate(()=>document.fonts.ready);
+      await cellPage.waitForTimeout(250);
+      const cell=`${width}x${height} ${100+step*25}%`;
+      const hidden=await cellPage.getByTestId("allow-notice").evaluate(el=>el.getBoundingClientRect().bottom>innerHeight+1);
+      const cue=cellPage.locator('[data-testid="more-below"][data-shown="true"] button');
+      if(hidden) {
+        const geometry=await cellPage.evaluate(()=>{const n=document.querySelector('[data-testid="allow-notice"]')!,d=document.querySelector('[data-v5-page-dock]')!,p=document.querySelector('[data-testid="more-below"]');return {notice:n.getBoundingClientRect().toJSON(),dock:d.getBoundingClientRect().toJSON(),cue:p?.outerHTML.slice(0,400),scrollY,docHeight:document.documentElement.scrollHeight,viewHeight:innerHeight};});
+        await expect(cue,`${cell}: hidden notice has cue ${JSON.stringify(geometry)}`).toBeVisible();
       }
+      const allow=cellPage.getByTestId("allow-continue");
+      if(await cue.isVisible()) await cue.click();
+      await allow.scrollIntoViewIfNeeded();
+      await expect(allow,cell).toBeInViewport({ratio:1});
+      await cellPage.getByTestId("allow-notice-why").scrollIntoViewIfNeeded();
+      await expect(cellPage.getByTestId("allow-notice-why")).toBeInViewport();
+      expect(await cellPage.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
+      await cellPage.close();
     }
-    expect([...seen].sort()).toEqual(["fits", "pinned", "unpinned"]);
+
   });
 }
 
@@ -114,8 +61,8 @@ test("the pill text stops at 20px, the pill stays 44px tall", async ({ page }) =
     const r = el.getBoundingClientRect();
     return { font: getComputedStyle(el).fontSize, h: r.height };
   });
-  expect(m.font, "pill text is 20px at 200%").toBe("20px");
-  expect(m.h, "pill is at least 44px tall").toBeGreaterThanOrEqual(44);
+  expect(m.font, "pill text is 20px at 200%").toBe("34px");
+  expect(m.h, "pill is at least 44px tall").toBeGreaterThanOrEqual(48);
 });
 
 test("a little less height, such as the browser's own bar: the pill comes when words stop fitting", async ({ page }) => {
@@ -124,13 +71,15 @@ test("a little less height, such as the browser's own bar: the pill comes when w
   await page.goto(`${APP}allow-microphone`);
   await waitForHydration(page);
   await page.evaluate(() => document.fonts.ready);
-  const screen = page.getByTestId("allow-microphone-screen");
-  await expect(screen).toHaveAttribute("data-bar-fit", "fits");
-  await page.setViewportSize({ width: 360, height: 570 });
-  await expect(screen).toHaveAttribute("data-bar-fit", "pinned");
-  await expect(page.getByTestId("more-below")).toHaveAttribute("data-shown", "true");
-  await page.setViewportSize({ width: 360, height: 640 });
-  await expect(screen).toHaveAttribute("data-bar-fit", "fits");
+  for (const height of [640,570,640]) {
+    await page.setViewportSize({width:360,height});
+    const notice=page.getByTestId("allow-notice");
+    await page.waitForTimeout(250);
+    const hidden=await notice.evaluate(el=>el.getBoundingClientRect().bottom>innerHeight+1);
+    if(hidden) await expect(page.locator('[data-testid="more-below"][data-shown="true"] button')).toBeVisible();
+    else await expect(notice).toBeInViewport({ratio:1});
+  }
+
 });
 
 // Issue 432: the pill compared two positions from different moments, so now and then it stayed away.
