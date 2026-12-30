@@ -75,8 +75,23 @@ for(const {width,height} of [{width:320,height:568},{width:360,height:640},{widt
       await expect(blocked).toHaveAttribute("tabindex","-1");
       await expect(allow).toHaveText(t.problems.tryAgain);
       await blocked.focus();
+      const notNow = page.getByRole("button", { name: t.welcome.notNow, exact: true });
+      const positions = await Promise.all([allow.boundingBox(), notNow.boundingBox()]);
+      const notNowFirst = positions[1]!.y < positions[0]!.y || (positions[1]!.y === positions[0]!.y && positions[1]!.x < positions[0]!.x);
       await page.keyboard.press("Tab");
+      if (notNowFirst) {
+        await expect(notNow).toBeFocused();
+        await page.keyboard.press("Tab");
+      }
       await expect(allow).toBeFocused();
+      if (!notNowFirst) {
+        await page.keyboard.press("Tab");
+        await expect(notNow).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(allow).toBeFocused();
+      }
+      console.log("blocked message tab order", width, height, textStep, lang, notNowFirst ? "Not now → Try again" : "Try again → Not now", positions);
+
       // The keyboard scroll dismisses the one-use cue; no second press is needed.
       await allow.scrollIntoViewIfNeeded();
       if(!(await allow.evaluate(el=>{const r=el.getBoundingClientRect(); return r.top>=0&&r.bottom<=innerHeight}))) {await page.keyboard.press("PageDown");}

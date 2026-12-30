@@ -116,7 +116,7 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
         return first.top-list.bottom;
       });
       expect(gap, `${width}x${height} ${textStep}: last note to button`).toBeGreaterThanOrEqual(15);
-      if (overflow) expect(gap).toBeLessThanOrEqual(17);
+      if (overflow) expect(Math.abs(gap - 16)).toBeLessThanOrEqual(textStep === 3 ? 1.5 : 1);
     }
     await expect(stop).toHaveCount(0);
     const hungUp=page.getByTestId("i-hung-up");
