@@ -105,7 +105,7 @@
 .menuItem[aria-disabled="true"] { color: var(--c-muted); }
 .menuReason { margin: calc(var(--s-1) + 5px) 0 0; padding: 0 var(--s-1) var(--s-1); color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
 
-@media (max-width: 359.98px) {
+@media (max-width: 360px) {
   :global(html[lang="fr"][data-text-step="4"]) .todoList label {
     flex-direction: column;
   }
