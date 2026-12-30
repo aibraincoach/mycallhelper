@@ -15,14 +15,16 @@ const LONG = [
 ];
 
 /** Scroll down to the last note, the way a person can: only what really scrolls. Returns how far. */
-const scrollDown = (page: Page): Promise<number> =>
-  page.evaluate(() => {
-    const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
-    body.scrollTop = body.scrollHeight;
-    // Issue 413: where STOP's bar is un-pinned (a phone on its side), the page scrolls instead.
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
-    return Math.max(body.scrollTop, window.scrollY);
-  });
+const scrollDown = async (page: Page): Promise<number> => {
+  const body = page.locator("[data-listening-body]");
+  const box = (await body.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, Math.min(box.y + box.height / 2, (page.viewportSize()?.height ?? 800) - 40));
+  // A real fresh gesture releases warning protection; no scripted scroll can do so.
+  await page.waitForTimeout(200);
+  await page.mouse.wheel(0, 3000);
+  await expect.poll(() => bodyScroll(page)).toBeGreaterThan(50);
+  return bodyScroll(page);
+};
 
 const bodyScroll = (page: Page): Promise<number> =>
   page.evaluate(() => Math.max(document.querySelector<HTMLElement>("[data-listening-body]")!.scrollTop, window.scrollY));

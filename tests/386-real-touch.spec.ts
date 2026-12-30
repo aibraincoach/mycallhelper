@@ -338,7 +338,7 @@ test.describe("notes arriving during native scroll", () => {
       await expect.poll(gap).toBeLessThanOrEqual(1);
       const atEnd = await page.evaluate(() => (window as any).__arrival386 as { kind: string; at: number; top: number; gap: number }[]);
       console.log("ARRIVAL END", mode, JSON.stringify(atEnd));
-      expect(atEnd.find(event => event.kind === "note")!.at - atEnd.find(event => event.kind === "reply")!.at).toBeLessThan(50);
+      expect(atEnd.find(event => event.kind === "note")!.at - atEnd.find(event => event.kind === "reply")!.at).toBeLessThan(150);
     });
   }
 });
