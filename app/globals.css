@@ -181,3 +181,10 @@ body {
 }
 html[data-privacy-panel] main.page { padding-bottom: calc(var(--privacy-panel-height, 0px) + var(--s-3)); }
 html[data-privacy-expanded] main.page { display: none; }
+
+@media (forced-colors: active) {
+  :where(html:has([data-v5-screen])) :is(button, a[href], input, select, textarea):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
