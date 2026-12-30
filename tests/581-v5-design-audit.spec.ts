@@ -2,6 +2,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, say, SAMPLE_LINES } from "./listening-script";
+import { en } from "../lib/i18n";
 import { mintInviteToken } from "../lib/server/helper-email/consent";
 
 test.use({ allowedConsoleErrors: [/404/] });
@@ -146,12 +147,36 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
     await visit(MY_CALLS,"my-calls-empty","call-list-empty");
     await page.evaluate(async()=>{
       const db=(window as any).__myCallHelperDb;
-      for(const verdict of ["stop","careful","ok","unchecked"]){
-        await db.putCall({id:`audit-${verdict}`,title:"A call from the bank",startTime:"2026-12-29T12:00:00Z",length:120,about:["They asked about the account."],fullText:"They asked about the account.",notes:["They asked about the account."],verdict:verdict==="unchecked"?"ok":verdict,checked:verdict!=="unchecked",summaryFailed:false,reasons:[],todoStates:{},falseAlarm:false,hungUp:true});
-      }
+      const base={title:"A call from the bank",startTime:"2026-12-29T12:00:00Z",length:120,about:["They asked about the account."],fullText:"They asked about the account.",notes:["They asked about the account."],checked:true,summaryFailed:false,reasons:[],todoStates:{},falseAlarm:false,hungUp:true};
+      const records=[
+        {id:"stop",verdict:"stop"},
+        {id:"careful",verdict:"careful"},
+        {id:"ok",verdict:"ok"},
+        {id:"unchecked",verdict:"ok",checked:false,checkedUpTo:0,summaryFailed:true,about:[]},
+        {id:"partly",verdict:"ok",checked:true,checkedUpTo:10,summaryFailed:true,about:[]},
+        {id:"false-alarm",verdict:"stop",falseAlarm:true},
+        {id:"nothing-heard",verdict:"ok",checked:false,checkedUpTo:0,summaryFailed:true,about:[],fullText:"",notes:[]},
+      ];
+      for(const record of records)await db.putCall({...base,...record,id:`audit-${record.id}`});
     });
     await visit(MY_CALLS,"my-calls","call-list");
-    for(const verdict of ["stop","careful","ok","unchecked"])await visit(`/call?id=audit-${verdict}`,`saved-${verdict}`,"call-title");
+    const savedCases=[
+      ["stop","stop",en.summary.verdict.stop.heading],
+      ["careful","careful",en.summary.verdict.careful.heading],
+      ["ok","ok",en.summary.verdict.ok.heading],
+      ["unchecked","unchecked",en.summary.unchecked.heading],
+      ["partly","unchecked",en.summary.uncheckedPartly.heading],
+      ["false-alarm","careful",en.summary.falseAlarmHeading],
+      ["nothing-heard","none",en.summary.noWords.heading],
+    ];
+    for(const [id,verdict,heading] of savedCases){
+      await page.goto(`/call?id=audit-${id}`);
+      await waitForHydration(page);
+      const card=page.getByTestId("verdict-card");
+      await expect(card).toHaveAttribute("data-verdict",verdict);
+      await expect(card.getByRole("heading")).toHaveText(heading);
+      await capture(`saved-${id}`);
+    }
     await visit("/help","help","help-screen");
     await page.getByTestId("text-size-trigger").click();
     await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open","true");
