@@ -257,7 +257,7 @@ for (const width of [320, 390] as const) {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async () => {
-      const db=window.__myCallHelperDb!;
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: object): Promise<void> } }).__myCallHelperDb;
       for(let i=0;i<6;i++) await db.putCall({id:`search-aa-${i}`,title:i===0?"Earlier call":`Call ${i}`,startTime:new Date().toISOString(),length:60,about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:true});
     });
     await page.reload();
@@ -325,7 +325,7 @@ for (const lang of ["en","fr","es"] as const) for (const step of [0,2] as const)
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async()=>{
-      const db=window.__myCallHelperDb!;
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: object): Promise<void> } }).__myCallHelperDb;
       for(let i=0;i<6;i++)await db.putCall({id:`clear-hit-${i}`,title:`Call ${i}`,startTime:new Date().toISOString(),length:60,about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:true});
     });
     await page.reload();

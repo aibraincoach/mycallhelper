@@ -152,7 +152,7 @@ for (const level of ["careful", "stop"] as const)
             document.querySelector('[data-testid="listening"]')!.scrollTo(0, 0);
             return out;
           }, [step, `status-${level}`] as const);
-          words[`${width}x${height} ${100 + step * 25}%`] = found.words.replace(/(?:Emailing Sarah|I emailed Sarah at [^.]+\.)/g, "[email status]");
+          words[`${width}x${height} ${100 + step * 25}%`] = found.words.replace(/(?:Emailing Sarah[.…]|I emailed Sarah at [^.]+\.)/g, "[email status]");
           if (withRow && !found.reached) stuck.push(`${width}x${height} ${100 + step * 25}%`);
         }
       return { words, stuck };
