@@ -116,22 +116,32 @@ test("More below never sits over a STOP that arrives while a problem card is up"
   }
 });
 
-test("a problem card that comes while the notes are being read is shown from its top", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 640 });
-  await seedSettings(page, { textStep: 4, contrast: "normal" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH_PHONE });
-  await say(page, SAMPLE_LINES[0]);
-  await page.evaluate(() => document.querySelector("[data-listening-body]")!.scrollTo(0, 1e6));
-  const readingPosition = await page.locator("[data-listening-body]").evaluate(el=>el.scrollTop);
-  await problem(page, "d");
-  const title=page.getByTestId("problem-d").locator("h2");
-  await expect(title).toBeVisible();
-  const initial=await title.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const body=el.closest("[data-listening-body]")!.getBoundingClientRect();return [...range.getClientRects()].map(r=>({top:r.top,bottom:r.bottom,bodyTop:body.top,bodyBottom:body.bottom}));});
-  console.log("problem arriving heading pixels",initial);
-  expect(await page.locator("[data-listening-body]").evaluate(el=>el.scrollTop)).toBeCloseTo(readingPosition,0);
-  await expect(page.getByTestId("more-below")).toBeVisible();
-  await title.scrollIntoViewIfNeeded();
-  await expect(title).toBeInViewport({ratio:.99});
-  expect(await title.evaluate(el=>{const range=document.createRange(); range.selectNodeContents(el); const body=el.closest("[data-listening-body]")!.getBoundingClientRect();return [...range.getClientRects()].every(r=>r.top>=body.top-1 && r.bottom<=body.bottom+1);})).toBe(true);
-});
+for (const [width,height] of [[360,640],[800,720],[1366,768]]) {
+  test(`problem arrival returns to top ${width}x${height}`, async ({page})=>{
+    await page.setViewportSize({width,height});
+    await seedSettings(page,{textStep:4,contrast:"normal"});
+    await routeChecks(page,sampleReply);
+    await openScripted(page,{helper:SARAH_PHONE});
+    await say(page,SAMPLE_LINES[0]);
+    const body=page.locator(width>=1024?".v5-status-scroll":"[data-listening-body]");
+    await body.evaluate(el=>el.scrollTop=el.scrollHeight);
+    await problem(page,"d");
+    const title=page.getByTestId("problem-d").locator("h2");
+    await expect(title).toBeVisible();
+    await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBe(0);
+    const initial=await title.evaluate(el=>{
+      const range=document.createRange();range.selectNodeContents(el);
+      const owner=el.closest(innerWidth>=1024?".v5-status-scroll":"[data-listening-body]")!.getBoundingClientRect();
+      return [...range.getClientRects()].map(r=>({top:r.top,bottom:r.bottom,ownerTop:owner.top,ownerBottom:owner.bottom}));
+    });
+    console.log("problem arrival heading pixels",width,height,initial);
+    expect(initial[0].top).toBeGreaterThanOrEqual(initial[0].ownerTop-1);
+    if(initial.some(r=>r.bottom>r.ownerBottom+1)) await expect(page.getByTestId("more-below")).toBeVisible();
+    await title.scrollIntoViewIfNeeded();
+    await expect(title).toBeInViewport({ratio:.99});
+    await body.evaluate(el=>el.scrollTop=el.scrollHeight);
+    const position=await body.evaluate(el=>el.scrollTop);
+    await page.waitForTimeout(500);
+    expect(await body.evaluate(el=>el.scrollTop)).toBe(position);
+  });
+}

@@ -1834,12 +1834,18 @@ export function ListeningScreen() {
 
   // Issue 424: a warning is never off screen. The card and the notes can share one scroll, so
   // when the level changes to Be careful or STOP, go back to the top at once.
-  // A listening problem preserves the person's reading position.
+  // A problem that arrives also returns to the top (issue 432); later reading is left alone.
   const bodyRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
       el?.scrollTo({ top: 0, behavior: "instant" });
   }, [levelState.level, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+
+  useLayoutEffect(() => {
+    if (!problemShowing) return;
+    for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
+      el?.scrollTo({ top: 0, behavior: "instant" });
+  }, [problemShowing]);
 
   // A new card gets one cue. Scrolling dismisses it for that card, even
   // if more words arrive or its layout changes while the person is reading.
