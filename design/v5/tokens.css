@@ -24,6 +24,7 @@
 
   /* High contrast (html[data-contrast="high"]) */
   --hc-ink: #000000; --hc-line: #000000; --hc-control: #000000; --hc-muted: #1C1B18;
+  --hc-stop: #981B12;         /* STOP red in high contrast only. White on it 8.4:1; as text on --c-sunken 7.1:1 */
 
   /* Type: one family, four sizes, plus STOP */
   --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
