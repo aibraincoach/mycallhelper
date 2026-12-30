@@ -222,3 +222,116 @@ for (const mode of ["inner", "outer"] as const) {
   });
 }
 });
+
+test.describe("notes arriving during native scroll", () => {
+  test.use({ isMobile: true, hasTouch: true });
+  for (const mode of ["inner", "outer"] as const) {
+    test(`386 ${mode}: a note can arrive during momentum and at the end`, async ({ page, context }) => {
+      let count = 16;
+      const replyFor: ReplyFor = () => ({
+        level: "ok", notes: Array.from({ length: count }, (_, i) => SHORT(i)), reasons: [], highlight: null
+      });
+      await page.setViewportSize(mode === "inner" ? { width: 390, height: 844 } : { width: 320, height: 568 });
+      await seedSettings(page, { textStep: mode === "inner" ? 0 : 4, contrast: "normal" });
+      await routeChecks(page, replyFor);
+      await openScripted(page, { helper: SARAH });
+      await say(page, SAMPLE_LINES[0]);
+      await expect(page.getByTestId("note")).toHaveCount(count);
+      const panel = page.getByTestId("note-scroll");
+      await expect.poll(() => panel.evaluate(el => getComputedStyle(el).overflowY === "visible")).toBe(mode === "outer");
+      const owner = mode === "inner" ? panel : page.locator("[data-listening-body]");
+      const gap = () => owner.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop);
+      const box = (await owner.boundingBox())!;
+      const x = Math.round(box.x + box.width / 2);
+      await page.mouse.move(x, box.y + box.height / 2);
+      await page.mouse.wheel(0, await gap());
+      await expect.poll(gap).toBeLessThanOrEqual(1);
+      await page.waitForTimeout(250);
+
+      let release: (() => void) | undefined;
+      let requested: (() => void) | undefined;
+      await page.exposeFunction("release386Check", () => release?.());
+      await page.route("**/api/check", async route => {
+        const body = JSON.parse(route.request().postData() ?? "{}");
+        await new Promise<void>(resolve => { release = resolve; requested?.(); });
+        await route.fulfill({
+          status: 200, contentType: "application/json",
+          body: JSON.stringify({ ok: true, seq: body.seq, ...replyFor(body.text), provider: "test", fellBack: false })
+        });
+      });
+      const holdNext = async (line: string) => {
+        // The card coalesces ordinary notes to one visible change per three seconds.
+        await page.waitForTimeout(3100);
+        const pending = new Promise<void>(resolve => { requested = resolve; });
+        count++;
+        await say(page, line);
+        await pending;
+      };
+      const traceNext = async (phase: "momentum" | "end") => {
+        await owner.evaluate((el, phase) => {
+          const trace: { kind: string; at: number; top: number; gap: number }[] = [];
+          (window as any).__arrival386 = trace;
+          const record = (kind: string) => trace.push({
+            kind, at: performance.now(), top: el.scrollTop, gap: el.scrollHeight - el.clientHeight - el.scrollTop
+          });
+          let released = false;
+          let fingerUp = false;
+          const releaseReply = () => {
+            if (released) return;
+            released = true;
+            record("reply");
+            void (window as any).release386Check();
+          };
+          el.addEventListener("touchend", () => { fingerUp = true; }, { once: true });
+          const scroll = () => {
+            record("scroll");
+            if (phase === "momentum" && fingerUp) releaseReply();
+            if (phase === "end" && el.scrollHeight - el.clientHeight - el.scrollTop <= 1) releaseReply();
+          };
+          el.addEventListener("scroll", scroll);
+          const end = () => record("scrollend");
+          el.addEventListener("scrollend", end);
+          const notes = document.querySelector('[data-testid="note-scroll"]')!;
+          let previous = notes.querySelectorAll('[data-testid="note"]').length;
+          const observer = new MutationObserver(() => {
+            const next = notes.querySelectorAll('[data-testid="note"]').length;
+            if (next === previous) return;
+            previous = next;
+            record("note");
+            observer.disconnect();
+            setTimeout(() => {
+              el.removeEventListener("scroll", scroll);
+              el.removeEventListener("scrollend", end);
+            }, 350);
+          });
+          observer.observe(notes, { childList: true, subtree: true });
+        }, phase);
+      };
+
+      // Release the held reply on the first native scroll after touchend.
+      await holdNext(SAMPLE_LINES[1]);
+      await traceNext("momentum");
+      const cdp = (await context.newCDPSession(page)) as unknown as Cdp;
+      await drag(page, cdp, x, Math.round(box.y + 12), 110, 5, 8);
+      await expect(page.getByTestId("note")).toHaveCount(count);
+      await page.waitForTimeout(350);
+      const momentum = await page.evaluate(() => (window as any).__arrival386 as { kind: string; at: number; top: number; gap: number }[]);
+      console.log("ARRIVAL MOMENTUM", mode, JSON.stringify(momentum));
+      const arrived = momentum.find(event => event.kind === "note")!;
+      expect(arrived.gap).toBeGreaterThan(20);
+      expect(momentum.slice(momentum.indexOf(arrived) + 1).filter(event => event.kind === "scroll").length).toBeGreaterThan(0);
+      expect(await gap()).toBeGreaterThan(20);
+
+      // A reply arriving as the last downward movement ends must still follow.
+      await holdNext(SAMPLE_LINES[2]);
+      await traceNext("end");
+      await page.mouse.wheel(0, await gap());
+      await expect(page.getByTestId("note")).toHaveCount(count);
+      await page.waitForTimeout(300);
+      await expect.poll(gap).toBeLessThanOrEqual(1);
+      const atEnd = await page.evaluate(() => (window as any).__arrival386 as { kind: string; at: number; top: number; gap: number }[]);
+      console.log("ARRIVAL END", mode, JSON.stringify(atEnd));
+      expect(atEnd.find(event => event.kind === "note")!.at - atEnd.find(event => event.kind === "reply")!.at).toBeLessThan(50);
+    });
+  }
+});
