@@ -29,9 +29,10 @@ type Props = {
   /** ISO time the call started, for the time of a reason's own line (issue 477). */
   startedAt?: string;
   newestFirst?: boolean;
+  visibleProblem?: string | null;
 };
 
-export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed, newestFirst = false }: Props) {
+export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed, newestFirst = false, visibleProblem }: Props) {
   const words = useT().listening.notes;
   const { title: carefulLabel, theySaid } = useT().listening.advice.careful;
   const f = useT().format;
@@ -121,7 +122,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   // starts just as content arrives is still marked) and keys mark the person.
   const userRef = useRef(false);
   const userIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastUserMove = useRef<{ owner: HTMLElement; down: boolean; atEnd: boolean } | null>(null);
+  const lastUserMove = useRef<{ owner: HTMLElement; down: boolean; atEnd: boolean; top: number } | null>(null);
   const clearUser = () => {
     if (userIdle.current !== null) clearTimeout(userIdle.current);
     userIdle.current = null;
@@ -131,7 +132,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const endUser = () => {
     const move = lastUserMove.current;
     clearUser();
-    if (!move || !move.down || (!move.atEnd && move.owner.scrollHeight - move.owner.clientHeight - move.owner.scrollTop > 4)) return;
+    if (!move || !move.down || move.owner.scrollTop < move.top - 1 || (!move.atEnd && move.owner.scrollHeight - move.owner.clientHeight - move.owner.scrollTop > 4)) return;
     followRef.current = true;
     if (move.owner !== listRef.current) outerFollowRef.current = true;
     follow();
@@ -143,14 +144,15 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   };
   const recordUserMove = (owner: HTMLElement, down: boolean) => {
     markUser();
-    lastUserMove.current = { owner, down, atEnd: owner.scrollHeight - owner.clientHeight - owner.scrollTop <= 4 };
+    lastUserMove.current = { owner, down, top: owner.scrollTop, atEnd: owner.scrollHeight - owner.clientHeight - owner.scrollTop <= 4 };
     followRef.current = false;
     if (owner !== listRef.current) outerFollowRef.current = false;
   };
 
   useLayoutEffect(() => {
     outerFollowRef.current = false;
-  }, [state.level, view]);
+    clearUser();
+  }, [state.level, view, visibleProblem]);
 
   useEffect(() => {
     const panel = listRef.current;

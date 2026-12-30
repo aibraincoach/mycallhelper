@@ -342,3 +342,91 @@ test.describe("notes arriving during native scroll", () => {
     });
   }
 });
+
+test.describe("warning interrupts native momentum", () => {
+  test.use({ isMobile: true, hasTouch: true });
+  for (const warning of ["stop", "careful", "problem"] as const) {
+    test(`386 ${warning} wins over the last downward fling`, async ({ page, context }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await seedSettings(page, { textStep: 4, contrast: "normal" });
+      await routeChecks(page, () => ({
+        level: "ok", notes: Array.from({ length: 16 }, (_, i) => SHORT(i)), reasons: [], highlight: null
+      }));
+      await openScripted(page, { helper: SARAH });
+      await say(page, SAMPLE_LINES[0]);
+      await expect(page.getByTestId("note")).toHaveCount(16);
+      const owner = page.locator("[data-listening-body]");
+      const gap = () => owner.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop);
+      const box = (await owner.boundingBox())!;
+      const x = Math.round(box.x + box.width / 2);
+      await page.mouse.move(x, box.y + box.height / 2);
+      await page.mouse.wheel(0, (await gap()) - 135);
+      await page.waitForTimeout(500);
+      await page.mouse.wheel(0, (await gap()) - 135);
+      await page.waitForTimeout(3100);
+      let release: (() => void) | undefined;
+      let ready: (() => void) | undefined;
+      if (warning !== "problem") {
+        await page.exposeFunction("releaseWarning386", () => release?.());
+        await page.route("**/api/check", async route => {
+          const body = JSON.parse(route.request().postData() ?? "{}");
+          await new Promise<void>(resolve => { release = resolve; ready?.(); });
+          await route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify({ ok: true, seq: body.seq, level: warning,
+              notes: Array.from({ length: 16 }, (_, i) => SHORT(i)),
+              reasons: [{ quote: SAMPLE_LINES[1], why: "Hang up and check the number yourself." }],
+              highlight: 15, provider: "test", fellBack: false })
+          });
+        });
+        const pending = new Promise<void>(resolve => { ready = resolve; });
+        await say(page, SAMPLE_LINES[1]);
+        await pending;
+      }
+      await owner.evaluate((el, warning) => {
+        let fingerUp = false;
+        el.addEventListener("touchend", () => { fingerUp = true; }, { once: true });
+        const onScroll = () => {
+          if (!fingerUp || el.scrollHeight - el.clientHeight - el.scrollTop > 4) return;
+          el.removeEventListener("scroll", onScroll);
+          (window as any).__warning386At = performance.now();
+          if (warning === "problem") (window as any).__myCallHelperScript.problem("d");
+          else void (window as any).releaseWarning386();
+        };
+        el.addEventListener("scroll", onScroll);
+      }, warning);
+      const cdp = (await context.newCDPSession(page)) as unknown as Cdp;
+      await drag(page, cdp, x, Math.round(box.y + box.height - 12), -100, 5, 8);
+      const card = page.getByTestId(warning === "problem" ? "problem-d" : `status-${warning}`);
+      await expect(card).toBeVisible();
+      await page.waitForTimeout(500);
+      const heading = card.getByRole("heading").first();
+      console.log("WARNING GEOMETRY", warning, await heading.evaluate(el=>{const owner=el.closest("[data-listening-body]")!;const range=document.createRange();range.selectNodeContents(el);return {scroll:owner.scrollTop,heading:el.getBoundingClientRect().toJSON(),body:owner.getBoundingClientRect().toJSON(),glyphs:[...range.getClientRects()].map(r=>r.toJSON()),cue:document.querySelector("[data-testid=more-below]")?.getBoundingClientRect().toJSON()};}));
+      await page.screenshot({path:`/tmp/mch-b-warning-${warning}.png`});
+      expect(await owner.evaluate(el => el.scrollTop)).toBe(0);
+      if (warning === "problem") {
+        const bounds = await heading.evaluate(el => {
+          const owner = el.closest("[data-listening-body]")!;
+          const range = document.createRange(); range.selectNodeContents(el);
+          const lines = [...range.getClientRects()];
+          const body = owner.getBoundingClientRect();
+          return { firstWhole: lines[0].top >= body.top && lines[0].bottom <= body.bottom, fits: el.getBoundingClientRect().height <= body.height };
+        });
+        expect(bounds.firstWhole).toBe(true);
+        if (bounds.fits) await expect(heading).toBeInViewport({ ratio: .99 });
+        else {
+          await expect(page.getByTestId("more-below")).toBeVisible();
+          await page.getByTestId("more-below").click();
+          await expect.poll(() => heading.evaluate(el => {
+            const owner = el.closest("[data-listening-body]")!;
+            const range = document.createRange(); range.selectNodeContents(el);
+            const last = [...range.getClientRects()].at(-1)!;
+            const body = owner.getBoundingClientRect();
+            return last.top >= body.top && last.bottom <= body.bottom;
+          })).toBe(true);
+        }
+      } else await expect(heading).toBeInViewport({ ratio: .99 });
+      if (warning === "stop") await expect(card.getByText("Hang up now.", { exact: true })).toBeInViewport({ ratio: .99 });
+    });
+  }
+});

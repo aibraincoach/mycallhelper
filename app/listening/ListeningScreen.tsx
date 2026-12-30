@@ -1839,16 +1839,30 @@ export function ListeningScreen() {
   // when the level changes to Be careful or STOP, go back to the top at once.
   // A problem that arrives also returns to the top (issue 432); later reading is left alone.
   const bodyRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
-      el?.scrollTo({ top: 0, behavior: "instant" });
-  }, [levelState.level, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+  const resetWarningScroll = () => {
+    const elements = [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement];
+    const controller = new AbortController();
+    let idle: ReturnType<typeof setTimeout>;
+    const done = () => { clearTimeout(idle); controller.abort(); };
+    const keepTop = () => {
+      for (const el of elements) if (el && el.scrollTop !== 0) el.scrollTo({ top: 0, behavior: "instant" });
+      clearTimeout(idle);
+      idle = setTimeout(done, 150);
+    };
+    // A native fling can emit another scroll after the instant top reset.
+    // Cancel only that old movement; any fresh reading input releases the reset.
+    for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+      document.addEventListener(event, done, { capture: true, signal: controller.signal });
+    }
+    for (const el of elements) el?.addEventListener("scroll", keepTop, { passive: true, signal: controller.signal });
+    keepTop();
+    return done;
+  };
+  useLayoutEffect(() => resetWarningScroll(), [levelState.level, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
 
   const visibleProblem = problemShowing ? stopped ? `stopped:${stopped}` : shownProblem : null;
   useLayoutEffect(() => {
-    if (!visibleProblem) return;
-    for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
-      el?.scrollTo({ top: 0, behavior: "instant" });
+    if (visibleProblem) return resetWarningScroll();
   }, [visibleProblem]);
 
   // A new card gets one cue. Scrolling dismisses it for that card, even
@@ -2227,7 +2241,7 @@ export function ListeningScreen() {
         <div className="v5-notes-column">
           <h2>{words.v5.notesTitle}</h2>
           <NotesPanel state={levelState} segments={allSegments} quotes={highlightQuotes}
-            voicesNote={words.notes.voicesNote} times={noteTimesRef.current} startedAt={callStartIso} saveFailed={noteSaveFailed} view="notes" newestFirst={stopShowing && !wideCall && !sideRail && !phoneLayout} />
+            voicesNote={words.notes.voicesNote} times={noteTimesRef.current} startedAt={callStartIso} saveFailed={noteSaveFailed} view="notes" visibleProblem={visibleProblem} newestFirst={stopShowing && !wideCall && !sideRail && !phoneLayout} />
           {liveShown && <LiveWords place="bar" segments={allSegments} muted={notHearing} />}
         </div>
       </div>
