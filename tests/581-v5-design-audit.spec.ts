@@ -46,14 +46,23 @@ async function audit(page: Page, state: string, info: TestInfo) {
     }
     probe.remove();
     const sizes = new Set<string>();
-    const bodySizes = new Set<string>();
+    const allowedSizes = new Set([17,20,26,34,44,64].map(size => size*scale));
+    allowedSizes.add(Math.min(52*scale,80));
     const surface = document.querySelector('[role="dialog"][data-open="true"],dialog[open]') ?? document.body;
     for(const node of surface.querySelectorAll("*")){
       if(!shown(node))continue;
       const css=getComputedStyle(node);
       if(Array.from(node.childNodes).some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.trim())){
         sizes.add(css.fontSize);
-        if(!node.closest(".v5-stop-word") && !node.matches("h1,h2,h3,[data-v5-heading]")) bodySizes.add(css.fontSize);
+        const size = parseFloat(css.fontSize);
+        const cappedTitle = innerWidth < 400 && node.matches("h1,[data-testid=call-title]") && size === Math.min(34*scale,56);
+        const tinyTitle = innerWidth < 360 && scale >= 1.75 && node.matches("h1") && size === 44;
+        const headingBase = parseFloat(css.getPropertyValue("--v5-heading-base"));
+        const fittedHeading = node.matches("h1,h2,h3,h4,h5,h6,[data-v5-heading],.v5-stop-hangup") &&
+          [...(document.getElementById("v5-heading-fits") as HTMLStyleElement).sheet!.cssRules].some(rule =>
+            rule instanceof CSSStyleRule && node.matches(rule.selectorText) && parseFloat(rule.style.fontSize) === size) &&
+          size >= headingBase && size <= headingBase*scale;
+        if(!allowedSizes.has(size) && !cappedTitle && !tinyTitle && !fittedHeading)fail("type size",node,css.fontSize);
         if(!css.fontFamily.includes("Atkinson Hyperlegible Next"))fail("font family",node,css.fontFamily);
         const ink=color(css.color);
         if(ink && ratio(ink,background(node))<4.5)fail("text contrast",node,ratio(ink,background(node)).toFixed(2));
@@ -62,6 +71,9 @@ async function audit(page: Page, state: string, info: TestInfo) {
           if(child.nodeType!==Node.TEXT_NODE)continue;
           const text=child.textContent??"";
           for(const word of text.matchAll(/\p{L}{2,}(?:[’']\p{L}+)*/gu)){
+            const address = [...text.matchAll(/[\w.@-]+\.(?:org|com|ca|gov)\b/g)].some(match =>
+              word.index! >= match.index! && word.index! + word[0].length <= match.index! + match[0].length);
+            if (address) continue;
             const range=document.createRange();
             range.setStart(child,word.index!);
             range.setEnd(child,word.index!+word[0].trimEnd().length);
@@ -71,6 +83,13 @@ async function audit(page: Page, state: string, info: TestInfo) {
         }
       }
       if(css.backgroundColor!=="rgba(0, 0, 0, 0)" && !allowed.has(css.backgroundColor))fail("background color",node,css.backgroundColor);
+      for(const side of ["Top","Right","Bottom","Left"] as const){
+        if(parseFloat(css[`border${side}Width`])>0 && css[`border${side}Style`]!=="none" && css[`border${side}Color`] !== "rgba(0, 0, 0, 0)" && !allowed.has(css[`border${side}Color`]))fail("border color",node,css[`border${side}Color`]);
+      }
+      if(node.matches("button,a[href]") && color(css.backgroundColor)?.[3]===1){
+        const rgb=color(css.backgroundColor)!;
+        if(rgb[1]>rgb[0] && rgb[1]>rgb[2] && node.getAttribute("data-v5-button")!=="main")fail("green button",node,css.backgroundColor);
+      }
       if(node.matches("[data-v5-button]")){
         const rect=node.getBoundingClientRect();
         if(rect.height<55.5)fail("button height",node,String(rect.height));
@@ -81,7 +100,7 @@ async function audit(page: Page, state: string, info: TestInfo) {
         }
       }
     }
-    if(bodySizes.size>4)out.push({rule:"type sizes",element:"screen",actual:[...bodySizes].join(", ")});
+
     const mains=[...surface.querySelectorAll('[data-v5-button="main"]')].filter(shown);
     // The nonmodal privacy notice is its own surface and has its own OK.
     for(const group of [mains.filter(el=>!el.closest("[data-privacy-notice]")),mains.filter(el=>el.closest("[data-privacy-notice]"))]){
@@ -170,7 +189,7 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
         {id:"unchecked",verdict:"ok",checked:false,checkedUpTo:0,summaryFailed:true,about:[]},
         {id:"partly",verdict:"ok",checked:true,checkedUpTo:10,summaryFailed:true,about:[]},
         {id:"false-alarm",verdict:"stop",falseAlarm:true},
-        {id:"nothing-heard",verdict:"ok",checked:false,checkedUpTo:0,summaryFailed:true,about:[],fullText:"",notes:[]},
+        {id:"nothing-heard",verdict:"ok",checked:false,checkedUpTo:0,summaryFailed:false,about:[],fullText:"",notes:[]},
       ];
       for(const record of records)await db.putCall({...base,...record,id:`audit-${record.id}`});
     });
@@ -215,6 +234,7 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
     await openScripted(page,{helper:null,reminder:true});
     await capture("listening-reminder");
     await page.waitForTimeout(650); await page.getByTestId("said-it").click();
+    await expect(page.getByTestId("said-it")).toHaveCount(0);
     await say(page,SAMPLE_LINES[0]);
     await expect(page.getByTestId("tip-card")).toContainText("No warning signs yet");
     await page.waitForTimeout(1100);
