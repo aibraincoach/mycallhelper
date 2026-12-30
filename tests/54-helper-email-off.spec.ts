@@ -37,6 +37,7 @@ test.describe("helper email off", () => {
     await waitForHydration(page);
     await expect(page.getByRole("heading", {level:1})).toHaveText("Who should I tell you to call?");
     await expect(page.getByLabel("Their email", {exact:false})).toHaveCount(0);
+    await expect(page.getByText(/I.ll email this person/)).toHaveCount(0);
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their phone number", {exact:false}).fill("416-555-0123");
     await page.getByRole("button", {name:"Save"}).click();
@@ -50,7 +51,12 @@ test.describe("helper email off", () => {
     const name=page.getByLabel("Their name");
     await page.getByLabel("Their phone number",{exact:false}).fill("416-555-0123");
     await page.getByRole("button",{name:"Save"}).click();
-    await expect(page.getByTestId("name-error")).toBeVisible();
+    await expect(page.getByTestId("name-error")).toHaveAttribute("role","alert");
+    await expect(page).toHaveURL(/\/?\?mode=edit$/);
+    const described=(await name.getAttribute("aria-describedby"))!.split(/\s+/);
+    const errorId=await page.getByTestId("name-error").getAttribute("id");
+    expect(described).toContain(errorId);
+    expect(described.length).toBeGreaterThan(1);
     await expect(name).toBeFocused();
     await expect(name).toHaveAttribute("aria-invalid","true");
     await expect(page.getByTestId("email-error")).toHaveCount(0);

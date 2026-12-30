@@ -61,7 +61,7 @@ const read = (page: Page) =>
       split,
       height: b.height,
       sides: [parseFloat(css.paddingLeft), parseFloat(css.paddingRight)],
-      inside: words.left >= b.left && words.right <= b.right && b.left >= 0 && b.right <= innerWidth,
+      inside: words.left >= b.left && words.right <= b.right && b.left >= 0 && b.right <= innerWidth && (getComputedStyle(button.parentElement!).position!=="fixed" || (b.top>=0 && b.bottom<=innerHeight+1)),
       sideways: document.documentElement.scrollWidth - innerWidth,
     };
   });

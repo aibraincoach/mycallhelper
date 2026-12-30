@@ -96,6 +96,8 @@ for (const [width, height] of VIEWS) {
         const want = 26 * SCALE[step];
         expect(m.size).toBeLessThanOrEqual(want + 0.05);
         expect(m.size).toBeGreaterThanOrEqual(26);
+        if(step===4) expect(m.size).toBeGreaterThan(26);
+        expect(m.lines).toBe(1);
         expect(m.size, `${width} step ${step} not smaller than the step before`).toBeGreaterThanOrEqual(previous - 0.05);
         previous = m.size;
         expect(m.color, `${width} step ${step} colour`).toBe("rgb(74, 51, 0)");
