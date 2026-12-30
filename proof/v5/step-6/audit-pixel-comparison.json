@@ -1,0 +1,293 @@
+[
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/call-not-found.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/front.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/help.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/helper-agree.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/helper-expired.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/listening-calm.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/listening-careful.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/listening-reminder.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/listening-stop.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/microphone.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/my-calls-empty.png",
+    "changed_pixels": 17,
+    "bounds": [
+      830,
+      112,
+      835,
+      168
+    ],
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/my-calls.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/page-not-found.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/person.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/privacy-panel.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/privacy.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/problem.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/sample-start.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/saved-careful.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/saved-ok.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/saved-stop.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/saved-unchecked.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-1366x768-100-/text-size.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/call-not-found.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/front.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/help.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/helper-agree.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/helper-expired.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/listening-calm.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/listening-careful.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/listening-reminder.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/listening-stop.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/microphone.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/my-calls-empty.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/my-calls.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/page-not-found.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/person.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/privacy-panel.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/privacy.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/problem.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/sample-start.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/saved-careful.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/saved-ok.png",
+    "changed_pixels": 11,
+    "bounds": [
+      20,
+      166,
+      23,
+      172
+    ],
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/saved-stop.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/saved-unchecked.png",
+    "changed_pixels": 11,
+    "bounds": [
+      20,
+      166,
+      23,
+      172
+    ],
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-design-audit-V5-design-audit-390x844-100-/text-size.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  }
+]

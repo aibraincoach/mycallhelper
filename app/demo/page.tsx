@@ -81,7 +81,7 @@ export default function DemoEntryPage() {
       </ul>
       {!narrowBig && actions}
       <p className={styles.small} ref={end}>{d.hint}</p>
-      <MoreBelow target={end} dockRef={dock} v5 />
+      <MoreBelow target={end} dockRef={dock} />
     </div>
   );
 }

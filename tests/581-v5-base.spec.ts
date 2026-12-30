@@ -1,6 +1,4 @@
 import { expect, test } from "./fixtures";
-import { readFileSync } from "node:fs";
-import postcss from "postcss";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 import { seedSettings, waitForHydration } from "./helpers";
 
@@ -76,7 +74,6 @@ for (const { width, height, textStep } of sizes) {
     const textSizes = await page.evaluate(() => {
       const sizes = new Set<number>();
       for (const element of document.querySelectorAll<HTMLElement>("[data-v5-screen] *, [data-v5-header] *")) {
-        if (element.closest("[data-v5-legacy]")) continue;
         const css = getComputedStyle(element);
         if (css.visibility !== "visible" || css.display === "none") continue;
         const rect = element.getBoundingClientRect();
@@ -152,35 +149,6 @@ test("V5 busy button retains its size, changes words, and stays focusable", asyn
   expect(await main.evaluate(element => !element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })))).toBe(true);
 });
 
-
-test("every legacy stylesheet rule survives the browser parser", async ({ page }) => {
-  const source = readFileSync("app/v5-legacy.css", "utf8");
-  const ast = postcss.parse(source);
-  let expectedRules = 0;
-  const selectors: { line: number; selector: string }[] = [];
-  ast.walk(node => {
-    if (node.type === "rule" || node.type === "atrule") expectedRules++;
-    const parent = node.parent;
-    const inKeyframes = parent?.type === "atrule" && "name" in parent && typeof parent.name === "string" && parent.name.endsWith("keyframes");
-    if (node.type === "rule" && !inKeyframes) {
-      selectors.push({ line: node.source?.start?.line ?? 0, selector: node.selector });
-    }
-  });
-  const parsed = await page.evaluate(({ source, selectors }) => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(source);
-    const count = (rules: CSSRuleList): number => Array.from(rules).reduce((sum, rule) =>
-      sum + 1 + ("cssRules" in rule ? count((rule as CSSGroupingRule).cssRules) : 0), 0);
-    const invalid = selectors.filter(({ selector }) => {
-      const check = new CSSStyleSheet();
-      try { check.insertRule(`${selector} { color: black; }`); return false; }
-      catch { return true; }
-    });
-    return { count: count(sheet.cssRules), invalid };
-  }, { source, selectors });
-  expect(parsed.invalid, "source selectors rejected by the browser").toEqual([]);
-  expect(parsed.count, "all CSSOM rules, including nested media and keyframes").toBe(expectedRules);
-});
 
 test("outer document cannot scroll on the listening screen", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });

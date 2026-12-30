@@ -1212,7 +1212,7 @@ export function CallScreen() {
       <span className="visually-hidden" role="status">{summaryCompletionNotice}</span>
       {wordsFailureAnnouncement}
       <span ref={summaryEndRef} className={styles.summaryEnd} aria-hidden="true" />
-      {!showDeleteConfirm && <MoreBelow key={`${tab}:${shown}:${summaryBusy}:${showFailureBanner}:${wordsFailed}`} target={summaryEndRef} dock={sampleDockHeight} dockRef={call.demo ? sampleDockRef : summaryEndRef} v5 />}
+      {!showDeleteConfirm && <MoreBelow key={`${tab}:${shown}:${summaryBusy}:${showFailureBanner}:${wordsFailed}`} target={summaryEndRef} dock={sampleDockHeight} dockRef={call.demo ? sampleDockRef : summaryEndRef} />}
       {!practiceInline && practiceStart}
 
 
@@ -1249,7 +1249,7 @@ export function CallScreen() {
           </div>
           <span className={styles.summaryEnd} ref={deleteEndRef} aria-hidden="true" />
           </div>
-          <MoreBelow target={deleteEndRef} scroller={deleteScrollRef} v5 />
+          <MoreBelow target={deleteEndRef} scroller={deleteScrollRef} />
           </div>
         </dialog>
       ) : null}

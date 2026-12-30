@@ -14,7 +14,6 @@ const DIRS = ["app", "components"];
 // list needs a planner or PM note in the PR.
 const ALLOW_LIST: Record<string, string> = {
   "app/globals.css": "the single source of colour tokens; values are defined here",
-  "app/v5-legacy.css": "moved old styles, deleted in step 6",
 };
 
 const LITERAL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})\b|\b(?:rgba?|hsla?)\s*\(/gi;

@@ -4,7 +4,6 @@ import { privacyNoticePolicy } from "@/lib/privacy/jurisdiction";
 import { PrivacyEntry, PrivacyFooter } from "@/components/PrivacyEntry";
 import { NOTICE_ACK, NOTICE_ACK_KEY } from "@/lib/privacy/visit";
 import "./globals.css";
-import "./v5-legacy.css";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
 import { AppTopBar } from "@/components/AppTopBar";
 import { en } from "@/lib/i18n";

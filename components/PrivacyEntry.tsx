@@ -142,7 +142,7 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
           <span ref={end} className={styles.end} aria-hidden="true" />
         </div>
       </div>
-      {expanded && <MoreBelow target={end} scroller={scroll} v5 label={w.more}/>}
+      {expanded && <MoreBelow target={end} scroller={scroll} label={w.more}/>}
       <div ref={actions} className={styles.actions}>
         <Button kind="main" onClick={()=>{focusAfterOk.current=true; dismiss();}} data-testid="privacy-ok">OK</Button>
       </div>

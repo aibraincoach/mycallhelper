@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cleanPath } from "@/lib/route-path";
 import { usePathname } from "next/navigation";
-import { NotHearingMark } from "@/components/TopBar";
+import { NotHearingMark } from "@/components/NotHearingMark";
 import { TextControls } from "@/components/TextControls";
 import { getAllCalls, setStoredSettings } from "@/lib/db";
 import { useT } from "@/lib/i18n/react";
@@ -180,7 +180,7 @@ export function TopBar() {
       <nav className={styles.actions} aria-label={t.topBar.appName}>
         {!inCall && showCalls && <Link ref={callsRef} href="/my-calls" className={`${styles.action} ${styles.calls}`} data-testid="top-bar-my-calls">{t.topBar.myCalls}</Link>}
         {!inCall && !helperVisitor && <Link ref={helpRef} href="/help" onClick={event => onEndedLink(event, "/help")} className={styles.action} data-testid="top-bar-help">{t.help.label}</Link>}
-        <TextControls settings={settings} onChange={change} v5 compact={compact} />
+        <TextControls settings={settings} onChange={change} compact={compact} />
       </nav>
     </header>
   );

@@ -104,7 +104,7 @@ test("scripted listening never plays audio or uses speech synthesis", async ({ p
   expect(counts).toEqual({ speak: 0, media: 0 });
 });
 
-test("Notes below returns follow mode after the person scrolls up", async ({ page }) => {
+test("scrolling back to the end returns follow mode after the person scrolls up", async ({ page }) => {
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   const longNotes = Array.from({ length: 16 }, (_, i) => `Note ${i + 1}: ${"detail ".repeat(12)}`);
   const manyNotes: ReplyFor = () => ({
@@ -123,11 +123,11 @@ test("Notes below returns follow mode after the person scrolls up", async ({ pag
     .toBe(true);
   await scroll.focus();
   await page.keyboard.press("Home");
-  // Designer (PR 484): one pill, the white "Notes below", in place of the black "Jump to newest".
-  const pill = page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"] button');
-  await expect(pill).toBeVisible();
-  await pill.click();
-  await expect(pill).toHaveCount(0);
+  // V5 dismisses the cue on scrolling; follow resumes on reaching the end.
+  await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBe(0);
+  await page.keyboard.press("End");
+  await expect.poll(()=>scroll.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThanOrEqual(4);
+
 });
 
 test("phone 360x780 100% calm: at least three full note lines are visible", async ({ page }) => {

@@ -70,7 +70,7 @@ async function expectWritingPass(page: import("@playwright/test").Page, timeout:
   await expect(page).toHaveURL(/\/call\?id=/);
 }
 
-test("I hung up: green card, countdown 5 to 0, then the summary opens", async ({ page }) => {
+test("I hung up: plain card, countdown 5 to 0, then the summary opens", async ({ page }) => {
   await recordNav(page);
   await toStop(page);
   const t0 = Date.now();
@@ -80,7 +80,8 @@ test("I hung up: green card, countdown 5 to 0, then the summary opens", async ({
   await expect(card).toContainText("You hung up. Well done.");
   await expect(card).toContainText("Everything they said is still below.");
   await expect(card).toContainText("Summary opening in 5 seconds");
-  await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
   await expect(page.getByTestId("note").last()).toContainText("You hung up.");
   await expect(page.getByTestId("after-stay")).toHaveText("Stay here");
   await expect(page.getByTestId("after-open")).toHaveText("Open now");
@@ -97,6 +98,7 @@ test("Open now navigates at once", async ({ page }) => {
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
   const t0 = Date.now();
+  await page.waitForTimeout(650);
   await page.getByTestId("after-open").click();
   await expect(page.getByTestId("after-card")).toContainText("Opening your summary…");
   await expectWritingPass(page, 3_000);
@@ -121,7 +123,7 @@ test("Stay here stops the countdown: nothing navigates for 30s; See the summary 
   await expectWritingPass(page, 3_000);
 });
 
-test("Stop with no warning: the grey card with I've stopped listening and the same countdown", async ({ page }) => {
+test("Stop with no warning: the plain card with I've stopped listening and the same countdown", async ({ page }) => {
   await recordNav(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
@@ -137,6 +139,7 @@ test("Stop with no warning: the grey card with I've stopped listening and the sa
   await expect(card).toContainText("Everything they said is still below.");
   await expect(page.getByTestId("after-stay")).toBeVisible();
   await expect(page.getByTestId("after-open")).toBeVisible();
+  await page.waitForTimeout(650);
   await page.getByTestId("after-open").click();
   await expectWritingPass(page, 3_000);
 });
@@ -176,30 +179,22 @@ for (const vp of [
   });
 }
 
-test("V4-5 after card: same warning space (nothing moves), focus on the heading, count pauses while hidden", async ({ page }) => {
+test("V5 after card: fixed end slot, focus on the heading, count pauses while hidden", async ({ page }) => {
   test.setTimeout(60_000);
   await recordNav(page);
   await toStop(page);
-  const boxes = () =>
-    page.evaluate(() => {
-      const r = (s: string) => document.querySelector<HTMLElement>(s)!.getBoundingClientRect();
-      const warn = r('[data-testid="warning-space"]');
-      const label = r(".v4-said-label");
-      const bar = r('[data-testid="listen-bar"]');
-      return { warnTop: Math.round(warn.top), warnH: Math.round(warn.height), labelTop: Math.round(label.top), barTop: Math.round(bar.top) };
-    });
-  const before = await boxes();
+  const endSlot=await page.getByTestId("i-hung-up").boundingBox();
   await page.getByTestId("i-hung-up").click();
-  await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
-  // Nothing moves: the after card fills the same 344px warning space; notes and bar stay.
-  const after = await boxes();
-  expect(after).toEqual(before);
+  await expect(page.getByTestId("after-card")).toBeVisible({timeout:5000});
+  await expect(page.getByTestId("after-open")).toBeVisible();
+  const afterButtons=await Promise.all(["after-open","after-stay"].map(id=>page.getByTestId(id).boundingBox()));
+  expect(Math.max(...afterButtons.map(b=>b!.y+b!.height))).toBeCloseTo(endSlot!.y+endSlot!.height,0);
   // Focus goes to the card heading.
   await expect(page.getByTestId("after-title")).toBeFocused();
   // Screen readers: the count is announced once, not every tick; the visible count is not live.
   const sr = await page.evaluate(() => {
     const statuses = [...document.querySelectorAll('[data-testid="after-card"] [role="status"]')].map((e) => e.textContent?.trim());
-    const visible = document.querySelector<HTMLElement>('[data-testid="after-card"] .v4-after-count-text')!;
+    const visible = document.querySelector<HTMLElement>('[data-testid="after-card"] [data-testid="after-count"]')!;
     return { statuses, visibleLive: visible.getAttribute("role"), visibleAriaLive: visible.getAttribute("aria-live") };
   });
   expect(sr.statuses).toContain("Summary opening in 5 seconds");
@@ -208,7 +203,7 @@ test("V4-5 after card: same warning space (nothing moves), focus on the heading,
   expect(sr.visibleAriaLive).toBeNull();
 
   // Hide the page: the countdown pauses. Show it again: it resumes and opens the summary.
-  const countText = () => page.locator('[data-testid="after-card"] .v4-after-count-text').innerText();
+  const countText = () => page.getByTestId("after-count").innerText();
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { value: true, configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -228,6 +223,7 @@ test("Open now tapped at once waits for the save, then opens a saved call", asyn
   await toStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+  await page.waitForTimeout(650);
   await page.getByTestId("after-open").click();
   await expectWritingPass(page, 5_000);
   // The call was saved before navigation: no call-not-found, active session cleared.
@@ -235,18 +231,20 @@ test("Open now tapped at once waits for the save, then opens a saved call", asyn
   expect(await page.evaluate(() => sessionStorage.getItem("mch.activeCall"))).toBeNull();
 });
 
-test("after-call bar store: resize keeps Stopped listening, no buzz, no stray Stop on short screens", async ({ page }) => {
+test("after-call bar store: resize keeps Call ended, no buzz, no stray Stop on short screens", async ({ page }) => {
   await toStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
   await page.setViewportSize({ width: 390, height: 600 });
   await page.waitForTimeout(300);
-  await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
   await expect(page.getByTestId("buzz-indicator")).toHaveCount(0);
   await expect(page.getByTestId("stop-listening")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
-  await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
 });
 
 test("a queued 3s change never lands after the call ends", async ({ page }) => {

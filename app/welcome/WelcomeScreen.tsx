@@ -11,7 +11,6 @@ import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import { ensureHelperInvite } from "@/lib/helper-email/consent-client";
 import { MoreBelow } from "@/components/MoreBelow";
-import { Onboarding } from "./Onboarding";
 import { Button } from "@/components/v5/Button";
 import styles from "./person-v5.module.css";
 
@@ -27,7 +26,7 @@ const WHY_LINE_PX = 20 * 1.5;
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
 
-export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {}) {
+export function WelcomeScreen() {
   const t = useT();
   const w = t.welcome;
   const HINTS = w.hints;
@@ -35,7 +34,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   const emailLive = useHelperEmailLive();
 
   const [fields, setFields] = useState<Fields>(EMPTY);
-  const [loaded, setLoaded] = useState(!editMode);
+  const [loaded, setLoaded] = useState(false);
   /** Issue 390: the saved helper could not be read. Empty Save must not delete it. */
   const [unreadable, setUnreadable] = useState(false);
   /** Which boxes the last save flagged; null when none. */
@@ -114,7 +113,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       root.style.removeProperty("--welcome-dock-h");
       root.style.removeProperty("scroll-padding-bottom");
     };
-  }, [editMode, error]);
+  }, [error]);
 
   useEffect(() => {
     if (!error) return;
@@ -155,7 +154,6 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   }, [saveFailed]);
 
   useEffect(() => {
-    if (!editMode) return;
     let cancelled = false;
     getHelper()
       .then((helper) => {
@@ -178,7 +176,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     return () => {
       cancelled = true;
     };
-  }, [editMode]);
+  }, []);
 
   const update = (key: keyof Fields) => (value: string) => {
     // Issue 233 / 479: preserve whole code points at the helper-email name limit.
@@ -231,7 +229,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
         // email. Fire and forget: saving never waits on it and never fails
         // because of it.
         if (emailLive) void ensureHelperInvite();
-      } else if (editMode && !unreadable) {
+      } else if (!unreadable) {
         await clearHelper();
       }
     } catch {
@@ -243,9 +241,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   };
 
   return (
-    <div className={styles.welcomeRoot} data-v5-screen={editMode ? "" : undefined}>
+    <div className={styles.welcomeRoot} data-v5-screen="">
       <div className={styles.welcomeScroll}>
-        {editMode ? (
           <div className={styles.editWrap}>
             <h1 className={styles.title}>{w.personTitle}</h1>
             <p className={styles.personWhy}>{emailLive ? w.helperIntroLive : w.helperIntroOff}</p>
@@ -372,7 +369,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               <span ref={formEndRef} className={styles.formEnd} aria-hidden="true" />
               </section>
 
-              {dockH !== null && <MoreBelow target={dockH > 0 ? formEndRef : flowEndRef} dockRef={actionsRef} clipContent={fieldsRef} v5 />}
+              {dockH !== null && <MoreBelow target={dockH > 0 ? formEndRef : flowEndRef} dockRef={actionsRef} clipContent={fieldsRef} />}
 
 
               <div
@@ -411,9 +408,6 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               {dockH === 0 && <span ref={flowEndRef} className={styles.flowEnd} aria-hidden="true" />}
             </form>
           </div>
-        ) : (
-          <Onboarding />
-        )}
       </div>
     </div>
   );

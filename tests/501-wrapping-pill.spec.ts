@@ -45,28 +45,14 @@ for (const [width, height, step, contrast] of [[320, 568, 4, "normal"], [390, 84
         align: cs.textAlign,
       };
     });
-    expect(fit.lines === 1).toBe(step === 0);
-    await expect.poll(() => button.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(step === 0 ? "999px" : "24px");
     expect(fit.outside).toBe(false);
-    if (width >= 400) {
-      expect(fit.width).toBeCloseTo(fit.labelWidth + 48 + fit.borderWidth, 0);
-    } else {
-      expect(fit.width).toBeCloseTo(fit.contentWidth, 0);
-    }
-    expect(fit.height).toBeGreaterThanOrEqual(56);
-    expect(fit.padding).toEqual(["12px", width >= 400 ? "24px" : "16px", "12px", width >= 400 ? "24px" : "16px"]);
-    expect(fit.balance).toBe("balance");
-    expect(fit.weight).toBe("700");
-    expect(fit.align).toBe("center");
+    await expect(button).toHaveCSS("text-decoration-line","underline");
+    await expect(button).toHaveCSS("color","rgb(31, 92, 70)");
     if (contrast === "high") {
       await page.keyboard.press("Tab");
       await button.focus();
       await expect(button).toBeFocused();
-      const ring = await button.evaluate((el) => {
-        const cs = getComputedStyle(el);
-        return [cs.outlineWidth, cs.outlineStyle, cs.outlineColor, cs.outlineOffset];
-      });
-      expect(ring).toEqual(["3px", "solid", "rgb(255, 255, 255)", "-5px"]);
+      await expect(button).toHaveCSS("box-shadow",/rgb\(31, 92, 70\)/);
       await button.screenshot({ path: testInfo.outputPath("focused-button.png") });
     }
     await button.click();

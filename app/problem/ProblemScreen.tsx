@@ -80,7 +80,7 @@ export function ProblemScreen() {
         <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
       </div>
       {fit === "pinned" ? (
-        <MoreBelow key={kind} target={endRef} scroller={scrollRef} v5 />
+        <MoreBelow key={kind} target={endRef} scroller={scrollRef} />
       ) : null}
       {/* Item 9 (board Missing-D frames 14a-14e): Try again is full width BELOW the card,
           with the underlined "Go to My calls" text link under it. */}
@@ -102,7 +102,7 @@ export function ProblemScreen() {
         </Button>
       </div>
       {fit === "unpinned" ? (
-        <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow key={kind} target={flowEndRef} dockRef={barRef} v5 /></>
+        <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow key={kind} target={flowEndRef} dockRef={barRef} /></>
       ) : null}
     </div>
   );

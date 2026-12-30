@@ -15,7 +15,7 @@ import { Button } from "@/components/v5/Button";
 import { Card } from "@/components/v5/Card";
 import { MoreBelow } from "@/components/MoreBelow";
 import { usePinnedDock } from "@/components/v5/usePinnedDock";
-import { NotHearingMark } from "@/components/TopBar";
+import { NotHearingMark } from "@/components/NotHearingMark";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import { sessionFetch } from "@/lib/session/client";
 import styles from "./confirm.module.css";
@@ -222,7 +222,7 @@ export default function HelperConfirmPage() {
         </Card>}
         {actions}
         <div ref={end} />
-        <MoreBelow key={`${heading}:${failed}`} target={end} dockRef={hasActions ? dock : end} v5 />
+        <MoreBelow key={`${heading}:${failed}`} target={end} dockRef={hasActions ? dock : end} />
       </>}
     </div>
   );

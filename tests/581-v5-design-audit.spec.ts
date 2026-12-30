@@ -1,0 +1,185 @@
+import type { Page, TestInfo } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { openScripted, routeChecks, sampleReply, say, SAMPLE_LINES } from "./listening-script";
+import { mintInviteToken } from "../lib/server/helper-email/consent";
+
+test.use({ allowedConsoleErrors: [/404/] });
+
+type Finding = { rule: string; element: string; actual: string };
+
+async function audit(page: Page, state: string, info: TestInfo) {
+  await page.evaluate(() => document.fonts.ready);
+  const findings = await page.evaluate(() => {
+    const out: Finding[] = [];
+    const root = getComputedStyle(document.documentElement);
+    const scale = Number(root.getPropertyValue("--text-scale"));
+    const shown = (node: Element) => {
+      const rect = node.getBoundingClientRect(), css = getComputedStyle(node);
+      return rect.width > 1 && rect.height > 1 && css.display !== "none" && css.visibility === "visible" &&
+        !node.closest("[hidden],.visually-hidden,[aria-hidden=true]") && Number(css.opacity) !== 0;
+    };
+    const name = (node: Element) => node.getAttribute("data-testid") ?? node.getAttribute("aria-label") ?? node.textContent?.trim().slice(0,80) ?? node.tagName;
+    const fail = (rule: string, node: Element, actual: string) => out.push({rule,element:name(node),actual});
+    const color = (value: string) => {
+      const r = value.match(/rgba?\(([^)]*)\)/)?.[1].split(/[, /]+/).map(Number);
+      return r && r.length >= 3 ? [r[0],r[1],r[2],r[3] ?? 1] : null;
+    };
+    const luminance = (rgb: number[]) => rgb.slice(0,3).map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+    const ratio = (a: number[], b: number[]) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+    const background = (node: Element): number[] => {
+      let e: Element|null = node;
+      while(e) {
+        const c=color(getComputedStyle(e).backgroundColor);
+        if(c && c[3]===1) return c;
+        e=e.parentElement;
+      }
+      return [255,255,255,1];
+    };
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    const allowed = new Set<string>();
+    for(const key of ["page","card","sunken","ink","muted","line","control","accent","accent-pressed","stop","careful-bg","careful-edge","careful-ink","careful-tag","careful-dot","ok"]){
+      probe.style.color=`var(--c-${key})`;
+      allowed.add(getComputedStyle(probe).color);
+    }
+    probe.remove();
+    const sizes = new Set<string>();
+    const bodySizes = new Set<string>();
+    const surface = document.querySelector('[role="dialog"][data-open="true"],dialog[open]') ?? document.body;
+    for(const node of surface.querySelectorAll("*")){
+      if(!shown(node))continue;
+      const css=getComputedStyle(node);
+      if(Array.from(node.childNodes).some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.trim())){
+        sizes.add(css.fontSize);
+        if(!node.closest(".v5-stop-word") && !node.matches("h1,h2,h3,[data-v5-heading]")) bodySizes.add(css.fontSize);
+        if(!css.fontFamily.includes("Atkinson Hyperlegible Next"))fail("font family",node,css.fontFamily);
+        const ink=color(css.color);
+        if(ink && ratio(ink,background(node))<4.5)fail("text contrast",node,ratio(ink,background(node)).toFixed(2));
+        if(!allowed.has(css.color))fail("text color",node,css.color);
+        for(const child of node.childNodes){
+          if(child.nodeType!==Node.TEXT_NODE)continue;
+          const text=child.textContent??"";
+          for(const word of text.matchAll(/\p{L}{2,}(?:[’']\p{L}+)* /gu)){
+            const range=document.createRange();
+            range.setStart(child,word.index!);
+            range.setEnd(child,word.index!+word[0].trimEnd().length);
+            if(new Set([...range.getClientRects()].filter(rect=>rect.width>1).map(rect=>Math.round(rect.top))).size>1)
+              fail("word split",node,word[0].trim());
+          }
+        }
+      }
+      if(css.backgroundColor!=="rgba(0, 0, 0, 0)" && !allowed.has(css.backgroundColor))fail("background color",node,css.backgroundColor);
+      if(node.matches("[data-v5-button]")){
+        const rect=node.getBoundingClientRect();
+        if(rect.height<55.5)fail("button height",node,String(rect.height));
+        if(css.borderRadius!=="12px")fail("button radius",node,css.borderRadius);
+        if(node.getAttribute("data-v5-button")==="plain"){
+          const edge=color(css.borderTopColor);
+          if(edge && ratio(edge,background(node))<3)fail("plain button edge contrast",node,ratio(edge,background(node)).toFixed(2));
+        }
+      }
+    }
+    if(bodySizes.size>4)out.push({rule:"type sizes",element:"screen",actual:[...bodySizes].join(", ")});
+    const mains=[...surface.querySelectorAll('[data-v5-button="main"]')].filter(shown);
+    // The nonmodal privacy notice is its own surface and has its own OK.
+    for(const group of [mains.filter(el=>!el.closest("[data-privacy-notice]")),mains.filter(el=>el.closest("[data-privacy-notice]"))]){
+      if(group.length>1)out.push({rule:"main button count",element:"screen",actual:group.map(name).join(", ")});
+    }
+    if(document.documentElement.scrollWidth>innerWidth+1)out.push({rule:"horizontal scroll",element:"document",actual:String(document.documentElement.scrollWidth-innerWidth)});
+    if(innerWidth>=1024){
+      const left=document.querySelector(".v5-status-column") ?? document.querySelector('[data-testid="call-summary"] [class*="_sections_"]');
+      const right=document.querySelector(".v5-notes-column") ?? document.querySelector('[data-testid="call-summary"] [class*="_transcript_"]');
+      if(left && right && shown(left) && shown(right) && right.getBoundingClientRect().left<=left.getBoundingClientRect().right)
+        out.push({rule:"two columns",element:"call",actual:"columns overlap or stack"});
+    }
+    return {scale, sizes:[...sizes],findings:out};
+  });
+  await page.screenshot({path:info.outputPath(`${state}.png`),animations:"disabled"});
+  await page.keyboard.press("Tab");
+  const focusFindings = await page.evaluate(()=>{
+    const out: Finding[] = [];
+    const scope = document.querySelector('[role="dialog"][data-open="true"],dialog[open]') ?? document.body;
+    for(const control of scope.querySelectorAll<HTMLElement>("button,a[href],input,select,textarea")){
+      if(control.matches(":disabled,[tabindex='-1']") || control.closest("[hidden],[aria-hidden=true]") || !control.getClientRects().length || getComputedStyle(control).visibility!=="visible")continue;
+      control.focus({preventScroll:true});
+      if(document.activeElement!==control)continue;
+      const css=getComputedStyle(control);
+      if(css.boxShadow==="none" && (css.outlineStyle==="none" || parseFloat(css.outlineWidth)===0)){
+        out.push({rule:"focus ring",element:control.getAttribute("data-testid")??control.textContent?.trim().slice(0,80)??control.tagName,actual:"none"});
+      }
+    }
+    (document.activeElement as HTMLElement|null)?.blur();
+    return out;
+  });
+  findings.findings.push(...focusFindings);
+  console.log("V5 DESIGN AUDIT",state,JSON.stringify(findings));
+  return findings.findings.map(f=>({...f,state}));
+}
+
+for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},{width:390,height:844,step:4},{width:1366,height:768,step:4},{width:320,height:568,step:4}] as const) {
+  test(`V5 design audit ${cell.width}x${cell.height} ${100+25*cell.step}%`,async({page},info)=>{
+    test.setTimeout(180_000);
+    await page.setViewportSize(cell);
+    await page.clock.setFixedTime(new Date("2026-12-29T12:00:00Z"));
+    await page.addInitScript(()=>{
+      const Original = window.AudioContext;
+      window.AudioContext = class extends Original {
+        constructor(options?: AudioContextOptions) { super(options); void super.suspend(); }
+        get state(): AudioContextState { return "suspended"; }
+        resume(): Promise<void> { return new Promise(()=>{}); }
+      } as typeof AudioContext;
+    });
+    await seedSettings(page,{textStep:cell.step,contrast:"normal"});
+    const findings: Awaited<ReturnType<typeof audit>>=[];
+    const capture=async(state:string)=>findings.push(...await audit(page,state,info));
+    const visit=async(url:string,state:string,ready?:string)=>{
+      await page.goto(url);
+      if(url.includes("#"))await page.reload();
+      await waitForHydration(page);
+      if(ready)await expect(page.getByTestId(ready)).toBeVisible();
+      await capture(state);
+    };
+    await visit(APP,"front","front-page");
+    await visit("/allow-microphone","microphone","allow-microphone-screen");
+    await visit("/demo","sample-start","demo-start-screen");
+    await visit(MY_CALLS,"my-calls-empty","call-list-empty");
+    await page.evaluate(async()=>{
+      const db=(window as any).__myCallHelperDb;
+      for(const verdict of ["stop","careful","ok","unchecked"]){
+        await db.putCall({id:`audit-${verdict}`,title:"A call from the bank",startTime:"2026-12-29T12:00:00Z",length:120,about:["They asked about the account."],fullText:"They asked about the account.",notes:["They asked about the account."],verdict:verdict==="unchecked"?"ok":verdict,checked:verdict!=="unchecked",summaryFailed:false,reasons:[],todoStates:{},falseAlarm:false,hungUp:true});
+      }
+    });
+    await visit(MY_CALLS,"my-calls","call-list");
+    for(const verdict of ["stop","careful","ok","unchecked"])await visit(`/call?id=audit-${verdict}`,`saved-${verdict}`,"call-title");
+    await visit("/help","help","help-screen");
+    await page.getByTestId("text-size-trigger").click();
+    await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open","true");
+    await capture("text-size");
+    await page.getByTestId("display-close").click();
+    await visit("/?mode=edit","person","helper-form");
+    await visit("/problem","problem","problem-page");
+    await visit("/call?id=missing","call-not-found","call-not-found");
+    await visit("/missing-audit-page","page-not-found","not-found");
+    await visit("/helper/confirm","helper-expired","helper-confirm");
+    const token=mintInviteToken({email:"helper@example.test",helperName:"Helper",personFirstName:"Sarah"},Date.now(),"playwright-test-session-secret");
+    await visit(`/helper/confirm#t=${encodeURIComponent(token)}&a=agree`,"helper-agree","helper-confirm-yes");
+    await visit("/privacy","privacy","privacy-page");
+    await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
+    await visit(APP,"privacy-panel","privacy-notice");
+    await page.setExtraHTTPHeaders({});
+    await routeChecks(page,sampleReply);
+    await openScripted(page,{helper:null,reminder:true});
+    await capture("listening-reminder");
+    await page.waitForTimeout(650); await page.getByTestId("said-it").click();
+    await capture("listening-calm");
+    await say(page,SAMPLE_LINES[1]);
+    await expect(page.getByTestId("status-careful")).toBeVisible();
+    await capture("listening-careful");
+    await say(page,SAMPLE_LINES[4]);
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await capture("listening-stop");
+    await info.attach("design-findings",{body:JSON.stringify(findings,null,2),contentType:"application/json"});
+    expect(findings,"V5 design findings").toEqual([]);
+  });
+}

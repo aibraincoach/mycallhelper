@@ -171,7 +171,7 @@ export function HelpScreen() {
         <Link className={styles.textLink} href="/?mode=edit" data-testid="help-try-person">{t.myCalls.personAdd}</Link>
         <span ref={endRef} className={styles.end} aria-hidden="true" />
       </section>
-      <MoreBelow key={openId} target={endRef} dockRef={tryItRef} v5 />
+      <MoreBelow key={openId} target={endRef} dockRef={tryItRef} />
     </div>
   );
 }

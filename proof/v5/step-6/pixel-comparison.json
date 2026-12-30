@@ -1,0 +1,437 @@
+[
+  {
+    "file": "581-v5-call-V5-call-states-1366x768-at-100-/calm-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-call-V5-call-states-1366x768-at-100-/careful-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-call-V5-call-states-1366x768-at-100-/checking-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-call-V5-call-states-1366x768-at-100-/say-this-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-call-V5-call-states-1366x768-at-100-/stop-1366x768-100.png",
+    "changed_pixels": 3028,
+    "bounds": [
+      147,
+      401,
+      655,
+      567
+    ],
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-call-V5-call-states-390x844-at-100-/calm-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-call-V5-call-states-390x844-at-100-/careful-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-call-V5-call-states-390x844-at-100-/checking-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-call-V5-call-states-390x844-at-100-/say-this-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-call-V5-call-states-390x844-at-100-/stop-390x844-100.png",
+    "changed_pixels": 505,
+    "bounds": [
+      267,
+      367,
+      330,
+      380
+    ],
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-call-V5-connection-states-1366x768-at-100-/connect-failed-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-call-V5-connection-states-1366x768-at-100-/connecting-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-call-V5-connection-states-390x844-at-100-/connect-failed-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-call-V5-connection-states-390x844-at-100-/connecting-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-calls-V5-My-calls-and-saved-call-1366x768-at-100-/my-calls-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-calls-V5-My-calls-and-saved-call-1366x768-at-100-/my-calls-empty-1366x768-100.png",
+    "changed_pixels": 26,
+    "bounds": [
+      830,
+      112,
+      1096,
+      168
+    ],
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-calls-V5-My-calls-and-saved-call-1366x768-at-100-/saved-call-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-calls-V5-My-calls-and-saved-call-390x844-at-100-/my-calls-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-calls-V5-My-calls-and-saved-call-390x844-at-100-/my-calls-empty-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-calls-V5-My-calls-and-saved-call-390x844-at-100-/saved-call-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-calls-V5-My-calls-and-saved-call-390x844-at-100-/saved-transcript-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-05415-mple-start-1366x768-at-100-/front-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-05415-mple-start-1366x768-at-100-/front-full-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 2859038
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-05415-mple-start-1366x768-at-100-/microphone-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-05415-mple-start-1366x768-at-100-/microphone-blocked-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-05415-mple-start-1366x768-at-100-/sample-start-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-8eb50-ample-start-390x844-at-100-/front-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-8eb50-ample-start-390x844-at-100-/microphone-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-8eb50-ample-start-390x844-at-100-/microphone-blocked-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-front-V5-front-micr-8eb50-ample-start-390x844-at-100-/sample-start-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-1366x768/after-no-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-1366x768/after-stop-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-1366x768/after-yes-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-1366x768/not-saved-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-1366x768/old-link-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-1366x768/question-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-1366x768/stop-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-390x844/after-no-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-390x844/after-stop-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-390x844/after-yes-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-390x844/not-saved-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-390x844/old-link-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-390x844/question-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-V5-helper-states-and-pictures-390x844/stop-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-help-14ecd-nd-sending-pictures-390x844/loading-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-help-14ecd-nd-sending-pictures-390x844/sending-390x844.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-helper-confirm-help-69f0d-d-sending-pictures-1366x768/loading-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-helper-confirm-help-69f0d-d-sending-pictures-1366x768/sending-1366x768.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--9bbf5-ror-screens-fit-at-390-100-/help-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--9bbf5-ror-screens-fit-at-390-100-/helper-form-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--9bbf5-ror-screens-fit-at-390-100-/not-found-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--9bbf5-ror-screens-fit-at-390-100-/problem-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--9bbf5-ror-screens-fit-at-390-100-/text-size-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--e5647-or-screens-fit-at-1366-100-/help-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--e5647-or-screens-fit-at-1366-100-/helper-form-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--e5647-or-screens-fit-at-1366-100-/not-found-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--e5647-or-screens-fit-at-1366-100-/problem-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "581-v5-step5-V5-Help-Text--e5647-or-screens-fit-at-1366-100-/text-size-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "583-privacy-entry-583-noti-1de72-page-en-390x844-text-step-0/notice-en-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "583-privacy-entry-583-noti-1de72-page-en-390x844-text-step-0/privacy-en-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "583-privacy-entry-583-noti-46036-page-fr-390x844-text-step-4/notice-fr-390x844-200.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "583-privacy-entry-583-noti-46036-page-fr-390x844-text-step-4/privacy-fr-390x844-200.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "583-privacy-entry-583-noti-9fe77-page-fr-390x844-text-step-0/notice-fr-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "583-privacy-entry-583-noti-9fe77-page-fr-390x844-text-step-0/privacy-fr-390x844-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "583-privacy-entry-583-noti-a9c00-age-en-1366x768-text-step-0/notice-en-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "583-privacy-entry-583-noti-a9c00-age-en-1366x768-text-step-0/privacy-en-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "583-privacy-entry-583-noti-cb1a1-age-fr-1366x768-text-step-0/notice-fr-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "583-privacy-entry-583-noti-cb1a1-age-fr-1366x768-text-step-0/privacy-fr-1366x768-100.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 1049088
+  },
+  {
+    "file": "583-privacy-entry-583-noti-dc686-page-en-390x844-text-step-4/notice-en-390x844-200.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  },
+  {
+    "file": "583-privacy-entry-583-noti-dc686-page-en-390x844-text-step-4/privacy-en-390x844-200.png",
+    "changed_pixels": 0,
+    "bounds": null,
+    "pixels": 329160
+  }
+]

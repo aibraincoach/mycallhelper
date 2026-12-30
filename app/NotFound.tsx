@@ -23,6 +23,6 @@ export function NotFound() {
       </div>
       <span ref={end} className={styles.wordsEnd} aria-hidden="true" />
     </section>
-    <MoreBelow target={end} dockRef={dock} v5 />
+    <MoreBelow target={end} dockRef={dock} />
   </div>;
 }

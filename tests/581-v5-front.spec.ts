@@ -185,8 +185,8 @@ test("V5 microphone Not now goes to the page that started it, direct fallback My
 test("V5 front privacy suffix stays word-for-word in French and Spanish", async () => {
   const { fr } = await import("../lib/i18n/fr");
   const { es } = await import("../lib/i18n/es");
-  expect(fr.welcome.front.v5.privacyLine).toBe(`Gratuit. Aucune connexion. ${fr.welcome.front.privacyLine}`);
-  expect(es.welcome.front.v5.privacyLine).toBe(`Gratis. Sin iniciar sesión. ${es.welcome.front.privacyLine}`);
+  expect(fr.welcome.front.v5.privacyLine).toBe(`Gratuit. Aucune connexion. Je ne garde pas d'enregistrement. Vos notes sont gardées sur votre appareil.`);
+  expect(es.welcome.front.v5.privacyLine).toBe(`Gratis. Sin iniciar sesión. No guardo ninguna grabación. Sus notas se guardan en su dispositivo.`);
 });
 
 test("V5 microphone retry holds its blocked card and announces each denial before a grant", async ({ page }) => {

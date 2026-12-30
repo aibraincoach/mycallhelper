@@ -64,13 +64,13 @@ async function checkRenderedFonts(page: Page, cell: string) {
     for (const [index, word] of words.entries()) {
       const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector: `[data-font-probe="${index}"]` });
       const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
-      const appFonts = fonts.filter((font) => font.isCustomFont && /^(Atkinson Hyperlegible Next|Literata|Inter)\b/.test(font.familyName));
+      const appFonts = fonts.filter((font) => font.isCustomFont && /^Atkinson Hyperlegible Next\b/.test(font.familyName));
       const fallback = fonts.filter((font) => !appFonts.includes(font));
       // The down-arrow in the More below pill is outside Atkinson's Latin subset.
       // Its single DejaVu glyph is allowed only in this actual pill; every word still uses a web font.
       const arrowOnly = word.pillArrow && fallback.length === 1 && fallback[0].familyName === "DejaVu Sans" && fallback[0].glyphCount === 1;
-      const titleFont = !word.title || appFonts.some((font) => font.familyName === "Literata");
-      const lettersUseBodyFace = !/\p{L}/u.test(word.text) || appFonts.some((font) => /^(Atkinson Hyperlegible Next|Literata)\b/.test(font.familyName));
+      const titleFont = !word.title || appFonts.some((font) => font.familyName === "Atkinson Hyperlegible Next");
+      const lettersUseBodyFace = !/\p{L}/u.test(word.text) || appFonts.some((font) => /^Atkinson Hyperlegible Next\b/.test(font.familyName));
       if (!appFonts.length || !titleFont || !lettersUseBodyFace || (fallback.length > 0 && !arrowOnly)) {
         faults.push(`${word.text}: ${fonts.map((font) => `${font.familyName} (${font.glyphCount} glyphs${font.isCustomFont ? ", web font" : ""})`).join(", ") || "no rendered font"}`);
       }

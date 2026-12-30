@@ -46,7 +46,7 @@ export function CallNotFound() {
         <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
       </div>
       {fit === "pinned" ? (
-        <MoreBelow target={endRef} scroller={scrollRef} v5 />
+        <MoreBelow target={endRef} scroller={scrollRef} />
       ) : null}
       <div className={styles.bar} ref={barRef} data-v5-page-dock="">
         <Button kind="main"
@@ -56,7 +56,7 @@ export function CallNotFound() {
           {c.goToMyCalls}
         </Button>
       </div>
-      {fit !== "pinned" ? <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow target={flowEndRef} dockRef={barRef} v5 /></> : null}
+      {fit !== "pinned" ? <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow target={flowEndRef} dockRef={barRef} /></> : null}
     </div>
   );
 }

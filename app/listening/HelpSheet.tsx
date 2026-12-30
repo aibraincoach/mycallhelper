@@ -50,7 +50,7 @@ export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery
           </div>
           <span ref={endRef} className={styles.end} aria-hidden="true" />
         </div>
-        <MoreBelow target={endRef} scroller={scrollRef} v5 />
+        <MoreBelow target={endRef} scroller={scrollRef} />
         <div className={styles.actions} data-testid="help-pin">
           {recovery && <Button kind="main" onClick={recovery.onTryAgain} busyLabel={recovery.busy ? t.problems.tryingAgain : undefined} data-testid="help-try-again">{t.problems.tryAgain}</Button>}
           <Button kind={recovery ? "plain" : "main"} onClick={() => closeRef.current()}>{words.back}</Button>

@@ -17,6 +17,7 @@ const tipMotion = (page: Page) =>
 async function calmAfterFalseAlarm(page: Page) {
   await say(page, SAMPLE_LINES[4]);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(650);
   await page.getByTestId("false-alarm").click();
   await expect(page.getByTestId("tip-card")).toBeVisible();
 }
@@ -37,11 +38,12 @@ test("reduced motion: no fade on the card or the note", async ({ page }) => {
   expect((await tipMotion(page)).name).toBe("none");
 });
 
-test("the calm card: no fade on \"I said it\", its own 0.6s fade when it comes back", async ({ page }) => {
+test("the calm card appears without moving animation after acknowledgement and false alarm", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH, reminder: true });
+  await page.waitForTimeout(650);
   await page.getByTestId("said-it").click();
   await expect(page.getByTestId("tip-card")).toBeVisible();
   // Designer on issue 16: the person pressed the button, so the next card is simply there.
@@ -49,10 +51,10 @@ test("the calm card: no fade on \"I said it\", its own 0.6s fade when it comes b
   await say(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1);
   await calmAfterFalseAlarm(page);
-  expect(await tipMotion(page)).toEqual({ name: "v4-fade", dur: "0.6s", timing: "ease-out" });
+  expect((await tipMotion(page)).name).toBe("none");
 });
 
-test("motion: 0.6s opacity fade; warning first, its line 3 s later", async ({ page }) => {
+test("warning first, its line 3 s later, without moving animation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
@@ -82,13 +84,12 @@ test("motion: 0.6s opacity fade; warning first, its line 3 s later", async ({ pa
     const cs = getComputedStyle(el);
     return { name: cs.animationName, dur: cs.animationDuration };
   });
-  expect(cardStyle.name).toBe("v4-fade");
-  expect(cardStyle.dur).toBe("0.6s");
+  expect(cardStyle.name).toBe("none");
   // No moving keyframes anywhere on the call screen's cards or notes.
   const names = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>(".v4-card, .note, .v4-note-tag")].map((el) => getComputedStyle(el).animationName),
+    [...document.querySelectorAll<HTMLElement>("[data-v5-card], [data-v5-note], [data-v5-warning-note]")].map((el) => getComputedStyle(el).animationName),
   );
-  for (const n of names) expect(["v4-fade", "none"]).toContain(n);
+  for (const n of names) expect(n).toBe("none");
 });
 
 // The check reply grows one note per line said (like the live check).

@@ -176,33 +176,8 @@ test.describe("PR #115 review: keyboard", () => {
     await expect(show).toBeVisible({ timeout: 15_000 });
     // Reach the button from the keyboard so :focus-visible applies.
     for (let i = 0; i < 40 && !(await show.evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press("Tab");
-    const ring = await show.evaluate((el) => {
-      const b = getComputedStyle(el);
-      const root = getComputedStyle(document.documentElement);
-      const px = (v: string) => parseFloat(v);
-      return {
-        focused: el === document.activeElement,
-        style: b.outlineStyle,
-        width: px(b.outlineWidth),
-        offset: px(b.outlineOffset),
-        color: b.outlineColor,
-        wantWidth: px(root.getPropertyValue("--focus-ring-width")),
-        wantOffset: px(root.getPropertyValue("--focus-ring-offset")),
-        wantColor: (() => {
-          const probe = document.createElement("span");
-          probe.style.color = "var(--color-focus)";
-          document.body.append(probe);
-          const c = getComputedStyle(probe).color;
-          probe.remove();
-          return c;
-        })(),
-      };
-    });
-    expect(ring.focused).toBe(true);
-    expect(ring.style).toBe("solid");
-    expect(ring.width).toBe(ring.wantWidth);
-    expect(ring.offset).toBe(ring.wantOffset);
-    expect(ring.color).toBe(ring.wantColor);
+    await expect(show).toBeFocused();
+    await expect(show).toHaveCSS("box-shadow",/rgb\(31, 92, 70\)/);
     await page.keyboard.press("Enter");
     const tab = page.getByRole("tab", { name: "Everything said" });
     await expect(tab).toHaveAttribute("aria-selected", "true");

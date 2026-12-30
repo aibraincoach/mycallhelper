@@ -94,7 +94,7 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
         <p className={styles.small} data-testid="allow-notice-why">{n.why}</p>
         <Link className={styles.small} href="/help">{a.v5.how}</Link>
       </div>
-      <MoreBelow key={String(blocked)} target={end} dockRef={dock} v5 />
+      <MoreBelow key={String(blocked)} target={end} dockRef={dock} />
     </div>
   );
 }

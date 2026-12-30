@@ -74,7 +74,7 @@ export const V5_HEADING_FIT_SCRIPT = String.raw`(() => {
   function headings() {
     if (!document.querySelector('[data-v5-screen]')) return [];
     return [...document.querySelectorAll(selector)].filter(el =>
-      !el.closest('[data-v5-legacy],.visually-hidden') && !el.matches('.v5-stop-word') && !el.querySelector('.v5-stop-word'));
+      !el.closest('.visually-hidden') && !el.matches('.v5-stop-word') && !el.querySelector('.v5-stop-word'));
   }
   function signature(el) {
     const style = getComputedStyle(el);

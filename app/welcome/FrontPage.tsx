@@ -138,7 +138,7 @@ export function FrontPage() {
           <li><strong>{f.ca.label}</strong> {f.ca.before}{" "}<a href="tel:+18884958501">{f.ca.phone}</a>.</li>
         </ul>
       </footer>
-      <MoreBelow target={end} dockRef={dock} v5 />
+      <MoreBelow target={end} dockRef={dock} />
     </div>
   );
 }
