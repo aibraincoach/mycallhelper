@@ -82,6 +82,25 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
         await page.screenshot({path:`${path}-scrolled.png`});
       }
     }
+    if(width<1024 && height>=500){
+      const body = page.locator("[data-listening-body]");
+      const overflow = await body.evaluate(el => {
+        const overflow = el.scrollHeight > el.clientHeight + 1;
+        el.scrollTop = el.scrollHeight;
+        return overflow;
+      });
+      if (overflow) {
+        await expect(page.getByTestId("more-below")).toHaveCount(0);
+        await body.evaluate(el => el.scrollTop = el.scrollHeight);
+      }
+      const gap = await page.evaluate(() => {
+        const list = document.querySelector(".note-list")!.getBoundingClientRect();
+        const first = document.querySelector(".v5-listening > .v5-call-actions [data-v5-button]")!.getBoundingClientRect();
+        return first.top-list.bottom;
+      });
+      expect(gap, `${width}x${height} ${textStep}: last note to button`).toBeGreaterThanOrEqual(15);
+      if (overflow) expect(gap).toBeLessThanOrEqual(17);
+    }
     await expect(stop).toHaveCount(0);
     const hungUp=page.getByTestId("i-hung-up");
     await expect(hungUp).toBeInViewport({ratio:1});

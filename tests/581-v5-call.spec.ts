@@ -119,8 +119,7 @@ for (const { width, height, step } of sizes) {
       await expect(page.getByTestId("top-bar").getByTestId("listening-timer")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       if (step === 4) {
-        await expect(page.getByTestId("top-bar")).toHaveAttribute("data-status-wrap", "true");
-        await expect(page.getByTestId("connecting-bar-label")).toHaveCSS("font-size", "40px");
+        await expect(page.getByTestId("top-bar")).toHaveCSS("height", "72px");
       }
     }
     if (!before && width >= 1024) {
@@ -311,7 +310,7 @@ test("V5 restored warning remains while reconnecting, with no running timer", as
   await expect(stop.getByRole("heading")).toHaveCSS("outline-style", "none");
   await expect(stop.getByRole("heading")).toHaveCSS("box-shadow", "none");
   await expect(header.getByTestId("listening-timer")).toHaveCount(0);
-  await expect(header).toHaveAttribute("data-status-wrap", "true");
+  await expect(header).toHaveCSS("height", "72px");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.screenshot({ path: testInfo.outputPath("reconnecting-stop-320x568-200.png"), animations: "disabled" });
   release();

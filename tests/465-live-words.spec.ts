@@ -349,6 +349,8 @@ for (const level of ["calm", "careful"] as const) for (const step of [0, 4]) {
     await expect.poll(() => body.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
     await expect.poll(() => body.evaluate(el => el.scrollTop)).toBe(0);
     await expect(page.getByTestId("more-below")).toBeVisible();
+    await expect(page.locator(".v5-more-wrap")).toHaveAttribute("data-mode", "row");
+    await expect(page.getByTestId("more-below")).toHaveCSS("height", "48px");
     await expect.poll(() => list.evaluate(el => getComputedStyle(el).overflowY)).toBe("visible");
     const path = `proof/v5/step-6/phone-${level}-320x568-${100 + 25 * step}`;
     await page.screenshot({ path: `${path}.png` });

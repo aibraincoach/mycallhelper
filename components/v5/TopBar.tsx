@@ -26,7 +26,7 @@ export function TopBar() {
   const [compact, setCompact] = useState(false);
   const [hideName, setHideName] = useState(false);
   const [hideMark, setHideMark] = useState(false);
-  const [wrapStatus, setWrapStatus] = useState(false);
+  const [smallStatus, setSmallStatus] = useState(false);
   const [splitRailTimer, setSplitRailTimer] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const wordsRef = useRef<HTMLSpanElement>(null);
@@ -74,8 +74,7 @@ export function TopBar() {
     : checkProblem ? t.listening.v4.notChecking : listening?.stopped ? t.listening.v4.stopped : null;
   const timerWord = listening?.sampleDemo ? t.topBar.sampleLong : t.topBar.listeningWord;
   const elapsedText = formatElapsed(elapsed);
-  const timerText = `${timerWord.trimEnd()} ${elapsedText}`;
-  const headerText = status ?? timerText;
+  const measureText = status ?? `${timerWord.trimEnd()} ${elapsedText.padStart(5, "0")}`;
   const timerLabel = status ?? (listening?.problem ? spokenProblemElapsed(elapsed, t)
     : listening?.stopped ? spokenStoppedElapsed(elapsed, t)
     : listening?.sampleDemo ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t));
@@ -114,20 +113,29 @@ export function TopBar() {
         // A single long status word cannot wrap between words. As in the
         // normal header, drop the mark first and retain the full-size status.
         setHideMark(inCall && !!status && !/\s/.test(status) && brand > available);
-        setWrapStatus(false);
+        setSmallStatus(false);
         document.documentElement.style.setProperty("--v5-header-height", `${header.getBoundingClientRect().height}px`);
         return;
       }
       if (inCall) {
-        // A connection status must remain readable at the selected text size.
-        // Drop the mark before moving the words to a full-width second row.
+        // Keep one row. Drop the mark first, then use the Small text token.
         setHideName(false);
         setHideMark(fullDoesNotFit);
-        setWrapStatus(wordsRef.current.getBoundingClientRect().width + gap + otherLinks + size > available);
+        const measuredWidth = wordsRef.current.getBoundingClientRect().width;
+        const room = available - Math.max(8, gap) - otherLinks - size;
+        const needsSmall = measuredWidth > room;
+        setSmallStatus(needsSmall);
+        if (needsSmall && measuredWidth > 0) {
+          const bodySize = parseFloat(getComputedStyle(wordsRef.current).fontSize);
+          const fitted = Math.floor(bodySize * room / measuredWidth * 100) / 100;
+          header.style.setProperty("--v5-status-fit", `${fitted}px`);
+        } else {
+          header.style.removeProperty("--v5-status-fit");
+        }
       } else {
         setHideName(narrowLarge || fullDoesNotFit);
         setHideMark(false);
-        setWrapStatus(false);
+        setSmallStatus(false);
       }
       document.documentElement.style.setProperty("--v5-header-height", `${header.getBoundingClientRect().height}px`);
     };
@@ -150,9 +158,9 @@ export function TopBar() {
   const brandHref = hasCall || ended ? "/my-calls" : "/";
   const mark = <Image src="/brand/v5-mark.svg" width={32} height={32} alt="" aria-hidden="true" unoptimized />;
   return (
-    <header ref={headerRef} className={styles.bar} data-testid="top-bar" data-v5-header="" data-call-route={pathname === "/listening" ? "true" : undefined} data-status-wrap={wrapStatus ? "true" : undefined} data-hydrated={hydrated ? "true" : undefined}>
+    <header ref={headerRef} className={styles.bar} data-testid="top-bar" data-v5-header="" data-call-route={pathname === "/listening" ? "true" : undefined} data-status-small={smallStatus ? "true" : undefined} data-hydrated={hydrated ? "true" : undefined}>
       <div className={styles.measure} aria-hidden="true">
-        <span ref={wordsRef} className={styles.wordmarkText}>{inCall ? headerText : t.topBar.appName}</span>
+        <span ref={wordsRef} className={styles.wordmarkText}>{inCall ? measureText : t.topBar.appName}</span>
         <span ref={fullSizeRef} className={styles.actionText}>{t.textControls.textSize}</span>
         <span ref={shortSizeRef} className={styles.actionText}>{t.textControls.aa}</span>
       </div>

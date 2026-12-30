@@ -264,7 +264,18 @@ for (const size of [{ width: 390, height: 844, step: 0 }, { width: 320, height: 
       if (!clip) continue;
       const all=await pressProof(page);
       const target=all.find(item=>item.falseAlarm)!;
-      const region={...target.region,top:Math.max(target.region.top,clip.top),bottom:Math.min(target.region.bottom,clip.bottom)};
+      const actualClip = await page.getByTestId('false-alarm').evaluate(alarm => {
+        const match = getComputedStyle(alarm).clipPath.match(/^inset\([^ ]+ [^ ]+ (-?[\d.]+)px/);
+        return match ? alarm.getBoundingClientRect().bottom - Number(match[1]) : Infinity;
+      });
+      const region={...target.region,top:Math.max(target.region.top,clip.top),bottom:Math.min(target.region.bottom,clip.bottom,actualClip)};
+      if (Number.isFinite(actualClip)) {
+        const hit = await page.getByTestId('false-alarm').evaluate((alarm, y) => {
+          const rect = alarm.getBoundingClientRect();
+          return document.elementsFromPoint((rect.left+rect.right)/2,y+1).some(el=>alarm.contains(el));
+        },actualClip);
+        expect(hit).toBe(false);
+      }
       if(region.bottom<=region.top)continue;
       for(const button of all.filter(item=>item.button)) expect.soft(pressRectsOverlap(region,button.region,24), `false alarm edge ${size.width} clearance ${clearance} from ${button.label}`).toBe(false);
     }

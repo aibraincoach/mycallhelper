@@ -29,7 +29,7 @@ async function waitPillAndCardSettled(page: P, cardSel: string) {
       return {
         kind: frame?.dataset.kind ?? "",
         place: frame?.dataset.place ?? "",
-        pill: boxOf(frame?.querySelector("button") ?? null),
+        pill: boxOf(frame?.matches("button") ? frame : frame?.querySelector("button") ?? null),
         card: boxOf(document.querySelector(sel)),
       };
     }, cardSel);
@@ -61,7 +61,7 @@ async function sweep(page: P, scroller: string) {
     // below." only.
     const kept = () => {
       const card = document.querySelector('[data-testid="status-stop"]');
-      const els = card ? [...card.querySelectorAll('.v4-stop-word, .v4-stop-hangup, .v4-stop-quote, [data-testid="stop-why"] > span')] : [];
+      const els = card ? [...card.querySelectorAll('.v5-stop-word, .v4-stop-hangup, .v4-stop-quote, [data-testid="stop-why"] > span')] : [];
       return els.flatMap((el) => [...el.getClientRects()]);
     };
     // A plain text link is its words: the touch area around them is empty.
@@ -75,20 +75,29 @@ async function sweep(page: P, scroller: string) {
     const read = (y: number) => {
       const area = inBox() ? box! : null;
       const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]');
-      if (!frame || frame.dataset.shown !== "true") return;
-      const pill = frame.querySelector("button")!;
+      if (!frame || (frame.dataset.shown !== "true" && !frame.matches("button"))) return;
+      const pill = frame.matches("button") ? frame : frame.querySelector("button")!;
       const p = pill.getBoundingClientRect();
       const visible = getComputedStyle(frame).visibility === "visible";
       const edge = area ? frame.parentElement!.getBoundingClientRect().bottom : innerHeight;
       const top = area ? area.getBoundingClientRect().top : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const row = frame.dataset.mode === "row" || frame.parentElement?.dataset.mode === "row";
       const all = [...(area ?? document).querySelectorAll<HTMLElement>("button, a[href], input")]
         .filter((el) => !frame.contains(el) && !el.closest('[data-testid="top-bar"]') && getComputedStyle(el).visibility === "visible")
-        .map((el) => ({ name: el.textContent!.trim().slice(0, 24), r: shape(el) }))
+        .map((el) => ({ el, name: el.textContent!.trim().slice(0, 24), r: shape(el) }))
         .filter(({ r }) => r.width > 2 && r.bottom > top && r.top < edge)
         .sort((a, b) => a.r.top - b.r.top);
       const end = frame.getBoundingClientRect().bottom;
       const start = end - parseFloat(getComputedStyle(frame, "::before").height);
-      for (const [i, { name, r }] of all.entries()) {
+      for (const [i, { el, name, r }] of all.entries()) {
+        if (row) {
+          const intersection = {left:Math.max(r.left,p.left),right:Math.min(r.right,p.right),top:Math.max(r.top,p.top),bottom:Math.min(r.bottom,p.bottom)};
+          if (intersection.right > intersection.left && intersection.bottom > intersection.top) {
+            const hits = document.elementsFromPoint((intersection.left+intersection.right)/2,(intersection.top+intersection.bottom)/2);
+            if (hits.some(hit => el.contains(hit))) faults.add(`row exposes "${name}" under its press area`);
+          }
+          continue;
+        }
         if (visible && r.right > p.left && r.left < p.right && r.bottom > p.top + 0.5 && r.top < p.bottom - 0.5) faults.add(`pill over "${name}"`);
         if (visible && r.bottom > start + 1 && r.top < end - 1) faults.add(`fade over "${name}"`);
         if (r.bottom <= edge + 1) continue;
@@ -207,15 +216,15 @@ test("STOP arriving while a pill shows: STOP is whole at once, with nothing over
   await openCard(page, "careful", "en");
   await page.setViewportSize({ width: 320, height: 568 });
   await page.evaluate(() => (document.documentElement.dataset.textStep = "4"));
-  await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toBeVisible();
+  await expect(page.locator('[data-testid="more-below"]:is(button,[data-shown="true"])')).toBeVisible();
   for (let i = 2; i < 5; i += 1) await say(page, SAMPLE_LINES[i]);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator(".v4-stop-word")).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".v5-stop-word")).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("more-below")).toHaveCount(1);
   const clear = await page.evaluate(() => {
-    const pill = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();
-    return pill.top - document.querySelector(".v4-stop-word")!.getBoundingClientRect().bottom;
+    const pill = document.querySelector('button[data-testid="more-below"], [data-testid="more-below"] button')!.getBoundingClientRect();
+    return pill.top - document.querySelector(".v5-stop-word")!.getBoundingClientRect().bottom;
   });
   expect(clear).toBeGreaterThanOrEqual(0);
 });
@@ -223,7 +232,7 @@ test("STOP arriving while a pill shows: STOP is whole at once, with nothing over
 test("STOP at 100% on a 360x640 phone: a Try again out of sight has the pill", async ({ page }) => {
   await openCard(page, "stop, not hearing", "en");
   await page.setViewportSize({ width: 360, height: 640 });
-  await expect(page.locator('[data-testid="more-below"][data-shown="true"] button')).toBeVisible();
+  await expect(page.locator('[data-testid="more-below"]:is(button,[data-shown="true"]) button, button[data-testid="more-below"]')).toBeVisible();
 });
 
 // PR 470: over a cut button "Notes below" lies on none of the card's words: they could all be read
@@ -240,7 +249,7 @@ for (const lang of ["en", "fr", "es"] as const)
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
           await waitPillAndCardSettled(page, '[data-testid="advice"]');
           const covered = await page.evaluate(() => {
-            const frame = document.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"][data-kind="notes"][data-place="above"]');
+            const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]:is(button,[data-shown="true"])[data-kind="notes"][data-place="above"]');
             if (!frame) return [];
             const p = frame.querySelector("button")!.getBoundingClientRect();
             const walk = document.createTreeWalker(document.querySelector('[data-testid="advice"]')!, NodeFilter.SHOW_TEXT);
@@ -272,13 +281,15 @@ for (const contrast of ["normal", "high"] as const)
       const at = await page.evaluate((sel) => {
         const card = document.querySelector<HTMLElement>(sel)!;
         const c = card.getBoundingClientRect();
-        const frame = document.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"]')!;
-        const end = Math.min(frame.getBoundingClientRect().bottom, c.bottom - 24);
-        return { x: Math.round(c.left), y: Math.round(end) - 50, line: Math.floor(card.clientLeft) };
+        const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]:is(button,[data-shown="true"])')!;
+        const row = frame.dataset.mode === "row" || frame.parentElement?.dataset.mode === "row";
+        const edge = row ? frame.getBoundingClientRect().top : frame.getBoundingClientRect().bottom;
+        const end = Math.min(edge, c.bottom - 24);
+        return { x: Math.round(c.left), y: Math.round(end) - 52, line: Math.floor(card.clientLeft) };
       }, where === "careful" ? '[data-testid="status-careful"]' : where === "problem" ? '[data-testid="problem-d"]' : '[data-testid="problem-a"]');
       const clip = { x: at.x, y: at.y, width: Math.max(1, at.line), height: 48 };
       const faded = await page.screenshot({ clip });
-      await page.addStyleTag({ content: '[data-testid="more-below"] { visibility: hidden !important; }' });
+      await page.addStyleTag({ content: '[data-testid="more-below"] { opacity: 0 !important; }' });
       await page.waitForTimeout(100);
       expect(faded.equals(await page.screenshot({ clip }))).toBe(true);
     });

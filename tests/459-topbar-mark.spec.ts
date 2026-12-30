@@ -38,29 +38,29 @@ for (const p of PAGES) {
           }
           const m = await header.evaluate((el) => {
             // The line of words itself: its box can be narrower than the words.
-            const title = el.querySelector('[data-testid="top-bar-title"]')!;
+            const title = el.querySelector('[data-testid="top-bar-title"]');
             const range = document.createRange();
-            range.selectNodeContents(title);
+            if (title) range.selectNodeContents(title);
             const words = range.getBoundingClientRect();
             const right = el.lastElementChild as HTMLElement;
             const first = right.firstElementChild!.getBoundingClientRect();
-            const mark = el.querySelector("svg")!.getBoundingClientRect();
+            const mark = el.querySelector('[data-testid="top-bar-brand"] img')!.getBoundingClientRect();
             return {
-              markOnly: el.getAttribute("data-mark-only"),
+              markOnly: !title || !title.getClientRects().length,
               gap: first.left - words.right,
               wordsW: words.width,
-              shownW: title.parentElement!.getBoundingClientRect().width,
+              shownW: title?.getBoundingClientRect().width ?? 0,
               markW: mark.width,
               markH: mark.height,
             };
           });
           const cell = `topbar ${p.name} ${c.name} step ${step} ${lang}`;
           // The mark keeps its designed size: 20px on narrow phones, 26 above.
-          expect(m.markW, `${cell}: mark keeps its width`).toBeCloseTo(c.width < 420 ? 20 : 26, 0);
-          expect(m.markH, `${cell}: mark keeps its height`).toBeCloseTo(c.width < 420 ? 20 : 26, 0);
-          if (m.markOnly === "true") {
+          expect(m.markW, `${cell}: mark keeps its width`).toBeCloseTo(32, 0);
+          expect(m.markH, `${cell}: mark keeps its height`).toBeCloseTo(32, 0);
+          if (m.markOnly) {
             expect(m.shownW, `${cell}: words hidden, mark only`).toBeLessThanOrEqual(2);
-            await expect(brand).toContainText("My Call Helper");
+            await expect(brand).toHaveAccessibleName("My Call Helper");
           } else {
             expect(m.wordsW, `${cell}: words visible`).toBeGreaterThan(10);
             expect(m.gap, `${cell}: words 8px clear of the first button`).toBeGreaterThanOrEqual(8);
@@ -103,22 +103,75 @@ for (const width of [320, 360, 390]) {
       await page.goto(`${APP}welcome?mode=edit`);
       await waitForHydration(page);
       await page.evaluate(() => document.fonts.ready);
-      await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
+      await expect(page.getByTestId("top-bar-my-calls")).toBeHidden();
       const m = await page.getByTestId("top-bar").evaluate((el) => {
-        const title = el.querySelector('[data-testid="top-bar-title"]')!;
+        const title = el.querySelector('[data-testid="top-bar-title"]');
         const range = document.createRange();
-        range.selectNodeContents(title);
+        if (title) range.selectNodeContents(title);
         const first = el.lastElementChild!.firstElementChild!.getBoundingClientRect();
         return {
-          markOnly: el.getAttribute("data-mark-only"),
+          markOnly: !title || !title.getClientRects().length,
           gap: first.left - range.getBoundingClientRect().right,
-          mark: el.querySelector("svg")!.getBoundingClientRect().width,
+          mark: el.querySelector('[data-testid="top-bar-brand"] img')!.getBoundingClientRect().width,
         };
       });
       console.log("459", width, step, JSON.stringify(m));
-      expect(m.mark).toBeCloseTo(20, 0);
-      if (m.markOnly !== "true") expect(m.gap, "words 8px clear of My calls").toBeGreaterThanOrEqual(8);
-      if (width === 320) expect(m.markOnly, "no room for the words at 320").toBe("true");
+      expect(m.mark).toBeCloseTo(32, 0);
+      if (!m.markOnly) expect(m.gap, "words 8px clear of My calls").toBeGreaterThanOrEqual(8);
+      if (width === 320 && step === 4) expect(m.markOnly).toBe(true);
     });
   }
 }
+
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
+
+test.use({ allowedConsoleErrors: [/503|Service Unavailable/] });
+
+test("V5 call header stays one row for all phone text sizes and statuses", async ({ page }) => {
+  await page.clock.install();
+  await routeChecks(page, sampleReply);
+  await openScripted(page);
+  await say(page, SAMPLE_LINES[0]);
+  const header = page.getByTestId("top-bar");
+  const timer = page.getByTestId("listening-timer");
+  const check = async () => {
+    for (const width of [320,360,390]) for (const step of [0,1,2,3,4]) {
+      await page.setViewportSize({width,height:640});
+      await page.evaluate(step => document.documentElement.dataset.textStep=String(step),step);
+      await expect(header).toHaveCSS("height","72px");
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const geometry = await header.evaluate(el => {
+        const brand = el.querySelector<HTMLElement>('[data-testid="listening-pill"], [data-testid="top-bar-brand"]')!;
+        const actions = el.querySelector("nav")!.getBoundingClientRect();
+        const text = brand.querySelector(":scope > span:last-child");
+        if (!text || !text.getClientRects().length) {
+          const mark = brand.getBoundingClientRect();
+          return {right:mark.right,actions:actions.left,top:mark.top,bottom:mark.bottom,header:72,size:"",text:""};
+        }
+        const r = document.createRange(); r.selectNodeContents(text);
+        const bounds = r.getBoundingClientRect();
+        return {right:bounds.right,actions:actions.left,top:bounds.top,bottom:bounds.bottom,header:el.getBoundingClientRect().bottom,size:getComputedStyle(text).fontSize,text:text.textContent};
+      });
+      expect(geometry.right, `${width} ${step}: ${JSON.stringify(geometry)}`).toBeLessThanOrEqual(geometry.actions-7.9);
+      expect(geometry.top).toBeGreaterThanOrEqual(0);
+      expect(geometry.bottom).toBeLessThanOrEqual(geometry.header);
+    }
+  };
+  await expect(timer).toBeVisible();
+  await check();
+  await page.clock.fastForward(44 * 60 * 1000);
+  await expect(timer).toContainText("44:");
+  await check();
+  await page.evaluate(() => window.__myCallHelperScript!.problem("c"));
+  await expect(header.getByTestId("listening-status")).toHaveText("Not listening");
+  await check();
+  await page.evaluate(() => window.__myCallHelperScript!.recovered());
+  await page.route("**/api/check", route => route.fulfill({status:503,body:""}));
+  await say(page,"A new line to check.");
+  await expect(header.getByTestId("listening-status")).toHaveText("Not checking");
+  await check();
+  await page.clock.fastForward(1000);
+  await page.getByTestId("stop-listening").click();
+  await expect(header.getByTestId("listening-problem-status")).toHaveText("Call ended");
+  await check();
+});

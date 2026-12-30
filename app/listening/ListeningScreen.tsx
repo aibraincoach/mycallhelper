@@ -1869,7 +1869,7 @@ export function ListeningScreen() {
         const rect = node.getBoundingClientRect();
         return rect.bottom > edge - 64 && rect.top < edge;
       });
-      const blocked = headingBlocked || noteBlocked || cueCoversControl(body, edge - 64, edge);
+      const blocked = tabletColumn || headingBlocked || noteBlocked || cueCoversControl(body, edge - 64, edge);
       setMoreBelowMode(blocked ? "row" : "pill");
       const position = { left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge };
       setMoreBelowPosition(previous => previous.left === position.left && previous.width === position.width && previous.bottom === position.bottom ? previous : position);
@@ -1887,13 +1887,11 @@ export function ListeningScreen() {
         body.style.setProperty("--v5-cue-reserve", "72px");
       }
     };
-    let userScroll = false;
-    const markScroll = () => { userScroll = true; };
     const scroll = () => {
       const top = body.scrollTop;
       if (Math.abs(top - before) < 1) return;
       before = top;
-      if (top <= 0 || !userScroll) return;
+      if (top <= 0) return;
       moreBelowDismissed.current = true;
       setMoreBelow(false);
     };
@@ -1924,13 +1922,11 @@ export function ListeningScreen() {
     settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     window.addEventListener("resize", update);
     body.addEventListener("scroll", scroll, { passive: true });
-    for(const event of ["wheel","touchmove","keydown","pointerdown"])body.addEventListener(event,markScroll,{passive:true});
     return () => {
       resize.disconnect(); settings.disconnect(); noteChanges.disconnect(); noteListChanges.disconnect();
       notePanel?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       body.removeEventListener("scroll", scroll);
-      for(const event of ["wheel","touchmove","keydown","pointerdown"])body.removeEventListener(event,markScroll);
       body.style.removeProperty("--v5-cue-reserve");
       moreBelowReserved.current = false;
     };

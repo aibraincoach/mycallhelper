@@ -276,7 +276,7 @@ for(const size of [{width:390,height:844},{width:844,height:390}]) {
       await expect(page.getByTestId('listening-problem-status')).toHaveText('Listening',{timeout:1000});
       await expect(page.getByTestId('listening-timer')).toBeVisible();
       await expect(page.getByTestId('not-checking-row')).toHaveCount(0);
-      if(warning==='calm')await expect(page.getByTestId('tip-card').getByRole('heading')).toHaveText('No warning signs yet');
+      if(warning==='calm')await expect(page.getByTestId('tip-card').getByRole('heading')).toHaveText('Checking…');
     });
   }
 }
