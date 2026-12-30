@@ -178,6 +178,7 @@ test.describe("problem matrix", () => {
           // carries the hang-up guidance; notes stay visible below; nothing clipped sideways.
           expect(m.card.bg).toBe("rgb(255, 255, 255)");
           expect(m.card.edgeW).toBe("1px");
+          expect(m.titleIn).toBe(true);
           expect(m.guidance).toBe(true);
           expect(m.notes).toBe(true);
           expect(m.pageScroll).toBeLessThanOrEqual(1);

@@ -76,7 +76,7 @@ test("calm, only the advice is down: still Listening, and the bottom bar says No
   await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 20_000 });
   await expect(pill(page)).toHaveText("Not checking");
   await expect(page.getByTestId("listening-timer")).toHaveCount(0);
-  await expect(page.getByText("No warning signs", {exact:true})).toHaveCount(0);
+  await expect(page.getByText("No warning signs")).toHaveCount(0);
   await expect(page.getByTestId("listening-status")).toHaveText("Not checking");
   await inkStatus(page);
   await settled(page);

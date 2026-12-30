@@ -64,11 +64,14 @@ for (const p of PAGES) {
             const hit = await brand.evaluate(el => {
               const r = el.getBoundingClientRect();
               const y = (r.top+r.bottom)/2;
-              return {height:r.height, left:el.contains(document.elementFromPoint(r.left-5,y)),right:el.contains(document.elementFromPoint(r.right+5,y))};
+              const controls = [...el.closest("header")!.querySelectorAll("a,button")].filter(c => c !== el);
+              const overlap = controls.some(c => { const b=c.getBoundingClientRect(); return b.width>0 && b.height>0 && b.right>r.left-6 && b.left<r.right+6 && b.bottom>r.top && b.top<r.bottom; });
+              return {overlap,height:r.height, left:el.contains(document.elementFromPoint(r.left-5.9,y)),right:el.contains(document.elementFromPoint(r.right+5.9,y))};
             });
             expect(hit.height).toBeGreaterThanOrEqual(48);
             expect(hit.left).toBe(true);
             expect(hit.right).toBe(true);
+            expect(hit.overlap).toBe(false);
           } else {
             expect(m.wordsW, `${cell}: words visible`).toBeGreaterThan(10);
             expect(m.gap, `${cell}: words 8px clear of the first button`).toBeGreaterThanOrEqual(8);

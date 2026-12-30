@@ -11,7 +11,9 @@ for(const width of [390,1366]) for(const textStep of [0,4] as const) test(`V5 pr
   for(const kind of ["a","b","c","d","e","f"]){
     await page.goto(`/problem?kind=${kind}`);
     await expect(page.getByTestId("problem-page")).toBeVisible();
-    for(const action of await page.getByTestId("problem-page").locator("[data-v5-button]").all()){
+    const actions=page.getByTestId("problem-page").locator("[data-v5-button]");
+    expect(await actions.count()).toBeGreaterThan(0);
+    for(const action of await actions.all()){
       await action.scrollIntoViewIfNeeded();
       await expect(action).toBeInViewport({ratio:1});
     }
@@ -86,4 +88,5 @@ test("a real call has no practice action",async({page})=>{
   await page.goto("/call?id=real-1");
   await expect(page.getByTestId("call-summary")).toBeVisible();
   await expect(page.getByRole("button",{name:"Start a real call"})).toHaveCount(0);
+  await expect(page.getByTestId("practice-bar")).toHaveCount(0);
 });

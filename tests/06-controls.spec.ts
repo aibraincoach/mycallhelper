@@ -112,7 +112,7 @@ for (const size of [
 // Issue 376: the designer's dashed #8A8579 mark gives 3.7:1, so normal contrast asks
 // 3:1; high contrast still asks 7:1. The designer is asked to confirm 3.7:1.
 for (const contrast of ["normal", "high"] as const) {
-  const floor = 4.5;
+  const floor = contrast === "high" ? 7 : 4.5;
   test(`disabled "Smaller" keeps ${floor}:1 at step 0 (${contrast})`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(MY_CALLS);

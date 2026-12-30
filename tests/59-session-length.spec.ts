@@ -544,9 +544,9 @@ test.describe("stopped card matrix", () => {
           await page.getByTestId("note").last().scrollIntoViewIfNeeded();
           await expect(page.getByTestId("note").last()).toBeInViewport();
           expect(m.hearing, '"I can hear the call." is hidden').toBe(false);
-          expect(ratios.title).toBeGreaterThanOrEqual(4.5);
-          if (m.textShown) expect(ratios.text).toBeGreaterThanOrEqual(4.5);
-          expect(ratios.button).toBeGreaterThanOrEqual(4.5);
+          expect(ratios.title).toBeGreaterThanOrEqual(tone === "high" ? 7 : 4.5);
+          if (m.textShown) expect(ratios.text).toBeGreaterThanOrEqual(tone === "high" ? 7 : 4.5);
+          expect(ratios.button).toBeGreaterThanOrEqual(tone === "high" ? 7 : 4.5);
           expect(ratios.edge).toBeGreaterThanOrEqual(1);
         });
       }
