@@ -1131,7 +1131,7 @@ export function CallScreen() {
                     <li key={`${r.quote}-${r.why}`}>
                       {quote ? (
                         <>
-                          <span className={styles.reasonQuote}>{t.format.quote(quote.replace(/(?<!\.)\.$/, ""))}</span>
+                          <span className={styles.reasonQuote}>{t.format.quote(quote.endsWith(".") && !quote.endsWith("..") ? quote.slice(0, -1) : quote)}</span>
                           {t.format.colon}{" "}
                         </>
                       ) : null}
