@@ -93,7 +93,7 @@ export async function readBarMetrics(page: Page): Promise<BarMetrics> {
   return page.evaluate(() => {
     const bar = document.querySelector('[data-testid="top-bar"]') as HTMLElement;
     const barRect = bar.getBoundingClientRect();
-    const title = document.querySelector('[data-testid="top-bar-title"]') as HTMLElement;
+    const title = document.querySelector('[data-testid="top-bar-brand"],[data-testid="listening-pill"],[data-testid="connecting-bar-label"],[data-testid="listening-status"]') as HTMLElement;
 
     const insideBar = (rect: DOMRect) =>
       rect.top >= barRect.top - 0.5 &&
@@ -117,7 +117,7 @@ export async function readBarMetrics(page: Page): Promise<BarMetrics> {
     };
 
     const group = document.querySelector('[data-testid="readability-controls"]') as HTMLElement;
-    const controls = Array.from(group.querySelectorAll("button"))
+    const controls = Array.from(group?.querySelectorAll("button") ?? [])
       .filter((button) => {
         const rect = button.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0;

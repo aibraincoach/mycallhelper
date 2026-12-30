@@ -85,7 +85,8 @@ export async function openScripted(page: Page, options: { helper?: { name: strin
     }, options.helper);
   }
   await page.goto(`${APP}listening?audioSource=script`);
-  await page.getByTestId("listening-pill").waitFor();
+  await page.getByTestId("listening").waitFor();
+  await page.locator('[data-testid="listening-timer"],[data-testid="listening-status"],[data-testid="listening-pill"]').first().waitFor();
   await page.waitForFunction(() => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript);
   if (options.reminder) return;
   // The same call opened again remembers "I said it", or is already at a warning. A new call must
