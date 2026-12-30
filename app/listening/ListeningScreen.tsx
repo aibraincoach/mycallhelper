@@ -1839,21 +1839,54 @@ export function ListeningScreen() {
   // when the level changes to Be careful or STOP, go back to the top at once.
   // A problem that arrives also returns to the top (issue 432); later reading is left alone.
   const bodyRef = useRef<HTMLDivElement>(null);
+  const lastWheelAt = useRef(-Infinity);
+  const heldScrollKeys = useRef(new Set<string>());
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    const scrollKeys = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp", " "]);
+    document.addEventListener("wheel", event => { lastWheelAt.current = event.timeStamp; }, { ...options, passive: true });
+    document.addEventListener("keydown", event => {
+      if (scrollKeys.has(event.key)) heldScrollKeys.current.add(event.key);
+    }, options);
+    document.addEventListener("keyup", event => { heldScrollKeys.current.delete(event.key); }, options);
+    window.addEventListener("blur", () => heldScrollKeys.current.clear(), { signal: controller.signal });
+    return () => controller.abort();
+  }, []);
   const resetWarningScroll = () => {
     const elements = [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement];
     const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    const oldKeys = new Set(heldScrollKeys.current);
+    let previousWheel = lastWheelAt.current;
     let idle: ReturnType<typeof setTimeout>;
     const done = () => { clearTimeout(idle); controller.abort(); };
     const keepTop = () => {
       for (const el of elements) if (el && el.scrollTop !== 0) el.scrollTo({ top: 0, behavior: "instant" });
       clearTimeout(idle);
-      idle = setTimeout(done, 150);
+      // A held key may wait longer than 150ms before auto-repeat begins.
+      if (!oldKeys.size) idle = setTimeout(done, 150);
     };
-    // A native fling can emit another scroll after the instant top reset.
-    // Cancel only that old movement; any fresh reading input releases the reset.
-    for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-      document.addEventListener(event, done, { capture: true, signal: controller.signal });
-    }
+    // Native touch momentum, a trackpad sequence, and a held scroll key can
+    // all continue after the instant reset. A fresh input releases the hold.
+    document.addEventListener("wheel", event => {
+      const now = event.timeStamp;
+      if (now - previousWheel >= 150) { done(); return; }
+      previousWheel = now;
+      if (event.cancelable) event.preventDefault();
+      keepTop();
+    }, { ...options, passive: false });
+    document.addEventListener("keydown", event => {
+      if (!event.repeat || !oldKeys.has(event.key)) { done(); return; }
+      if (event.cancelable) event.preventDefault();
+      keepTop();
+    }, options);
+    document.addEventListener("keyup", event => {
+      oldKeys.delete(event.key);
+      keepTop();
+    }, options);
+    window.addEventListener("blur", done, { signal: controller.signal });
+    for (const event of ["touchstart", "pointerdown"]) document.addEventListener(event, done, options);
     for (const el of elements) el?.addEventListener("scroll", keepTop, { passive: true, signal: controller.signal });
     keepTop();
     return done;
