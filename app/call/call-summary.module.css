@@ -11,6 +11,7 @@
 .titleError { color: var(--c-stop); font-size: var(--t-small); font-weight: 700; }
 .metaRow { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: calc(-1 * var(--s-1)); }
 .metaRow > div:first-child { min-width: 0; }
+.noNotes { color: var(--c-muted); font-size: var(--t-body); }
 .metaLine { font-variant-numeric: tabular-nums; color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
 .moreWrap { position: relative; flex: none; }
 .moreButton { min-height: var(--h-button-bar); font-weight: 700; color: var(--c-ink); text-decoration: none; }

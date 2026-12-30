@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say, type ReplyFor } from "./listening-script";
 
 // Slice 19 (#75, #76, #78, #85): the summary tells the truth.
@@ -334,6 +334,7 @@ for(const width of [390,1366]) test(`empty unchecked summary gives transcript di
   await openSummary(page,"empty-unchecked");
   const line=page.getByTestId("summary-no-notes");
   await expect(line).toHaveText("I have no notes for this call. Please read Everything said.");
+  await expect(line).toHaveCSS("font-size", "20px");
   await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict","unchecked");
   if(process.env.MCH_DESIGNER_PICS&&width===390){
     await page.screenshot({path:"proof/v5/step-6/final-saved-unchecked-390x844.png"});
@@ -349,4 +350,29 @@ for(const width of [390,1366]) test(`empty unchecked summary gives transcript di
   await openSummary(page,"writing-empty",true);
   await expect(page.getByTestId("call-writing")).toBeVisible();
   await expect(line).toHaveCount(0);
+});
+
+for (const contrast of ["normal", "high"] as const) test(`empty summary Body and contrast at 320x568 200% ${contrast}`, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast });
+  await putCall(page, record("empty-small", { verdict: "ok", reasons: [], about: [], checked: undefined, checkedUpTo: undefined, summaryFailed: true }));
+  await openSummary(page, "empty-small");
+  const line = page.getByTestId("summary-no-notes");
+  await expect(line).toHaveCSS("font-size", "40px");
+  const measured = await line.evaluate(el => {
+    const luminance = (color: string) => {
+      const values = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(n => n / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+      return values[0] * 0.2126 + values[1] * 0.7152 + values[2] * 0.0722;
+    };
+    let surface = el as HTMLElement;
+    while (getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)" && surface.parentElement) surface = surface.parentElement;
+    const ink = luminance(getComputedStyle(el).color);
+    const background = luminance(getComputedStyle(surface).backgroundColor);
+    const bounds = el.getBoundingClientRect();
+    return { ratio: (Math.max(ink, background) + 0.05) / (Math.min(ink, background) + 0.05), sideways: document.documentElement.scrollWidth - innerWidth, left: bounds.left, right: bounds.right };
+  });
+  expect(measured.ratio).toBeGreaterThanOrEqual(contrast === "high" ? 7 : 4.5);
+  expect(measured.sideways).toBeLessThanOrEqual(0);
+  expect(measured.left).toBeGreaterThanOrEqual(0);
+  expect(measured.right).toBeLessThanOrEqual(320);
 });
