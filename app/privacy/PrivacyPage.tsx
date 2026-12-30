@@ -21,7 +21,10 @@ export function PrivacyPage({ requested }: { requested?: "en" | "fr" }) {
       <h2>{format(section.title)}</h2>
       {section.items.map((block,index)=>{
         if(block.kind === "live") return <p key={index}>{format(live[block.key])}</p>;
-        if(block.kind === "legal") return <p key={index} className={styles.waiting} data-testid="privacy-legal-basis">{format(EU_LEGAL_BASIS?.[lang] ?? (lang==="fr" ? "En attente : la base juridique de chaque utilisation (avec le propriétaire)" : "Waiting for: the legal basis for each use (with the owner)"))}</p>;
+        if(block.kind === "legal") return <div key={index} className={styles.legal} data-testid="privacy-legal-basis">
+          <p>{format(EU_LEGAL_BASIS[lang].intro)}</p>
+          <ul>{EU_LEGAL_BASIS[lang].items.map(item => <li key={item}>{format(item)}</li>)}</ul>
+        </div>;
         if(block.kind === "list") return <ul key={index}>{block.items.map(item=><li key={item}>{format(item)}</li>)}</ul>;
         return block.text && <p key={index}>{format(block.text)}</p>;
       })}

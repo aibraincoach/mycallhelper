@@ -52,9 +52,9 @@ test("583 Mayotte's YT country gets the notice; Canada's Yukon region YT does no
   expect(privacyNoticePolicy("CA", "YT")).toEqual({ kind: "none" });
 });
 
-test("583 production release is blocked while the legal basis is empty", async () => {
+test("583 production release is blocked while the publication date is empty", async () => {
   const { assertProductionPrivacyReady } = await import("../lib/privacy/legal-basis");
-  expect(() => assertProductionPrivacyReady("production")).toThrow(/legal basis/);
+  expect(() => assertProductionPrivacyReady("production")).toThrow(/publication date/);
   expect(() => assertProductionPrivacyReady("preview")).not.toThrow();
   expect(() => assertProductionPrivacyReady(undefined)).not.toThrow();
 });
