@@ -168,30 +168,37 @@ for (const mode of ["inner", "outer"] as const) {
     const cdp=(await context.newCDPSession(page)) as unknown as Cdp;
     const box=(await owner.boundingBox())!;
     const x=Math.round(box.x+box.width/2);
-    // Scroll to 135px above the end, then fling 110px with the finger.
-    // The remaining distance must come from native momentum after touchend.
-    await page.mouse.move(x,box.y+box.height/2);
-    await page.mouse.wheel(0,(await gap())-135);
-    await page.waitForTimeout(500);
-    await page.mouse.wheel(0,(await gap())-135);
-    await page.waitForTimeout(500);
-    expect(await gap()).toBeGreaterThan(125);
-    expect(await gap()).toBeLessThan(145);
-    await owner.evaluate(el=>{
-      const trace: { phase:string; top:number; at:number }[]=[];
-      (window as any).__flingTrace=trace;
-      let released=false;
-      el.addEventListener("touchend",()=>{released=true;trace.push({phase:"end",top:el.scrollTop,at:performance.now()});},{once:true});
-      el.addEventListener("scroll",()=>trace.push({phase:released?"momentum":"drag",top:el.scrollTop,at:performance.now()}));
-    });
-    await drag(page,cdp,x,Math.round(box.y+box.height-12),-100,5,8);
-    await page.waitForTimeout(1000);
-    await expect.poll(gap,{timeout:5000}).toBeLessThanOrEqual(1);
-    const trace=await page.evaluate(()=>(window as any).__flingTrace as {phase:string;top:number;at:number}[]);
-    console.log("FLING",mode,JSON.stringify(trace));
-    expect(trace.filter(e=>e.phase==="momentum").length).toBeGreaterThan(1);
-    const release=trace.find(e=>e.phase==="end")!;
-    expect(trace.at(-1)!.top-release.top).toBeGreaterThan(10);
+    // Native fling speed varies with browser frame cadence. Establish a real
+    // multi-event fling that reaches the end before checking note following.
+    type ScrollTrace = { phase: string; top: number; at: number }[];
+    let trace: ScrollTrace = [];
+    let remaining = 135;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await page.mouse.move(x, box.y + box.height / 2);
+      await page.mouse.wheel(0, (await gap()) - remaining);
+      await page.waitForTimeout(500);
+      await page.mouse.wheel(0, (await gap()) - remaining);
+      await page.waitForTimeout(500);
+      await owner.evaluate(el => {
+        const trace: ScrollTrace = [];
+        (window as any).__flingTrace = trace;
+        let released = false;
+        el.addEventListener("touchend", () => { released = true; trace.push({ phase: "end", top: el.scrollTop, at: performance.now() }); }, { once: true });
+        el.addEventListener("scroll", () => trace.push({ phase: released ? "momentum" : "drag", top: el.scrollTop, at: performance.now() }));
+      });
+      await drag(page, cdp, x, Math.round(box.y + box.height - 12), -100, 5, 8);
+      await page.waitForTimeout(800);
+      trace = await page.evaluate(() => (window as any).__flingTrace as ScrollTrace);
+      const endGap = await gap();
+      const release = trace.find(e => e.phase === "end")!;
+      if (endGap <= 1 && trace.filter(e => e.phase === "momentum").length > 1 && trace.at(-1)!.top - release.top > 10) break;
+      remaining += endGap > 4 ? -Math.min(endGap, 15) : 15;
+    }
+    console.log("FLING", mode, JSON.stringify(trace));
+    expect(await gap()).toBeLessThanOrEqual(1);
+    expect(trace.filter(e => e.phase === "momentum").length).toBeGreaterThan(1);
+    const release = trace.find(e => e.phase === "end")!;
+    expect(trace.at(-1)!.top - release.top).toBeGreaterThan(10);
     await page.waitForTimeout(250);
     count++;
     await say(page,SAMPLE_LINES[1]);

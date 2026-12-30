@@ -34,10 +34,16 @@ for (const [lang, width, height, step, contrast] of [
     const owner=own?scroller:page.locator("[data-listening-body]");
     await page.getByTestId("note").last().scrollIntoViewIfNeeded();
     await expect.poll(seen).toBe(true);
-    await owner.evaluate(el=>{el.dispatchEvent(new WheelEvent("wheel",{deltaY:-100,bubbles:true}));el.scrollTop=0;});
+    const box=(await owner.boundingBox())!;
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.wheel(0,-await owner.evaluate(el=>el.scrollHeight));
+    await expect.poll(()=>owner.evaluate(el=>el.scrollTop)).toBe(0);
+    await page.waitForTimeout(200);
     await expect.poll(seen).toBe(false);
     await expect(page.getByText(/Jump to newest|Aller à la plus récente|Ir a la más reciente/)).toHaveCount(0);
-    await owner.evaluate(el=>{el.dispatchEvent(new WheelEvent("wheel",{deltaY:100,bubbles:true}));el.scrollTop=el.scrollHeight;});
+    await page.mouse.wheel(0,await owner.evaluate(el=>el.scrollHeight));
+    await expect.poll(()=>owner.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(200);
     await expect.poll(seen).toBe(true);
     // From the end it follows new notes again.
     extra = 3;
