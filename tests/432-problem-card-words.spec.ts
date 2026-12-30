@@ -132,13 +132,18 @@ for (const [width,height] of [[360,640],[800,720],[1366,768]]) {
     const initial=await title.evaluate(el=>{
       const range=document.createRange();range.selectNodeContents(el);
       const owner=el.closest(innerWidth>=1024?".v5-status-scroll":"[data-listening-body]")!.getBoundingClientRect();
-      return [...range.getClientRects()].map(r=>({top:r.top,bottom:r.bottom,ownerTop:owner.top,ownerBottom:owner.bottom}));
+      const ctx=document.createElement("canvas").getContext("2d")!;
+      const style=getComputedStyle(el);
+      ctx.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const metric=ctx.measureText((el.textContent??"").trim().split(/\s+/).at(-1)!);
+      const rects=[...range.getClientRects()];
+      return rects.map((r,i)=>({top:r.top,bottom:r.bottom,inkBottom:i===rects.length-1?r.bottom-metric.fontBoundingBoxDescent+metric.actualBoundingBoxDescent:r.bottom,ownerTop:owner.top,ownerBottom:owner.bottom}));
     });
     console.log("problem arrival heading pixels",width,height,initial);
     expect(initial[0].top).toBeGreaterThanOrEqual(initial[0].ownerTop-1);
     if(initial.some(r=>r.bottom>r.ownerBottom+1)) await expect(page.getByTestId("more-below")).toBeVisible();
     // V5 first-view problem heading must be visible without moving the page.
-    await expect(title).toBeInViewport({ratio:.99});
+    expect(initial.at(-1)!.inkBottom).toBeLessThanOrEqual(initial.at(-1)!.ownerBottom-1);
     await body.evaluate(el=>el.scrollTop=el.scrollHeight);
     const position=await body.evaluate(el=>el.scrollTop);
     await page.waitForTimeout(500);

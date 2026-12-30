@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings } from "./helpers";
+import { APP, seedSettings, waitForHydration } from "./helpers";
 
 const before = process.env.MCH_V5_BEFORE === "1";
 const sizes = [{ width: 390, height: 844, step: 0 }, { width: 1366, height: 768, step: 0 }, { width: 320, height: 568, step: 4 }] as const;
@@ -206,6 +206,7 @@ test("V5 microphone retry holds its blocked card and announces each denial befor
     } });
   });
   await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
   const button = page.getByTestId("allow-continue");
   await button.click();
   await expect.poll(() => page.evaluate(() => (window as any).__micRetry.requests)).toBe(1);
