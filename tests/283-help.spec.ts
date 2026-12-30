@@ -71,6 +71,7 @@ test.describe("Help area (issue #283 / #279)", () => {
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.reload();
     await waitForHydration(page);
+    console.log("HELP OVERFLOW",await page.evaluate(()=>[...document.querySelectorAll("main *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1).map(el=>({tag:el.tagName,text:el.textContent?.slice(0,100),right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width}))));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(await midWordBreaks(page)).toEqual([]);
   });
@@ -132,6 +133,7 @@ test.describe("Help area (issue #283 / #279)", () => {
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.goto(`${HELP}#who`);
     await waitForHydration(page);
+    console.log("HELP OVERFLOW",await page.evaluate(()=>[...document.querySelectorAll("main *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1).map(el=>({tag:el.tagName,text:el.textContent?.slice(0,100),right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width}))));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(await midWordBreaks(page)).toEqual([]);
   });
@@ -182,4 +184,35 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("top-bar-help")).toHaveCount(0);
   });
+});
+
+test("Help who never overflows during slow font loading", async ({context})=>{
+  test.setTimeout(240000);
+  for(const width of [390,360,1280]) for(let load=0;load<10;load++){
+  const page=await context.newPage();
+  const cdp=await context.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate",{rate:6});
+  await page.route("**/*.woff2",async route=>{await new Promise(r=>setTimeout(r,350));await route.continue();});
+  await page.addInitScript(()=>{
+    const frames:any[]=[];
+    (window as any).__helpWidthFrames=frames;
+    const read=()=>{
+      const width=document.documentElement.scrollWidth;
+      frames.push({width,viewport:innerWidth,overflow:width>innerWidth?[...document.querySelectorAll("body *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1 || (el instanceof HTMLElement && el.scrollWidth>el.clientWidth+1 && el.getBoundingClientRect().left+el.scrollWidth>innerWidth+1)).map(el=>({tag:el.tagName,class:el.className,text:el.textContent?.slice(0,75),right:el.getBoundingClientRect().right,scroll:el.scrollWidth,client:el.clientWidth})):[]});
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  });
+    await page.setViewportSize({width,height:844});
+    await seedSettings(page,{textStep:width===360?4:0,contrast:"normal"});
+      await page.goto(`${HELP}#who`);
+      await waitForHydration(page);
+      await page.evaluate(()=>document.fonts.ready);
+      await page.waitForTimeout(100);
+      const samples=await page.evaluate(()=> (window as any).__helpWidthFrames as {width:number;viewport:number;overflow:unknown[]}[]);
+      const max=Math.max(...samples.map(x=>x.width-x.viewport));
+      console.log("HELP WIDTH",width,load,max,JSON.stringify(samples.filter(x=>x.width>x.viewport).slice(0,3)));
+      expect.soft(max).toBeLessThanOrEqual(0);
+      await page.close();
+  }
 });

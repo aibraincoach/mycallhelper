@@ -11,3 +11,6 @@
 .textLink { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--h-button-bar); font-weight: 700; color: var(--c-accent); text-decoration: underline; }
 
 .end { display: block; height: 1px; margin-top: calc(-1 * var(--s-1)); }
+
+/* A single URL may exceed the column with the fallback font before the web font loads. */
+.panel p { overflow-wrap: anywhere; }
