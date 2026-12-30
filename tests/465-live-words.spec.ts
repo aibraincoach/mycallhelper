@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -44,6 +45,7 @@ for (const lang of ["en","fr","es"] as const) for(const card of CARDS){
       const strip=page.getByTestId("live-strip");
       await expect(strip).toHaveCount(1);
       const visibleCard=page.locator(".v5-warning-space [data-v5-card]").first();
+      await waitForWarningScrollHold(page);
       await visibleCard.locator("p").last().scrollIntoViewIfNeeded();
       await expect(visibleCard.locator("p").last()).toBeInViewport();
       if (lang === "fr" && card.includes("problem")) {
@@ -58,16 +60,19 @@ for (const lang of ["en","fr","es"] as const) for(const card of CARDS){
         }
         await expect(strip).toBeInViewport();
         await page.waitForTimeout(300);
+        await waitForWarningScrollHold(page);
         await strip.scrollIntoViewIfNeeded();
         await expect(strip).toBeInViewport();
         console.log("French problem strip", width, height, step, card, await strip.boundingBox());
       } else {
+        await waitForWarningScrollHold(page);
         await strip.scrollIntoViewIfNeeded();
         await expect(strip).toBeInViewport();
       }
       await expect(page.getByTestId("stop-listening")).toBeInViewport();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
       const newest=page.getByTestId("note").last();
+      await waitForWarningScrollHold(page);
       await newest.scrollIntoViewIfNeeded();
       await expect(newest).toBeInViewport();
     }
@@ -204,6 +209,7 @@ for (const [width, height, step, allowed] of [
     const careful = await at();
     console.log(`465 moved ${width}x${height} ${100 + step * 25}%: ${careful.notes - calm.notes}, card ${calm.height}`);
     expect(careful.card, "the warning begins within the viewport").toBeGreaterThanOrEqual(0);
+    await waitForWarningScrollHold(page);
     await page.getByTestId("note").last().scrollIntoViewIfNeeded();
     await expect(page.getByTestId("note").last()).toBeInViewport();
     await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("d"));

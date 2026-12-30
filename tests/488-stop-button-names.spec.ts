@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { settledCallPress } from "./listening-script";
 import fs from "node:fs";
 import path from "node:path";
@@ -180,6 +181,7 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
       }
       expect(hung.inView, cell).toBe(true);
       if (!(await page.getByTestId("stop-call").evaluate(el=>!!el.closest('[data-testid="status-stop"]')))) expect(call.inView,cell).toBe(true);
+      await waitForWarningScrollHold(page);
       await page.getByTestId("stop-call").scrollIntoViewIfNeeded();
       await expect(page.getByTestId("stop-call")).toBeInViewport();
       expect(m.pageOverflow).toBeLessThanOrEqual(0);
