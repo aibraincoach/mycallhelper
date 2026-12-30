@@ -320,7 +320,7 @@ for (const size of SIZES)
           } else {
             await expect(page.getByTestId("listening-pill")).toBeVisible();
             expect(m.pill!.color).toBe(m.ink);
-            
+
           }
           expect(m.tabActive).toBeNull();
           expect(m.tabOther).toBeNull();

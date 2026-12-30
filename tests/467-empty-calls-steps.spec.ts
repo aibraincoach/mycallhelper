@@ -42,7 +42,7 @@ const read = (page: Page) => page.evaluate(() => {
   const limit = fixed ? Math.min(innerHeight,dock.getBoundingClientRect().top) : innerHeight;
   const r = [...steps,...controls].map(el => el.getBoundingClientRect());
   return { hidden: r.some((r,i) => r.bottom > (i < steps.length ? limit : innerHeight)+1), pill: !!p,
-    overlap: !!p && controls.some(el => { 
+    overlap: !!p && controls.some(el => {
       const r=el.getBoundingClientRect();
       const left=Math.max(r.left,p.left), right=Math.min(r.right,p.right), top=Math.max(r.top,p.top), bottom=Math.min(r.bottom,p.bottom);
       if(right<=left || bottom<=top) return false;
