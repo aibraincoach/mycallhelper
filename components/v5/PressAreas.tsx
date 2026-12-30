@@ -138,29 +138,32 @@ export function PressAreas() {
       }
       for (const [owner, control] of controls.entries()) {
         const targets = placed.filter(region => region.owner === owner);
-        const extra = targets.filter(region => region.expandable);
+        let extra = targets.filter(region => region.expandable);
         if (!extra.length) continue;
+        const { element, origin, position } = control;
+        const selector = selectorFor(element);
+        if (element.matches('[data-testid="false-alarm"]')) {
+          const bounds = extra.map(region => region.area).reduce(unionPressRects);
+          const fixed = [...document.querySelectorAll<HTMLElement>('.v5-listening > .v5-call-actions [data-v5-button], .v5-listening > .v5-more-wrap button')]
+            .map(button => button.getBoundingClientRect())
+            .filter(rect => rect.right > bounds.left && rect.left < bounds.right && rect.top > origin.top);
+          const limit = Math.min(Infinity, ...fixed.map(rect => rect.top - 24));
+          if (bounds.bottom > limit) {
+            // Preserve the visible text and underline. The native invisible
+            // extension is the only pointer target while crossing this gap.
+            put(`${selector}{pointer-events:none!important}`);
+            extra = extra.map(region => ({ ...region, area: { ...region.area, bottom: Math.min(region.area.bottom, limit) } })).filter(region => region.area.bottom > region.area.top);
+            if (!extra.length) continue;
+          }
+        }
         const area = extra.map(region => region.area).reduce(unionPressRects);
         const paths = extra.map(({ area: box }) => {
           const x = number(box.left - area.left), y = number(box.top - area.top), right = number(box.right - area.left), bottom = number(box.bottom - area.top);
           return `M ${x} ${y} H ${right} V ${bottom} H ${x} Z`;
         }).join(" ");
-        const { element, origin, position } = control;
-        const selector = selectorFor(element);
         const css = getComputedStyle(element);
         if (position === "static") put(`${selector}{position:relative!important}`);
         put(`${selector}::after{content:"";position:absolute;pointer-events:auto;background:transparent;z-index:0;left:${number(area.left - origin.left - (parseFloat(css.borderLeftWidth) || 0))}px;top:${number(area.top - origin.top - (parseFloat(css.borderTopWidth) || 0))}px;width:${number(area.right-area.left)}px;height:${number(area.bottom-area.top)}px;clip-path:path("${paths}")}`);
-        if (element.matches('[data-testid="false-alarm"]')) {
-          // Keep the visible link and its extension outside the safety gap,
-          // even while the scroll column carries the link past a fixed control.
-          const fixed = [...document.querySelectorAll<HTMLElement>('.v5-listening > .v5-call-actions [data-v5-button], .v5-listening > .v5-more-wrap button')]
-            .map(button => button.getBoundingClientRect())
-            .filter(rect => rect.right > area.left && rect.left < area.right && rect.top > origin.top);
-          const limit = Math.min(Infinity, ...fixed.map(rect => rect.top - 24));
-          if (area.bottom > limit) {
-            put(`${selector}{clip-path:inset(-1000px -1000px ${number(origin.bottom-limit)}px -1000px)}`);
-          }
-        }
       }
       const current = new Set<Element>([document.documentElement, ...controls.map(control => control.element),
         ...document.querySelectorAll(scopeSelector)].filter(element => !element.matches(".v5-listening")));

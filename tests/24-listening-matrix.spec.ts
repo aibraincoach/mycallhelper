@@ -77,8 +77,10 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
         const path = `proof/v5/step-6/tablet-stop-${width}x${height}-${100+25*textStep}`;
         await page.screenshot({path:`${path}.png`});
         await page.getByTestId("more-below").click();
+        await expect(page.getByTestId("more-below")).toHaveCount(0);
         await note.scrollIntoViewIfNeeded();
         await expect(note).toBeInViewport({ratio:1});
+        await page.locator("[data-listening-body]").evaluate(el => el.scrollTop = el.scrollHeight);
         await page.screenshot({path:`${path}-scrolled.png`});
       }
     }
@@ -90,7 +92,11 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
         return overflow;
       });
       if (overflow) {
-        await expect(page.getByTestId("more-below")).toHaveCount(0);
+        if (await page.getByTestId("more-below").isVisible()) {
+          await body.hover();
+          await page.mouse.wheel(0, 3000);
+          await expect(page.getByTestId("more-below")).toHaveCount(0);
+        }
         await body.evaluate(el => el.scrollTop = el.scrollHeight);
       }
       const gap = await page.evaluate(() => {

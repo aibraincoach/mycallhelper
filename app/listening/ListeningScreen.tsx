@@ -1887,11 +1887,14 @@ export function ListeningScreen() {
         body.style.setProperty("--v5-cue-reserve", "72px");
       }
     };
+    let inputAt = -Infinity;
+    const markScroll = () => { inputAt = performance.now(); };
+    const inputs = ["wheel", "touchmove", "keydown", "pointerdown"];
     const scroll = () => {
       const top = body.scrollTop;
       if (Math.abs(top - before) < 1) return;
       before = top;
-      if (top <= 0) return;
+      if (top <= 0 || performance.now() - inputAt > 1000) return;
       moreBelowDismissed.current = true;
       setMoreBelow(false);
     };
@@ -1922,11 +1925,13 @@ export function ListeningScreen() {
     settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     window.addEventListener("resize", update);
     body.addEventListener("scroll", scroll, { passive: true });
+    for (const event of inputs) body.addEventListener(event, markScroll, { passive: true });
     return () => {
       resize.disconnect(); settings.disconnect(); noteChanges.disconnect(); noteListChanges.disconnect();
       notePanel?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       body.removeEventListener("scroll", scroll);
+      for (const event of inputs) body.removeEventListener(event, markScroll);
       body.style.removeProperty("--v5-cue-reserve");
       moreBelowReserved.current = false;
     };
@@ -1936,7 +1941,15 @@ export function ListeningScreen() {
     style={moreBelowMode === "pill" ? moreBelowPosition : undefined}>
     <button type="button" className="v5-more-below" data-testid="more-below" data-call-action="more-below" onClick={() => {
       const body = wideCall ? statusScrollRef.current : bodyRef.current;
-      if (body) { moreBelowDismissed.current=true; setMoreBelow(false); body.scrollBy({top:Math.max(48,body.clientHeight-64)}); }
+      if (body) {
+        const destination = body.scrollTop + Math.max(48, body.clientHeight - 64);
+        moreBelowDismissed.current = true;
+        setMoreBelow(false);
+        requestAnimationFrame(() => {
+          const end = body.scrollHeight - body.clientHeight;
+          body.scrollTop = end - destination < 64 ? end : destination;
+        });
+      }
     }}>{t.pageScroll.moreBelow} ↓</button>
   </div>;
 

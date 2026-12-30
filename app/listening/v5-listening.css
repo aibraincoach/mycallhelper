@@ -230,3 +230,6 @@ main.page:has(.v5-listening) { padding: 0; }
 }
 
 .v5-listening[data-level="stop"] > .v5-more-wrap[data-mode="row"] { margin-top: 8px; }
+@media (min-width: 600px) and (max-width: 1023.98px) and (min-height: 500px) {
+  .v5-listening[data-level="stop"] > .v5-more-wrap[data-mode="row"] { margin-top: 24px; }
+}

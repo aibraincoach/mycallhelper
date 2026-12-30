@@ -672,6 +672,10 @@ test.describe("connecting state (designer 4:02Z)", () => {
           scrolled ||= before > 1;
           if (covered && step === 4 && !scrolled) await expect.soft(page.getByTestId("more-below"), `${cell}: scroll cue`).toBeVisible();
           const cueWasVisible = await page.getByTestId("more-below").isVisible();
+          if (cueWasVisible && covered) {
+            await page.getByTestId("more-below").click();
+            await expect(page.getByTestId("more-below")).toHaveCount(0);
+          }
           await line.scrollIntoViewIfNeeded();
           if (Math.abs((await scrollPosition()) - before) > 1) {
             scrolled = true;
