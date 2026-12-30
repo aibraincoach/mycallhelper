@@ -87,7 +87,7 @@ test.describe("item 10: no visible text under 15px at 390x844", () => {
     await waitForHydration(page);
     await expect(page.getByTestId("call-summary")).toBeVisible();
     await check(page, "saved call summary");
-    await page.getByRole("tab", { name: "Everything said" }).click();
+    if (await page.getByRole("button", { name: "Everything said", exact: true }).isVisible()) await page.getByRole("button", { name: "Everything said", exact: true }).click(); else await page.getByTestId("show-everything-said").first().click();
     await expect(page.getByTestId("saved-full-text")).toBeVisible();
     await check(page, "saved call everything said");
   });
@@ -142,7 +142,7 @@ for (const vp of [
     await page.screenshot({ path: proofPath(`item10/${vp.name}-my-calls.png`) });
     await page.goto(`${APP}call?id=item10-call`);
     await waitForHydration(page);
-    await page.getByRole("tab", { name: "Everything said" }).click();
+    if (await page.getByRole("button", { name: "Everything said", exact: true }).isVisible()) await page.getByRole("button", { name: "Everything said", exact: true }).click(); else await page.getByTestId("show-everything-said").first().click();
     await expect(page.getByTestId("saved-full-text")).toBeVisible();
     await page.waitForTimeout(300);
     await page.screenshot({ path: proofPath(`item10/${vp.name}-saved-call-everything.png`) });
