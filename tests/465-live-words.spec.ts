@@ -46,8 +46,25 @@ for (const lang of ["en","fr","es"] as const) for(const card of CARDS){
       const visibleCard=page.locator(".v5-warning-space [data-v5-card]").first();
       await visibleCard.locator("p").last().scrollIntoViewIfNeeded();
       await expect(visibleCard.locator("p").last()).toBeInViewport();
-      await strip.scrollIntoViewIfNeeded();
-      await expect(strip).toBeInViewport();
+      if (lang === "fr" && card.includes("problem")) {
+        const body = page.locator("[data-listening-body]");
+        const box = await body.boundingBox();
+        if (box && !(await strip.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight;
+        }))) {
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.mouse.wheel(0, 3000);
+        }
+        await expect(strip).toBeInViewport();
+        await page.waitForTimeout(300);
+        await strip.scrollIntoViewIfNeeded();
+        await expect(strip).toBeInViewport();
+        console.log("French problem strip", width, height, step, card, await strip.boundingBox());
+      } else {
+        await strip.scrollIntoViewIfNeeded();
+        await expect(strip).toBeInViewport();
+      }
       await expect(page.getByTestId("stop-listening")).toBeInViewport();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
       const newest=page.getByTestId("note").last();
