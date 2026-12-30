@@ -82,6 +82,7 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
       before = current;
       if (keepOnProgrammaticScroll && performance.now()-userAt > 1000) { update(); return; }
       dismissed.current = true;
+      end.style.marginBottom = oldPadding;
       clipAt(null);
       setMode(null);
     };
@@ -113,6 +114,7 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
   const cue = <div ref={frame} className={styles.v5Cue} data-testid="more-below" data-shown={!!mode} data-mode={mode ?? undefined} data-no-dock-row={mode === "row" && pageRow ? "true" : undefined} data-in-box={scroller ? "true" : undefined} style={mode === "row" && scroller ? undefined : position} aria-hidden="true">
     <button ref={button} type="button" tabIndex={-1} data-call-action="more-below" onMouseDown={e => e.preventDefault()} onClick={() => {
       dismissed.current = true;
+      if (target.current) target.current.style.removeProperty("margin-bottom");
       setMode(null);
       const area = scroller?.current;
       const dockElement = dockRef?.current;

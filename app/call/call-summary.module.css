@@ -41,7 +41,7 @@
 .todoList input { appearance: none; flex: none; position: relative; width: 24px; height: 24px; border: 2px solid var(--c-control); border-radius: 4px; background: var(--c-card); margin: 3px 0 0; cursor: pointer; }
 .todoList input:checked { background: var(--c-accent); border-color: var(--c-accent); }
 .todoList input:checked::after { content: ""; position: absolute; width: 7px; height: 13px; border: solid var(--c-card); border-width: 0 2px 2px 0; transform: rotate(45deg); top: 1px; left: 6px; }
-.todoText { color: var(--c-ink); }
+.todoText { color: var(--c-ink); min-width: 0; overflow-wrap: anywhere; }
 .saveError { font-weight: 700; color: var(--c-ink); }
 .tabs { display: flex; gap: 0; border: 1.5px solid var(--c-control); border-radius: var(--r-control); background: var(--c-card); }
 .tab { flex: 1 1 0; min-width: 0; min-height: var(--h-button-bar); padding: var(--s-1); background: none; color: var(--c-ink); border: 0; border-radius: var(--r-control); text-align: center; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }

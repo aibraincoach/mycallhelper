@@ -308,3 +308,22 @@ test.describe("R4 false alarm (#85)", () => {
     await expect(page.getByTestId("call-row-label").first()).toHaveAttribute("data-verdict", "stop");
   });
 });
+
+test("an unchecked saved call never reassures in the summary, list or read aloud", async ({ page }) => {
+  const saved = record("unchecked-whole", {
+    verdict: "ok", reasons: [], checked: undefined, checkedUpTo: undefined, summaryFailed: true,
+  });
+  await putCall(page, saved);
+  await openSummary(page, "unchecked-whole");
+  await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "unchecked");
+  await expect(page.getByTestId("verdict-card")).toContainText("I couldn't check this call");
+  await expect(page.getByText(/No warning signs/i)).toHaveCount(0);
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await expect(page.getByText(saved.title as string)).toBeVisible();
+  await expect(page.getByText(/No warning signs/i)).toHaveCount(0);
+  const { summarySpeechText } = await import("../lib/call/read-aloud");
+  const speech = summarySpeechText(saved as unknown as import("../lib/db").CallRecord);
+  expect(speech).toContain("I couldn't check this call");
+  expect(speech).not.toMatch(/No warning signs/i);
+});
