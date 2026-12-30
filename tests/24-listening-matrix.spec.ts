@@ -50,7 +50,28 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     await card("status-stop");
     if(width>=600 && width<1024 && height>=500) {
       await expect(page.getByTestId("live-strip")).toHaveCount(0);
-      await expect(page.locator(".v5-stop-word")).toBeInViewport();
+      await expect(page.locator(".v5-stop-word")).toBeInViewport({ratio:1});
+      await expect(page.locator(".v5-stop-hangup")).toBeInViewport({ratio:1});
+      const note=page.getByTestId("note").last();
+      await expect(note).toHaveAttribute("data-newest","true");
+      await expect(note).toHaveAttribute("data-v5-warning-note","stop");
+      const geometry=await page.evaluate(()=>{
+        const newest=document.querySelector('[data-newest="true"]')!.getBoundingClientRect();
+        const list=document.querySelector(".note-list")!.getBoundingClientRect();
+        const cue=document.querySelector('[data-testid="more-below"]')?.getBoundingClientRect();
+        const actions=[...document.querySelectorAll(".v5-listening > .v5-call-actions [data-v5-button]")].map(el=>el.getBoundingClientRect());
+        const body=document.querySelector("[data-listening-body]")!.getBoundingClientRect();
+        const overlap=(a:DOMRect,b:DOMRect)=>a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
+        const words=[...document.querySelectorAll("[data-v5-note]")].flatMap(el=>{
+          const range=document.createRange(); range.selectNodeContents(el);
+          return [...range.getClientRects()].filter(r=>r.top<body.bottom && r.bottom>body.top).map(r=>new DOMRect(r.left,Math.max(r.top,body.top),r.width,Math.min(r.bottom,body.bottom)-Math.max(r.top,body.top)));
+        });
+        return {newestGap:newest.top-list.top,cueMode:document.querySelector(".v5-more-wrap")?.getAttribute("data-mode"),gap:cue?Math.min(...actions.map(a=>a.top-cue.bottom)):null,overlap:cue?actions.some(a=>overlap(a,cue)):false,notesOverlap:cue?words.some(r=>overlap(r,cue)):false};
+      });
+      console.log("tablet STOP cue",width,height,textStep,geometry);
+      expect(geometry.newestGap).toBeCloseTo(0,0);
+      expect(geometry.overlap).toBe(false);
+      expect(geometry.notesOverlap).toBe(false);
       if(contrast==="normal" && ((width===800 && height===720 && textStep===0)||(width===1000 && height===630 && textStep===0)||(width===820 && height===1180 && textStep===4))) {
         await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
         await page.screenshot({path:`proof/v5/step-6/tablet-stop-${width}x${height}-${100+25*textStep}.png`});

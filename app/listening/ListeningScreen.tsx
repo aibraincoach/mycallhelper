@@ -1852,7 +1852,12 @@ export function ListeningScreen() {
         const bottom = Math.min(rect.bottom, notePanel?.bottom ?? rect.bottom);
         return bottom > top && bottom > edge - 64 && top < edge;
       });
-      const blocked = headingBlocked || cueCoversControl(body, edge - 64, edge);
+      const tabletColumn = !wideCall && !sideRail && !phoneLayout;
+      const noteBlocked = tabletColumn && [...body.querySelectorAll("[data-v5-note]")].some(node => {
+        const rect = node.getBoundingClientRect();
+        return rect.bottom > edge - 64 && rect.top < edge;
+      });
+      const blocked = headingBlocked || noteBlocked || cueCoversControl(body, edge - 64, edge);
       setMoreBelowMode(blocked ? "row" : "pill");
       const position = { left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge };
       setMoreBelowPosition(previous => previous.left === position.left && previous.width === position.width && previous.bottom === position.bottom ? previous : position);

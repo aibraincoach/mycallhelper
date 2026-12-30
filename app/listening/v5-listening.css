@@ -133,7 +133,10 @@ main.page:has(.v5-listening) { padding: 0; }
   .v5-listening .v5-notes-column { flex: none; min-height: 0; }
   .v5-listening .note-scroll { overflow: visible; mask-image: none; }
   .v5-listening > .v5-call-actions { flex: none; align-self: flex-start; width: 280px; margin: 0 0 var(--s-3) var(--s-5); flex-direction: column; }
-  .v5-listening[data-level="stop"] .note-list { margin-top: 0; }
+  .v5-listening[data-level="stop"] .note-list { margin-top: 0; display: flex; flex-direction: column; }
+  .v5-listening[data-level="stop"] .note-list [data-newest="true"] { order: -1; }
+  .v5-listening > .v5-more-wrap[data-mode="row"] { margin-bottom: var(--s-2); }
+  .v5-listening-body { overflow-anchor: none; }
 }
 
 @media (min-width: 600px) {
