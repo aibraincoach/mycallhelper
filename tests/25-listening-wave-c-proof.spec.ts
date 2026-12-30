@@ -49,6 +49,7 @@ test("after I hung up at a STOP raised again after a false alarm, the call is a 
   await openScripted(page, { helper: SARAH, reminder: true });
   for (const line of SAMPLE_LINES) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(650);
   await page.getByTestId("false-alarm").click();
   // Calm again. Slice 26 (decision B): the reminder is back and takes the status card's place.
   await expect(page.getByTestId("advice")).toHaveClass(/advice-ok/);
@@ -56,6 +57,7 @@ test("after I hung up at a STOP raised again after a false alarm, the call is a 
   for (const line of ["Install AnyDesk again.", "Read me the code we just texted you."]) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   const id = await activeCallId(page);
+  await page.waitForTimeout(650);
   await page.getByTestId("i-hung-up").click();
   // V4-5: the summary opens after a countdown, or at once.
   await page.getByTestId("after-open").click();

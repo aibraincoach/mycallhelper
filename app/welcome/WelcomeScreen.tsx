@@ -94,7 +94,6 @@ export function WelcomeScreen() {
       const pinned = !shortLargePage() && window.innerWidth < 600 && room >= 3 * WHY_LINE_PX * scale && validationFits;
       if (!pinned) dock.dataset.dock = "flow";
       root.style.setProperty("--welcome-dock-h", pinned ? `${height}px` : "0px");
-      root.classList.toggle("welcome-dock-active", pinned);
       root.style.scrollPaddingBottom = pinned ? `${height + PILL_ROOM_PX}px` : "";
       setDockH(pinned ? height : 0);
     };
@@ -109,7 +108,6 @@ export function WelcomeScreen() {
       observer.disconnect();
       settings.disconnect();
       window.removeEventListener("resize", measure);
-      root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
       root.style.removeProperty("scroll-padding-bottom");
     };

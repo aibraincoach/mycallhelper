@@ -50,7 +50,7 @@
 .v5Done { width: 100%; margin-top: var(--s-2); }
 .v5Sheet .languageRow { border-top: 1px solid var(--c-line); padding: var(--s-2) 0; gap: var(--s-1); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .v5Sheet .rowLabel, .v5Sheet .languageSelect { font: inherit; color: var(--c-ink); }
-.v5Sheet .languageSelect { background: var(--c-card); border: 1.5px solid var(--c-control); border-radius: var(--r-control); min-height: var(--h-button-bar); max-width: 100%; }
+.v5Sheet .languageSelect { background: var(--c-card); border: 1.5px solid var(--c-control); border-radius: var(--r-control); min-height: var(--h-button-bar); max-width: 100%; padding-inline: var(--s-1); }
 @media (max-width: 699.98px) {
   .v5Sheet[data-open="true"] { inset: auto 0 0; width: 100%; transform: none; max-height: calc(100dvh - var(--s-2)); border-radius: var(--r-card) var(--r-card) 0 0; }
   .v5Content { padding: var(--s-3) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }

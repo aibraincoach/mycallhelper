@@ -61,7 +61,7 @@ async function audit(page: Page, state: string, info: TestInfo) {
         for(const child of node.childNodes){
           if(child.nodeType!==Node.TEXT_NODE)continue;
           const text=child.textContent??"";
-          for(const word of text.matchAll(/\p{L}{2,}(?:[’']\p{L}+)* /gu)){
+          for(const word of text.matchAll(/\p{L}{2,}(?:[’']\p{L}+)*/gu)){
             const range=document.createRange();
             range.setStart(child,word.index!);
             range.setEnd(child,word.index!+word[0].trimEnd().length);
@@ -210,7 +210,7 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
     await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
     await visit(APP,"privacy-panel","privacy-notice");
     await page.setExtraHTTPHeaders({});
-    await page.clock.setFixedTime(new Date());
+    await page.clock.install({time: new Date()});
     await routeChecks(page,sampleReply);
     await openScripted(page,{helper:null,reminder:true});
     await capture("listening-reminder");
