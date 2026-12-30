@@ -290,6 +290,7 @@ export const frReviewed: ReviewedFlags = {
   "summary.tabsLabel": true,
   "summary.tabSummary": true,
   "summary.tabEverything": true,
+  "summary.noNotes": true,
   "summary.aboutTitle": true,
   "summary.warningsTitle": true,
   "summary.moreWarnings": true,
