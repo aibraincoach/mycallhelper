@@ -85,7 +85,9 @@ for (const [w, h, step, lang] of PLACES) {
     expect([two.height, two.heading], "nothing moves").toEqual([one.height, one.heading]);
     await hear(page, 3, () => expect(page.getByTestId("note-tag-careful")).toHaveCount(3, { timeout: 10_000 }));
     const four = await hear(page, 4, () => expect.poll(async () => (await look(page)).quotes, { timeout: 10_000 }).toEqual([OTHER.quote]));
-    expect(four.height).toBeGreaterThan(0);
+    // V5 SPEC 142: the card keeps the height of its words. The replacement reason remains whole.
+    await expect(page.getByTestId("status-careful")).toContainText(OTHER.why);
+    expect(await page.getByTestId("status-careful").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
     await expect(page.getByTestId("note-said")).toHaveCount(1, { timeout: 8000 });
     const line = await page.getByTestId("note-said").evaluate((el) => {
       const why = el.querySelector<HTMLElement>(".v5-note-why")!;
@@ -123,7 +125,8 @@ for (const [w, h, step, lang] of PLACES) {
     const three = await hear(page, 3, () => expect.poll(async () => (await look(page)).quotes, { timeout: 10_000 }).toEqual([NOW.quote]));
     expect(one.quotes).toEqual([CUT.quote]);
     expect(two.height).toBeGreaterThanOrEqual(one.height);
-    expect(three.height).toBeLessThanOrEqual(two.height);
+    await expect(page.getByTestId("status-careful")).toContainText(NOW.why);
+    expect(await page.getByTestId("status-careful").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
     await expect.poll(async () => (await look(page)).tagged, { timeout: 8000 }).toEqual([NOTES[2], NOTES[3], NOTES[4]]);
     console.log(`477 plain ${w}x${h}@${100 + step * 25} ${lang}: card ${calm.height} -> ${one.height} -> ${two.height} -> ${three.height}, notes ${one.heading - calm.heading} down, then ${two.heading - one.heading}, ${three.heading - two.heading}`);
   });

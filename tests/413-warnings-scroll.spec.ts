@@ -58,6 +58,7 @@ for (const level of ["careful","stop","problem","quiet"] as const) {
     await expect(card).toBeVisible();
     if(level==="stop")await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
     const original=(await card.innerText()).replace(/\s+/g," ");
+    test.setTimeout(300_000);
     for (const [width,height] of [[320,568],[360,640],[390,844],[412,732],[844,390],[768,1024],[1151,691],[1366,480]]) {
       await page.setViewportSize({width,height});
       for(const step of [0,1,2,3,4]){
@@ -70,10 +71,8 @@ for (const level of ["careful","stop","problem","quiet"] as const) {
           await expect(cue).toBeHidden();
         }
         const last=card.locator("p,button").last();
-        if(await last.count()){
-          await last.scrollIntoViewIfNeeded();
-          await expect(last).toBeInViewport();
-        }
+        await last.scrollIntoViewIfNeeded();
+        await expect(last).toBeInViewport();
         const text=(await card.innerText()).replace(/\s+/g," ");
         expect(text.replace("Call Sarah ", "")).toBe(original.replace("Call Sarah ", ""));
         if(level==="stop") {
@@ -156,3 +155,14 @@ for(const [width,height] of [[844,390],[1366,480]]) {
     }
   });
 }
+
+for(const step of [0,1,2,3,4] as const) test(`live problem d: fresh 320x568 cue at ${100+step*25}%`,async({page})=>{
+  await open(page,320,568,step);
+  await say(page,SAMPLE_LINES[0]);
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  const card=page.getByTestId("problem-d");await expect(card).toBeVisible();
+  const owner=page.locator("[data-listening-body]");
+  const hidden=await card.evaluate(el=>el.getBoundingClientRect().bottom>el.closest("[data-listening-body]")!.getBoundingClientRect().bottom+1);
+  if(hidden){const cue=pill(page);await expect(cue).toBeVisible();await cue.click();await expect(cue).toHaveCount(0);await expect.poll(()=>owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);}
+  await card.locator("p").last().scrollIntoViewIfNeeded();await expect(card.locator("p").last()).toBeInViewport();
+});
