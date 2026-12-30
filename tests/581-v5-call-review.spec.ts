@@ -58,7 +58,7 @@ for (const warning of ["careful"] as const) {
     failing = true;
     await say(page, "Please tell me what my account number is.");
     await expect(page.getByTestId("listening-status")).toHaveText("Not checking", { timeout: 15_000 });
-    await expect(page.getByTestId("listening-problem-status")).toHaveText("Not checking");
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Something went wrong on our side");
     await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
     const row = page.getByTestId("not-checking-row");

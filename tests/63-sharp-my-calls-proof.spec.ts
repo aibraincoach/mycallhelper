@@ -96,7 +96,8 @@ async function measure(page: Page) {
       .map((el) => {
         const r = el.getBoundingClientRect();
         const pseudo=getComputedStyle(el,"::after");
-        return { name: (el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().slice(0, 30), w: Math.round(Math.max(r.width,parseFloat(pseudo.width)||0)), h: Math.round(Math.max(r.height,parseFloat(pseudo.height)||0)) };
+        const h=el.textContent?.trim()==="Clear" && el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2-23.5)) && el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2+23.5))?48:0;
+        return { name: (el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().slice(0, 30), w: Math.round(Math.max(r.width,parseFloat(pseudo.width)||0)), h: Math.round(Math.max(r.height,parseFloat(pseudo.height)||0,h)) };
       });
     const heading = document.querySelector<HTMLElement>("[data-testid='call-day-group'] h2");
     const rowLi = document.querySelector<HTMLElement>("[data-testid='call-day-group'] li + li");

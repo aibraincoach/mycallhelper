@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
-import { previewLang } from "./i18n-helpers";
+import { previewLang, seed, seededCalls } from "./i18n-helpers";
 import { FIRST_VISIT_KEY } from "@/lib/firstVisit";
 
 // The app name touches the first button on narrow phones. Measured, not a width
@@ -105,34 +105,26 @@ test("topbar buttons never shrink when the text grows", async ({ page }) => {
 });
 
 // After the first visit "My calls" is in the bar too: that is where the words ran into it.
-for (const width of [320, 360, 390]) {
-  for (const step of [0, 4] as const) {
-    test(`topbar with My calls ${width} step ${step}: words clear or mark only`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 640 });
-      await seedSettings(page, { textStep: step, contrast: "normal" });
-      await page.addInitScript((key) => localStorage.setItem(key, "1"), FIRST_VISIT_KEY);
-      await page.goto(`${APP}welcome?mode=edit`);
-      await waitForHydration(page);
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page.getByTestId("top-bar-my-calls")).toBeHidden();
-      const m = await page.getByTestId("top-bar").evaluate((el) => {
-        const title = el.querySelector('[data-testid="top-bar-title"]');
-        const range = document.createRange();
-        if (title) range.selectNodeContents(title);
-        const first = el.lastElementChild!.firstElementChild!.getBoundingClientRect();
-        return {
-          markOnly: !title || !title.getClientRects().length,
-          gap: first.left - range.getBoundingClientRect().right,
-          mark: el.querySelector('[data-testid="top-bar-brand"] img')!.getBoundingClientRect().width,
-        };
-      });
-      console.log("459", width, step, JSON.stringify(m));
-      expect(m.mark).toBeCloseTo(32, 0);
-      if (!m.markOnly) expect(m.gap, "words 8px clear of My calls").toBeGreaterThanOrEqual(8);
-      if (width === 320 && step === 4) expect(m.markOnly).toBe(true);
+for (const width of [320,360,390,600,768]) for(const step of [0,1,2,3,4]) for(const contrast of ["normal","high"] as const) {
+  test(`topbar with My calls ${width} step ${step} ${contrast}: route and hit areas`,async({page})=>{
+    await page.setViewportSize({width,height:640});await seedSettings(page,{textStep:step,contrast});
+    await seed(page,{helper:null,calls:[seededCalls("en").ok]});
+    await page.goto(`${APP}welcome?mode=edit`);await waitForHydration(page);await page.evaluate(()=>document.fonts.ready);
+    const myCalls=page.getByTestId("top-bar-my-calls"),brand=page.getByTestId("top-bar-brand");
+    if(width<600){await expect(myCalls).toBeHidden();expect(await page.getByRole("link",{name:"My calls",exact:true}).count()).toBe(0);}
+    else await expect(myCalls).toBeVisible();
+    const metrics=await page.getByTestId("top-bar").evaluate(el=>{
+      const controls=[...el.querySelectorAll("a,button")].filter(e=>e.getClientRects().length);
+      const bounds=controls.map(e=>{const r=e.getBoundingClientRect();const mark=e.matches('[data-mark-only="true"]');return {id:e.getAttribute("data-testid"),left:r.left-(mark?6:0),right:r.right+(mark?6:0),top:r.top,bottom:r.bottom};});
+      return {bounds,overlap:bounds.flatMap((a,i)=>bounds.slice(i+1).filter(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top).map(b=>[a.id,b.id]))};
     });
-  }
+    expect(metrics.overlap).toEqual([]);for(const b of metrics.bounds) expect(b.bottom-b.top).toBeGreaterThanOrEqual(48);
+    await expect(brand).toHaveAttribute("href","/my-calls");await brand.click();await expect(page).toHaveURL(/\/my-calls$/);
+  });
 }
+test("brand without a saved call returns to front page",async({page})=>{
+  await page.goto(`${APP}welcome?mode=edit`);await waitForHydration(page);const brand=page.getByTestId("top-bar-brand");await expect(brand).toHaveAttribute("href","/");await brand.click();await expect(page).toHaveURL(/\/$/);
+});
 
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 

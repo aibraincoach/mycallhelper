@@ -56,7 +56,7 @@ test.describe("My calls phone (item 5, V5)", () => {
       const meta = row.querySelector('[class*="listMeta"]')!;
       const status = row.querySelector('[data-testid="call-row-label"]')!;
       const dot = status.querySelector('[class*="statusDot"]')!;
-      const heading = groups[0].querySelector("h3")!;
+      const heading = groups[0].querySelector("h2")!;
       const border = (el: Element, edge: "top" | "bottom") => {
         const cs = getComputedStyle(el);
         return edge === "top"
