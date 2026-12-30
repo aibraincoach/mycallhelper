@@ -285,7 +285,7 @@ export function ListeningScreen() {
     const query = window.matchMedia("(max-width: 599.98px)");
     const wide = window.matchMedia("(min-width: 1024px)");
     const rail = window.matchMedia("(min-width: 640px) and (max-height: 499.98px)");
-    const short = window.matchMedia("(max-width: 599.98px) and (max-height: 599.98px)");
+    const short = window.matchMedia("(max-width: 599.98px) and (max-height: 640px)");
     const shortLaptop = window.matchMedia("(min-width: 600px) and (max-height: 699.98px)");
     const update = () => {
       setPhoneLayout(query.matches);
@@ -1852,7 +1852,7 @@ export function ListeningScreen() {
         const bottom = Math.min(rect.bottom, notePanel?.bottom ?? rect.bottom);
         return bottom > top && bottom > edge - 64 && top < edge;
       });
-      const tabletColumn = !wideCall && !sideRail && !phoneLayout;
+      const tabletColumn = !wideCall && !sideRail;
       const noteBlocked = tabletColumn && [...body.querySelectorAll("[data-v5-note]")].some(node => {
         const rect = node.getBoundingClientRect();
         return rect.bottom > edge - 64 && rect.top < edge;
@@ -1875,11 +1875,13 @@ export function ListeningScreen() {
         body.style.setProperty("--v5-cue-reserve", "72px");
       }
     };
+    let userScroll = false;
+    const markScroll = () => { userScroll = true; };
     const scroll = () => {
       const top = body.scrollTop;
       if (Math.abs(top - before) < 1) return;
       before = top;
-      if (top <= 0) return; // the new-card reset above is not a person's scroll
+      if (top <= 0 || !userScroll) return;
       moreBelowDismissed.current = true;
       setMoreBelow(false);
     };
@@ -1910,11 +1912,13 @@ export function ListeningScreen() {
     settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     window.addEventListener("resize", update);
     body.addEventListener("scroll", scroll, { passive: true });
+    for(const event of ["wheel","touchmove","keydown","pointerdown"])body.addEventListener(event,markScroll,{passive:true});
     return () => {
       resize.disconnect(); settings.disconnect(); noteChanges.disconnect(); noteListChanges.disconnect();
       notePanel?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       body.removeEventListener("scroll", scroll);
+      for(const event of ["wheel","touchmove","keydown","pointerdown"])body.removeEventListener(event,markScroll);
       body.style.removeProperty("--v5-cue-reserve");
       moreBelowReserved.current = false;
     };
@@ -1924,7 +1928,7 @@ export function ListeningScreen() {
     style={moreBelowMode === "pill" ? moreBelowPosition : undefined}>
     <button type="button" className="v5-more-below" data-testid="more-below" data-call-action="more-below" onClick={() => {
       const body = wideCall ? statusScrollRef.current : bodyRef.current;
-      if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 64) });
+      if (body) { moreBelowDismissed.current=true; setMoreBelow(false); body.scrollBy({top:Math.max(48,body.clientHeight-64)}); }
     }}>{t.pageScroll.moreBelow} ↓</button>
   </div>;
 
@@ -2063,7 +2067,7 @@ export function ListeningScreen() {
         <div className="v5-notes-column">
           <h2>{words.v5.notesTitle}</h2>
           <NotesPanel state={levelState} segments={allSegments} quotes={highlightQuotes}
-            voicesNote={words.notes.voicesNote} times={noteTimesRef.current} startedAt={callStartIso} saveFailed={noteSaveFailed} view="notes" />
+            voicesNote={words.notes.voicesNote} times={noteTimesRef.current} startedAt={callStartIso} saveFailed={noteSaveFailed} view="notes" newestFirst={stopShowing && !wideCall && !sideRail && !phoneLayout} />
           {liveShown && <LiveWords place="bar" segments={allSegments} muted={notHearing} />}
         </div>
       </div>

@@ -52,7 +52,7 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
       await expect(page.getByTestId("live-strip")).toHaveCount(0);
       await expect(page.locator(".v5-stop-word")).toBeInViewport({ratio:1});
       await expect(page.locator(".v5-stop-hangup")).toBeInViewport({ratio:1});
-      const note=page.getByTestId("note").last();
+      const note=page.getByTestId("note").first();
       await expect(note).toHaveAttribute("data-newest","true");
       await expect(note).toHaveAttribute("data-v5-warning-note","stop");
       const geometry=await page.evaluate(()=>{
@@ -74,7 +74,12 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
       expect(geometry.notesOverlap).toBe(false);
       if(contrast==="normal" && ((width===800 && height===720 && textStep===0)||(width===1000 && height===630 && textStep===0)||(width===820 && height===1180 && textStep===4))) {
         await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
-        await page.screenshot({path:`proof/v5/step-6/tablet-stop-${width}x${height}-${100+25*textStep}.png`});
+        const path = `proof/v5/step-6/tablet-stop-${width}x${height}-${100+25*textStep}`;
+        await page.screenshot({path:`${path}.png`});
+        await page.getByTestId("more-below").click();
+        await note.scrollIntoViewIfNeeded();
+        await expect(note).toBeInViewport({ratio:1});
+        await page.screenshot({path:`${path}-scrolled.png`});
       }
     }
     await expect(stop).toHaveCount(0);

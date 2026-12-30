@@ -339,20 +339,25 @@ test("pictures", async ({ browser }) => {
   }
 });
 
-test("V5 phone note proof, calm and Be careful",async({page},info)=>{
-  await openCard(page,"calm");
-  await page.setViewportSize({width:320,height:568});
-  for(const level of ["calm","careful"]){
-    if(level==="careful"){
-      await say(page,SAMPLE_LINES[1]);
-      await expect(page.getByTestId("status-careful")).toBeVisible();
-    }
-    for(const step of [0,4]){
-      await page.evaluate(step=>document.documentElement.dataset.textStep=String(step),step);
-      await page.locator("[data-listening-body]").evaluate(el=>el.scrollTop=0);
-      await page.screenshot({path:`proof/v5/step-6/phone-${level}-320x568-${100+25*step}.png`});
-      await page.getByTestId("note").last().scrollIntoViewIfNeeded();
-      await expect(page.getByTestId("note").last()).toBeInViewport();
-    }
-  }
-});
+for (const level of ["calm", "careful"] as const) for (const step of [0, 4]) {
+  test(`V5 phone note proof ${level} ${100 + 25 * step}%`, async ({ page }) => {
+    await openCard(page, level);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(step => document.documentElement.dataset.textStep = String(step), step);
+    const body = page.locator("[data-listening-body]");
+    const list = page.getByTestId("note-scroll");
+    await expect.poll(() => body.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+    await expect.poll(() => body.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(page.getByTestId("more-below")).toBeVisible();
+    await expect.poll(() => list.evaluate(el => getComputedStyle(el).overflowY)).toBe("visible");
+    const path = `proof/v5/step-6/phone-${level}-320x568-${100 + 25 * step}`;
+    await page.screenshot({ path: `${path}.png` });
+    await page.getByTestId("more-below").click();
+    await body.hover();
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(() => body.evaluate(el => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true);
+    await expect(page.getByTestId("note").last()).toBeInViewport();
+    await expect(page.getByTestId("live-strip")).toBeInViewport();
+    await page.screenshot({ path: `${path}-scrolled.png` });
+  });
+}

@@ -52,6 +52,7 @@ main.page:has(.v5-listening) { padding: 0; }
 }
 .v5-call-link.v5-stop-link { color: var(--c-card); font-size: var(--t-small); font-weight: 400; line-height: calc(24 / 17); }
 .v5-warning-space .v5-call-link { margin-top: var(--s-2); }
+.v5-warning-space [data-testid="false-alarm"] { display: block; width: fit-content; }
 .v5-listening .v5-stop-email { display: flex; font-size: var(--t-body); font-weight: 700; color: var(--c-card); margin-top: var(--s-1); }
 .v5-after-status { margin-top: var(--s-2); }
 .v5-recovery-row { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-2); }
@@ -72,6 +73,7 @@ main.page:has(.v5-listening) { padding: 0; }
 .v5-end-slot > [data-v5-button]::before { content: attr(data-end-alt); visibility: hidden; grid-area: 1 / 1; }
 .v5-end-label { grid-area: 1 / 1; }
 .v5-call-actions [data-v5-button="stop-main"] { background: var(--c-stop); color: var(--c-card); }
+.v5-listening [data-testid="stop-call"] { overflow-wrap: anywhere; min-width: 0; }
 .v5-call-actions [data-v5-button="stop-plain"] { background: var(--c-card); color: var(--c-ink); border: 1.5px solid var(--c-control); }
 .v5-notes-column { display: flex; flex-direction: column; gap: var(--s-2); flex: 1 1 180px; min-height: 140px; }
 .v5-notes-column > h2 { flex: none; }
@@ -124,9 +126,9 @@ main.page:has(.v5-listening) { padding: 0; }
   .v5-listening > .v5-end-actions { flex-direction: column; gap: var(--s-2); }
   .v5-listening > .v5-stop-actions p { font-size: var(--t-body); }
   .v5-listening .note-list li { padding-inline: var(--s-1); }
-  html:is([data-text-step="3"], [data-text-step="4"]) .v5-notes-column { flex: none; }
+  .v5-notes-column[data-notes-flow="true"] { flex: none; min-height: 0; }
+  .v5-notes-column[data-notes-flow="true"] .note-scroll { overflow: visible; mask-image: none; }
   .v5-notes-column { min-height: calc(var(--v5-newest-note-height, 0px) + var(--t-title) * 1.31 + var(--s-2)); }
-  html:is([data-text-step="3"], [data-text-step="4"]) .v5-listening .note-scroll { overflow: visible; mask-image: none; }
 }
 
 @media (min-width: 600px) and (max-width: 1023.98px) {
@@ -135,7 +137,7 @@ main.page:has(.v5-listening) { padding: 0; }
   .v5-listening .note-scroll { overflow: visible; mask-image: none; }
   .v5-listening > .v5-call-actions { flex: none; align-self: flex-start; width: 280px; margin: 0 0 var(--s-3) var(--s-5); flex-direction: column; }
   .v5-listening[data-level="stop"] .note-list { margin-top: 0; display: flex; flex-direction: column; }
-  .v5-listening[data-level="stop"] .note-list [data-newest="true"] { order: -1; }
+
   .v5-listening > .v5-more-wrap[data-mode="row"] { margin-bottom: var(--s-2); }
   .v5-listening-body { overflow-anchor: none; }
 }
@@ -167,13 +169,16 @@ main.page:has(.v5-listening) { padding: 0; }
     width: 320px; min-height: max(56px, calc(min(var(--t-body), 32px) + 32px));
     padding-block: 0; font-size: min(var(--t-body), 32px); line-height: 1;
   }
+  .v5-listening > .v5-call-actions [data-testid="stop-call"] {
+    line-height: 1.25; padding-block: 8px;
+  }
   .v5-listening .v5-stop-word { font-size: min(calc(52px * var(--text-scale)), 80px); }
 }
 
 /* The cue can be a fixed pill, or a separate row clear of a heading.
    Neither placement changes either action slot. */
 .v5-more-wrap[data-mode="row"] {
-  height: 48px; padding: 0; background: var(--c-card);
+  display: flex; align-items: stretch; flex-shrink: 0; height: 48px; padding: 0; background: var(--c-card);
 }
 .v5-more-wrap[data-mode="row"] .v5-more-below {
   height: 48px; min-height: 48px; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; line-height: 1.2;

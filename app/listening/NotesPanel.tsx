@@ -28,15 +28,18 @@ type Props = {
   saveFailed?: boolean;
   /** ISO time the call started, for the time of a reason's own line (issue 477). */
   startedAt?: string;
+  newestFirst?: boolean;
 };
 
-export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed }: Props) {
+export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed, newestFirst = false }: Props) {
   const words = useT().listening.notes;
   const { title: carefulLabel, theySaid } = useT().listening.advice.careful;
   const f = useT().format;
   const stopLabel = useT().listening.v4.stop.word;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
+  const outerFollowRef = useRef(false);
+  const outerTopRef = useRef(0);
   /** The scrollTop the last onScroll saw (after any snap or follow), to tell up from down. */
   const lastTopRef = useRef(0);
   const [scrolled, setScrolled] = useState(false);
@@ -47,10 +50,18 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const newest = panel?.querySelector<HTMLElement>('[data-newest="true"]');
     if (!panel || !newest) return;
     const update = () => {
+      const column=panel.closest<HTMLElement>(".v5-notes-column")!;
+      const required=[...column.children].filter(el=>!el.matches(".notes")).reduce((sum,el)=>sum+el.getBoundingClientRect().height,0)+newest.offsetHeight+32;
+      const body=column.closest<HTMLElement>("[data-listening-body]")!;
+      const status=body.querySelector(".v5-status-column")!.getBoundingClientRect();
+      const narrow=window.innerWidth<600;
+      const available=body.clientHeight-status.height-24;
+      column.dataset.notesFlow=String(narrow && available<required);
       panel.closest<HTMLElement>(".notes")?.style.setProperty("--v5-newest-note-height", `${newest.offsetHeight}px`);
     };
     const observer = new ResizeObserver(update);
     observer.observe(newest);
+    observer.observe(panel.closest("[data-listening-body]")!);
     update();
     return () => {
       observer.disconnect();
@@ -69,8 +80,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const syncFade = () => {
     const el = listRef.current;
     if (!el) return;
-    const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
-    const last = all[all.length - 1];
+    const last = el.querySelector<HTMLElement>('[data-newest="true"]');
     if (el.scrollTop > 0 && last) {
       const lastTop = last.getBoundingClientRect().top - el.getBoundingClientRect().top;
       const fade = Math.max(0, Math.min(64, Math.round(lastTop)));
@@ -83,11 +93,18 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const follow = () => {
     const el = listRef.current;
     if (!el) return;
+    if (getComputedStyle(el).overflowY === "visible") {
+      const body = el.closest<HTMLElement>("[data-listening-body]");
+      if (body && outerFollowRef.current) {
+        body.scrollTop = body.scrollHeight;
+        outerTopRef.current = body.scrollTop;
+      }
+      return;
+    }
     // Designer ruling 18:14Z: when the newest note is taller than the panel
     // (320x500 at 200%), show it from its FIRST line — the older notes above give way —
     // instead of scrolling to its end. Shorter notes still stick to the newest line.
-    const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
-    const last = all[all.length - 1];
+    const last = el.querySelector<HTMLElement>('[data-newest="true"]');
     if (last && last.offsetHeight > el.clientHeight) {
       el.scrollTop += last.getBoundingClientRect().top - el.getBoundingClientRect().top;
     } else {
@@ -108,6 +125,35 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     userRef.current = true;
     userAtRef.current = performance.now();
   };
+
+  useLayoutEffect(() => {
+    outerFollowRef.current = false;
+  }, [state.level, view]);
+
+  useEffect(() => {
+    const panel = listRef.current;
+    const body = panel?.closest<HTMLElement>("[data-listening-body]");
+    if (!panel || !body) return;
+    const markOuter = () => {
+      if (getComputedStyle(panel).overflowY === "visible") markUser();
+    };
+    const onOuterScroll = () => {
+      const top = body.scrollTop;
+      const previous = outerTopRef.current;
+      outerTopRef.current = top;
+      if (getComputedStyle(panel).overflowY !== "visible" || !userRef.current || top === previous) return;
+      outerFollowRef.current = top > previous && top + body.clientHeight >= body.scrollHeight - 4;
+      followRef.current = outerFollowRef.current;
+      userRef.current = false;
+    };
+    const inputs = ["wheel", "touchmove", "keydown", "pointerdown"];
+    for (const input of inputs) body.addEventListener(input, markOuter, { passive: true });
+    body.addEventListener("scroll", onOuterScroll, { passive: true });
+    return () => {
+      for (const input of inputs) body.removeEventListener(input, markOuter);
+      body.removeEventListener("scroll", onOuterScroll);
+    };
+  }, [view]);
 
   const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
 
@@ -167,8 +213,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
       // A scroll can stop 2-4px short of the end and still count as "at the end" here; the
       // pill needs the end within 1px, so finish the move to the real end while following.
       // A newest note taller than the box keeps follow()'s rule (its first line shows).
-      const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
-      const last = all[all.length - 1];
+      const last = el.querySelector<HTMLElement>('[data-newest="true"]');
       if ((!last || last.offsetHeight <= el.clientHeight) && top + el.clientHeight < el.scrollHeight - 0.5) {
         el.scrollTop = el.scrollHeight;
       }
@@ -204,7 +249,8 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
         {view === "notes" ? (
           notes.length ? (
             <ul role="list" className="note-list" data-testid="note-list">
-              {notes.map((n, i) => {
+              {(newestFirst ? [notes.length-1,...notes.slice(0,-1).map((_,i)=>i)] : notes.map((_,i)=>i)).map(i => {
+                const n = notes[i];
                 const hotNote = !!n.careful;
                 const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;
                 const newest = i === notes.length - 1;

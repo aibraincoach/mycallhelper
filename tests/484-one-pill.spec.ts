@@ -39,7 +39,6 @@ for (const [lang, width, height, step, contrast] of [
     await expect(page.getByText(/Jump to newest|Aller à la plus récente|Ir a la más reciente/)).toHaveCount(0);
     await owner.evaluate(el=>{el.dispatchEvent(new WheelEvent("wheel",{deltaY:100,bubbles:true}));el.scrollTop=el.scrollHeight;});
     await expect.poll(seen).toBe(true);
-    if(!own)return;
     // From the end it follows new notes again.
     extra = 3;
     await say(page, SAMPLE_LINES[2]);
