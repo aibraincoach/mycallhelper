@@ -36,7 +36,7 @@ export function SavedTabs({
       // One-row state first: nowrap tabs report their natural widths.
       el.dataset.stacked = "false";
       const cs = getComputedStyle(el);
-      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
       const gap = parseFloat(cs.columnGap) || 0;
       const btns = [...el.querySelectorAll("button")];
       const need = btns.reduce((n, b) => n + b.scrollWidth, 0) + gap * Math.max(0, btns.length - 1);
@@ -44,7 +44,7 @@ export function SavedTabs({
       if (!parent) return;
       const pCS = getComputedStyle(parent);
       const avail = parent.clientWidth - parseFloat(pCS.paddingLeft) - parseFloat(pCS.paddingRight);
-      el.dataset.stacked = need + pad > avail ? "true" : "false";
+      el.dataset.stacked = need + pad > avail + 0.01 || btns.some(b => b.scrollWidth > b.clientWidth + 1) ? "true" : "false";
     };
     measure();
     const html = document.documentElement;
