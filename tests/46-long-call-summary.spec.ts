@@ -151,6 +151,13 @@ test.describe("R4 failed summary card", () => {
       });
       expect(m.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
       expect(m.button.h).toBeGreaterThanOrEqual(24);
+      await show.scrollIntoViewIfNeeded();
+      const hit=await show.evaluate(el=>{
+        const r=el.getBoundingClientRect(), x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+        return {height:r.height, pseudo:parseFloat(getComputedStyle(el,"::after").height)||0,top:el.contains(document.elementFromPoint(x,y-23.5)),bottom:el.contains(document.elementFromPoint(x,y+23.5))};
+      });
+      expect(Math.max(hit.height,hit.pseudo)).toBeGreaterThanOrEqual(48);
+      expect(hit.top&&hit.bottom).toBe(true);
       expect(m.deleteTop, "More menu remains near the top").toBeLessThan(300);
       fs.writeFileSync(`proof/failed-summary/after-${name}.json`, JSON.stringify(m));
       await page.screenshot({ path: `proof/failed-summary/after-${name}.png`, fullPage: true });
@@ -175,6 +182,7 @@ test.describe("R4 failed summary card", () => {
 test.describe("PR #115 review: keyboard", () => {
   test.use({ allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
   test("the button has the app's focus ring, and after the press focus is on the tab it opened", async ({ page }) => {
+    await page.setViewportSize({width:390,height:844});
     await page.route("**/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
     await seed(page, { ...CALL, id: "failed-focus", length: 540, fullText: DESIGNER_CALL });
     await page.goto(`${APP}call?id=failed-focus&writing=1`);
@@ -187,8 +195,7 @@ test.describe("PR #115 review: keyboard", () => {
     await page.waitForTimeout(650);
     await page.keyboard.press("Enter");
     const tab = page.getByRole("button", { name: "Everything said" });
-    if(await tab.count()) { await expect(tab).toHaveAttribute("aria-pressed", "true"); await expect(tab).toBeFocused(); }
-    else await expect(page.getByRole("heading",{name:"Everything said"})).toBeFocused();
+    await expect(tab).toHaveAttribute("aria-pressed", "true"); await expect(tab).toBeFocused();
   });
 });
 

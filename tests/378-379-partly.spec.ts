@@ -648,9 +648,16 @@ for (const [width, height, step] of [[390, 844, 0], [320, 568, 4]] as const) {
       console.log(`500 ${id} ${width}x${height} ${100 + step * 25}%: ${JSON.stringify(fit)}`);
       expect(fit.outside).toBe(false);
       expect(fit.height).toBeGreaterThan(0);
+      await button.scrollIntoViewIfNeeded();
+      const hit=await button.evaluate(el=>{
+        const r=el.getBoundingClientRect(), x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+        return {height:r.height, pseudo:parseFloat(getComputedStyle(el,"::after").height)||0,top:el.contains(document.elementFromPoint(x,y-23.5)),bottom:el.contains(document.elementFromPoint(x,y+23.5))};
+      });
+      expect(Math.max(hit.height,hit.pseudo)).toBeGreaterThanOrEqual(48);
+      expect(hit.top&&hit.bottom).toBe(true);
       expect(fit.buttonWidth).toBeLessThanOrEqual(fit.contentWidth + 1);
       expect(fit.beforeDate).toBe(true);
-      expect(fit.gap).toBeGreaterThanOrEqual(0);
+      expect(fit.gap).toBeCloseTo(16,0);
       expect(fit.decoration).toBe("underline");
       if (partly) await page.screenshot({ path: testInfo.outputPath(`partly-${width}-${100 + step * 25}.png`), fullPage: true });
       await button.click();

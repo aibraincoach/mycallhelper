@@ -46,6 +46,13 @@ for (const [width, height, step, contrast] of [[320, 568, 4, "normal"], [390, 84
       };
     });
     expect(fit.outside).toBe(false);
+    await button.scrollIntoViewIfNeeded();
+    const hit=await button.evaluate(el=>{
+      const r=el.getBoundingClientRect(), x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+      return {height:r.height, pseudo:parseFloat(getComputedStyle(el,"::after").height)||0,top:el.contains(document.elementFromPoint(x,y-23.5)),bottom:el.contains(document.elementFromPoint(x,y+23.5))};
+    });
+    expect(Math.max(hit.height,hit.pseudo)).toBeGreaterThanOrEqual(48);
+    expect(hit.top&&hit.bottom).toBe(true);
     const gap=await button.evaluate(el=>el.getBoundingClientRect().top-el.previousElementSibling!.getBoundingClientRect().bottom);
     expect(gap).toBeCloseTo(16,0);
     await expect(button).toHaveCSS("text-decoration-line","underline");
