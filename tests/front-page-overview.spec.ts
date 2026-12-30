@@ -3,82 +3,58 @@ import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 // Owner order 2026-12-21: the front page at / is the product overview that lived on
 // antiscamtools.tech (that repo's tag backup-pre-takedown-2026-12-21T0125), word for word,
-// plus a sourced "Why it matters" section. These are the old page's exact words: change them
+// plus a sourced "Scams cost older people billions" section. These are the old page's exact words: change them
 // only with a later written order from the owner.
 // Owner order 2026-12-25 (#374, #344): the dollar figure and the privacy lines below.
-const OLD_WORDS = [
-  "Free",
-  "No sign-in. Works in your browser.",
-  "A calm second pair of ears on every phone call.",
-  "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
-  "I don't keep a recording. Your notes are saved on your device.",
-  "The tool",
-  "Help on the phone, in big type.",
-  "Put your call on speaker next to an iPad or laptop and press Start listening. Notes appear in plain words as you talk. If the caller asks for a code, gift cards or control of your screen, a red STOP tells you to hang up.",
-  "Free. No account and no login.",
-  "What you hear is sent over the internet to write the notes and check for scams. The notes are saved on your device, and I don't keep a recording.",
-  "Text up to twice as big, and a high-contrast mode.",
-  "Try a sample call first",
-  "Three small steps",
-  "When you're on a phone call, turn on the speaker on your phone.",
-  "Put the phone next to this screen and press Start listening.",
-  "I'll write notes as you talk and warn you if it sounds like a scam.",
-  "What happens to what you say",
-  "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
-  "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
-  "Your notes are saved on this computer, tablet, or phone. If you clear your browser's history, they're deleted. If you've added a person, my emails to them can quote the call.",
-  "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
-  "If you've lost money",
-  "We give general information, not legal or financial advice. If you've lost money, contact your bank, then report it:",
-  "US: report at ReportFraud.ftc.gov or call the AARP Fraud Watch helpline at 1-877-908-3360.",
-  "Canada: Canadian Anti-Fraud Centre at 1-888-495-8501.",
+const V5_WORDS = [
+  "Put the call on speaker. I'll listen and tell you if it sounds like a scam.",
+  "Free. No sign-in. I don't keep a recording. Your notes are saved on your device.",
+  "Example call", "Not a real warning", "Hang up now.",
+  "They asked for the code the bank texted you. A real bank never asks for it.",
+  "Scams cost older people billions", "Who listens", "Who made this",
+  "A computer program does the listening, not a person.",
+  "If you've lost money", "1-877-908-3360", "1-888-495-8501",
 ];
 
 test.describe("front page overview", () => {
   test.use({ returningVisitor: false });
 
   test("the server sends the overview, so link previews and crawlers see it", async ({ request }) => {
-    const html = await (await request.get(APP)).text();
-    expect(html).toContain("A calm second pair of ears on every phone call.");
-    expect(html).toContain("Why it matters");
+    const html = (await (await request.get(APP)).text()).replace(/&#x27;/g,"'");
+    expect(html).toContain("Put the call on speaker. I'll listen and tell you if it sounds like a scam.");
+    expect(html).toContain("Scams cost older people billions");
+    expect(html).toContain('property="og:title"');
   });
 
-  test("the old page's words are all there, unchanged", async ({ page }) => {
+  test("the signed V5 overview words are present", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(APP);
     await waitForHydration(page);
     const text = ((await page.getByTestId("front-page").textContent()) ?? "").replace(/\s+/g, " ");
-    for (const words of OLD_WORDS) expect(text).toContain(words);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("A calm second pair of ears on every phone call.");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-      "My Call Helper",
-      "Scams by phone cost older people billions",
-      "Three small steps",
-      "What happens to what you say",
-      "If you've lost money",
-    ]);
+    for (const words of V5_WORDS) expect(text).toContain(words);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Put the call on speaker. I'll listen and tell you if it sounds like a scam.");
+    for (const name of ["Scams cost older people billions", "Who listens", "Who made this", "If you've lost money"]) await expect(page.getByRole("heading", {level:2,name})).toBeVisible();
     await page.screenshot({ path: proofPath("front-page-1440.png"), fullPage: true });
   });
 
-  test("every number in Why it matters names and links its source", async ({ page }) => {
+  test("every number in Scams cost older people billions names and links its source", async ({ page }) => {
     await page.goto(APP);
     await waitForHydration(page);
     const stats = page.getByTestId("front-stat");
-    await expect(stats).toHaveCount(4);
-    for (let i = 0; i < 4; i++) {
+    await expect(stats).toHaveCount(3);
+    for (let i = 0; i < 3; i++) {
       const link = stats.nth(i).getByRole("link");
       await expect(link).toHaveAttribute("href", /^https:\/\/(www\.aarp\.org|www\.ftc\.gov|antifraudcentre-centreantifraude\.ca)\//);
-      await expect(stats.nth(i)).toContainText("Source:");
+      await expect(link).toHaveText(/FBI Internet Crime Complaint Center|FTC report to Congress|Canadian Anti-Fraud Centre/);
     }
-    await expect(stats.nth(3)).toContainText("704 million Canadian dollars");
+    await expect(stats.nth(2)).toContainText("704 million Canadian dollars");
   });
 
   test("the buttons go into the app", async ({ page }) => {
     await page.goto(APP);
     await waitForHydration(page);
     await page.getByTestId("front-open-app").click();
-    await expect(page).toHaveURL(/\/my-calls$/);
-    await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+    await expect(page).toHaveURL(/\/allow-microphone\?from=front$/);
     expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
 
     await page.goto(APP);

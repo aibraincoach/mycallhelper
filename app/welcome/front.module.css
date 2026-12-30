@@ -14,7 +14,7 @@
 .why { display: flex; flex-direction: column; gap: var(--s-2); }
 .stats { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--c-line); }
 .stat { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--s-4); align-items: start; padding-block: var(--s-3); border-bottom: 1px solid var(--c-line); }
-.statValue { font-size: var(--t-display); line-height: calc(52 / 44); font-weight: 700; }
+.statValue { --v5-heading-base: 44px; overflow-wrap: anywhere; font-size: var(--t-display); line-height: calc(52 / 44); font-weight: 700; }
 .stat a { display: inline-block; margin-top: var(--s-1); color: var(--c-accent); }
 .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); }
 .about section { display: flex; flex-direction: column; gap: var(--s-2); }
@@ -69,3 +69,13 @@
 @media (max-width: 599.98px) {
   .actions { reading-flow: flex-visual; }
 }
+
+.lost a[href^="tel:"] { white-space: nowrap; }
+
+.exampleBody > [data-v5-card] { container-type: inline-size; }
+:global(html[lang="fr"]) .exampleBody :global(.v5-stop-word) { font-size: min(var(--t-stop), 19cqi); }
+@media (max-width: 599.98px) {
+  :global(html[lang="fr"]) .exampleBody :global(.v5-stop-word) { font-size: min(calc(52px * var(--text-scale)), 80px, 19cqi); }
+}
+
+.about a { overflow-wrap: anywhere; }

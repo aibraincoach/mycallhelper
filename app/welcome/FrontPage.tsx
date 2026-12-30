@@ -113,7 +113,7 @@ export function FrontPage() {
         <h2>{v.statsTitle}</h2>
         <ul role="list" className={styles.stats}>
           {stats.map(stat => <li key={stat.value} className={styles.stat} data-testid="front-stat">
-            <p className={styles.statValue}>{unbrokenNumbers(stat.value)}</p>
+            <p className={styles.statValue} data-v5-heading>{unbrokenNumbers(stat.value)}</p>
             <div><p>{unbrokenNumbers(stat.label)}</p><a className={styles.small} href={stat.href} target="_blank" rel="noopener noreferrer">{stat.source}</a></div>
           </li>)}
         </ul>

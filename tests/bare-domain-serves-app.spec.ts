@@ -15,14 +15,14 @@ test.describe("bare domain", () => {
     expect(raw.status()).toBe(200);
     expect(raw.headers()["location"]).toBeUndefined();
     // Server HTML contains the front-page headline (crawlers and link previews).
-    expect(await raw.text()).toContain("A calm second pair of ears on every phone call.");
+    expect((await raw.text()).replace(/&#x27;/g,"' ".trim())).toContain("Put the call on speaker. I'll listen and tell you if it sounds like a scam.");
 
     const res = await page.goto(`${origin}/`);
     expect(res?.status()).toBe(200);
     expect(new URL(page.url()).pathname).toBe("/");
     await waitForHydration(page);
     await expect(
-      page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
+      page.getByRole("heading", { level: 1, name: "Put the call on speaker. I'll listen and tell you if it sounds like a scam." }),
     ).toBeVisible();
     await expect(page.getByTestId("front-page")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toHaveCount(0);
@@ -37,7 +37,7 @@ test.describe("bare domain", () => {
     await waitForHydration(page);
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
+      page.getByRole("heading", { level: 1, name: "Put the call on speaker. I'll listen and tell you if it sounds like a scam." }),
     ).toBeVisible();
   });
 });
@@ -50,9 +50,11 @@ test.describe("returning visitor at the root", () => {
     await waitForHydration(page);
     expect(new URL(page.url()).pathname).toBe("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
+      page.getByRole("heading", { level: 1, name: "Put the call on speaker. I'll listen and tell you if it sounds like a scam." }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toHaveCount(0);
+    await page.evaluate(async()=> (window as any).__myCallHelperDb.putCall({id:"bare-saved",startTime:new Date().toISOString(),length:10,title:"Saved call",about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{}}));
+    await page.reload();
     await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
     await page.getByTestId("top-bar-my-calls").click();
     await expect(page).toHaveURL(/\/my-calls$/);
@@ -72,7 +74,7 @@ test.describe("legacy /mycallhelper paths redirect", () => {
     ["/mycallhelper/help", "/help"],
     ["/mycallhelper/api/session", "/api/session"],
     ["/mycallhelper/brand/scene.svg", "/brand/scene.svg"],
-    ["/mycallhelper/fonts/inter-digits.woff2", "/fonts/inter-digits.woff2"],
+    ["/mycallhelper/fonts/atkinson-hyperlegible-next-latin.woff2", "/fonts/atkinson-hyperlegible-next-latin.woff2"],
     ["/mycallhelper/demo/sample-call.wav", "/demo/sample-call.wav"],
   ];
 
@@ -88,7 +90,8 @@ test.describe("legacy /mycallhelper paths redirect", () => {
       // Following it lands on a working page or asset (no redirect loop).
       const followed = await request.get(`${origin}${from}`, { headers: { referer: `${origin}/` } });
       expect(followed.status()).toBeLessThan(400);
-      expect(followed.url().startsWith(`${origin}${to.split("?")[0]}`)).toBe(true);
+      if (to.includes("mode=edit")) expect(new URL(followed.url()).search).toBe("?mode=edit");
+      expect(new URL(followed.url()).pathname).toBe(to.startsWith("/welcome") ? "/" : to.split("?")[0]);
     });
   }
 });

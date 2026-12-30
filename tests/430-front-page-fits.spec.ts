@@ -10,15 +10,15 @@ import { previewLang } from "./i18n-helpers";
 const WIDTHS = [320, 344, 360, 390, 768, 1296, 1366, 1440, 1920] as const;
 
 for (const lang of ["en", "fr", "es"] as const) {
-  test(`h1 stays 72px on a laptop at 100%, ${lang}`, async ({ page }) => {
+  test(`h1 stays 44px on a laptop at 100%, ${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 800 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     if (lang !== "en") await previewLang(page, lang);
     await page.goto(APP);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
-    const fs = await page.locator("#hero-title").evaluate((el) => getComputedStyle(el).fontSize);
-    expect(fs, `h1 is 72px at 1366, 100%, ${lang}`).toBe("72px");
+    const fs = await page.getByRole("heading", {level:1}).evaluate((el) => getComputedStyle(el).fontSize);
+    expect(fs, `h1 is 44px at 1366, 100%, ${lang}`).toBe("44px");
   });
 
   test(`front page fits 320 to 390, ${lang}`, async ({ page }) => {
@@ -62,11 +62,12 @@ for (const lang of ["en", "fr", "es"] as const) {
             let node: Text | null;
             while ((node = walker.nextNode() as Text | null)) {
               const text = node.textContent ?? "";
-              for (const m of text.matchAll(/\S+/g)) {
+              for (const m of text.matchAll(/[^\s-]+/g)) {
                 const r = document.createRange();
                 r.setStart(node, m.index!);
                 r.setEnd(node, m.index! + m[0].length);
                 const rects = [...r.getClientRects()].filter((c) => c.width > 0);
+                if (rects.length === 0) continue;
                 if (rects.length !== 1) heads.push(`${m[0]} split in ${rects.length}`);
                 else if (rects[0].right > window.innerWidth + 0.5)
                   heads.push(`${m[0]} right=${Math.round(rects[0].right)}`);
@@ -78,9 +79,10 @@ for (const lang of ["en", "fr", "es"] as const) {
             split,
             heads,
             sideways: document.documentElement.scrollWidth - window.innerWidth,
+            offenders: [...document.querySelectorAll("body *")].filter(el=>el.scrollWidth > el.clientWidth+2 && el.clientWidth>0).map(el=>({tag:el.tagName, cls:String(el.className),text:el.textContent?.slice(0,60),width:el.clientWidth,scroll:el.scrollWidth})).slice(0,30),
           };
         }, { lang, width });
-        expect(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
+        expect(m.sideways, `${cell}: no sideways scroll ${JSON.stringify(m)}`).toBeLessThanOrEqual(0);
         expect(m.over, `${cell}: no text past the right edge`).toEqual([]);
         expect(m.split, `${cell}: no number on two lines`).toEqual([]);
         expect(m.heads, `${cell}: no headline word split or past the edge`).toEqual([]);

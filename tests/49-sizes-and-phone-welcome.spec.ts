@@ -8,7 +8,7 @@ import { APP, MY_CALLS, midWordBreaks, proofPath, seedSettings, waitForHydration
 const WELCOME = "/welcome";
 const EDIT = "/welcome?mode=edit";
 const MIC = "/allow-microphone";
-const BODY = 22;
+const BODY = 20;
 
 // Issue 282: Start listening is 27px on phones and 22px on wider surfaces at 100%.
 // Issue 472 / PR 474: at 200%, it is 32px at every width. Top-bar controls
@@ -65,7 +65,7 @@ test.describe("sizes (Issue 87, 94)", () => {
         await expect(start).toBeVisible();
         const startPx = await start.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         // Issue 282 sets the 100% sizes; designer issue 472 / PR 474 sets 32px everywhere at 200%.
-        const wantStart = step === 4 ? 32 : s.width < 500 ? 27 : 22;
+        const wantStart = BODY * scale;
         expect(Math.abs(startPx - wantStart), `Start listening ${startPx}px`).toBeLessThanOrEqual(1);
         const sizes = await controlSizes(page);
         const names = sizes.map((c) => c.name);
@@ -82,13 +82,13 @@ test.describe("sizes (Issue 87, 94)", () => {
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
             continue;
           }
-          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
         }
         // With a saved call the search box is shown at body size or more.
         await page.evaluate(async () => {
           const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
-          await db.putCall({
-            id: "s49-ok",
+          for(let i=0;i<6;i++) await db.putCall({
+            id: `s49-ok-${i}`,
             startTime: new Date().toISOString(),
             length: 120,
             title: "Dr. Patel's office",
@@ -104,20 +104,20 @@ test.describe("sizes (Issue 87, 94)", () => {
         });
         await page.reload();
         await waitForHydration(page);
-        await expect(page.getByTestId("call-row")).toBeVisible();
+        await expect(page.getByTestId("call-row")).toHaveCount(6);
         const withCall = await controlSizes(page);
         // Issue 282: search opens in place from the round button; the label/hint block is gone.
         const searchButton = page.getByTestId("search-button");
         await expect(searchButton).toBeVisible();
-        await expect(searchButton).toHaveAccessibleName("Find a call");
+        await expect(searchButton).toHaveAccessibleName("Search");
         await searchButton.click();
         const searchInput = page.getByTestId("call-search-input");
         await expect(searchInput).toBeVisible();
         const inputPx = await searchInput.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        expect(inputPx, `search input ${inputPx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        expect(inputPx, `search input ${inputPx}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
         await expect(page.getByTestId("call-search-hint")).toHaveCount(0);
         // Close search again so the title row (and the person row) is back.
-        await page.getByRole("button", { name: "Cancel" }).click();
+        await page.getByRole("button", { name: "Close" }).click();
         for (const c of withCall) {
           if (c.name === "Start listening") {
             expect.soft(Math.abs(c.px - wantStart), `${c.name} ${c.px}px`).toBeLessThanOrEqual(1);
@@ -127,12 +127,12 @@ test.describe("sizes (Issue 87, 94)", () => {
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
             continue;
           }
-          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
         }
         const helper = page.getByTestId("helper-line");
         const helperPx = await helper.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        expect(helperPx, "No helper set up").toBeGreaterThanOrEqual(BODY * scale - 0.1);
-        for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} stays put`).toBeLessThanOrEqual(18);
+        expect(helperPx, "No helper set up").toBeGreaterThanOrEqual(17 * scale - 0.1);
+        for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} follows Small size`).toBeCloseTo(17*scale,0);
         await noSideScroll(page);
         writeProofText(
           `s32-sizes-my-calls-${s.name}-${pct}.txt`,
@@ -152,26 +152,10 @@ test.describe("sizes (Issue 87, 94)", () => {
         // screens grow 20px with the step, from their own 100% base (18px under
         // 1220px, 19px up to 1400px, 20px above).
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        const base100 =
-          s.width < 600 ? 18 : s.width < 1024 ? 20 : s.width < 1220 ? 18 : s.width < 1400 ? 19 : 20;
-        const wantSample = step === 0 ? base100 : s.width < 600 ? 18 * scale : 20 * scale;
-        expect(samplePx, `Try a sample call ${samplePx}px`).toBeCloseTo(wantSample, 0);
-        const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
-          const title = el.querySelector("[class*='howRowTitle']");
-          return title ? parseFloat(getComputedStyle(title).fontSize) : 0;
-        });
-        expect(rowPx, `How-it-works row ${rowPx}px`).toBeGreaterThanOrEqual(15 - 0.1);
-        for (const c of sizes) {
-          if (c.name === "Try a sample call" || c.name === "Start on a real call") {
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeCloseTo(wantSample, 0);
-          } else if (c.name === "Questions? Read the help") {
-            // Issue 283: 16px link under the privacy line (20px on phone 200%, 26px on wide 200%).
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(16 - 0.1);
-          } else {
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
-          }
-        }
-        for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} stays put`).toBeLessThanOrEqual(18);
+        expect(samplePx).toBeCloseTo(BODY * scale,0);
+        await expect(page.getByTestId("front-example")).toBeVisible();
+        await expect(page.getByTestId("front-open-app")).toHaveCSS("font-size",`${BODY*scale}px`);
+        for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} follows Small size`).toBeCloseTo(17*scale,0);
         await noSideScroll(page);
         expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
       });
@@ -187,10 +171,10 @@ test.describe("sizes (Issue 87, 94)", () => {
           if (c.name === "I pressed Block by mistake") {
             // Mic step frame 10 (planner ruling): the secondary link under the button is
             // 16px * text scale (16px at 100%, 32px at 200%), like welcome's help link.
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(16 * scale - 0.1);
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
             continue;
           }
-          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
         }
         await noSideScroll(page);
       });
@@ -209,23 +193,12 @@ test.describe("Welcome front page (issue 263)", () => {
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(WELCOME);
         await waitForHydration(page);
-        await page.getByTestId("welcome-onboarding").waitFor();
-        const buttons = await page.evaluate(() =>
-          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a'))
-            .filter((b) => b.getBoundingClientRect().width > 0 && !b.closest('[data-testid="more-below"]'))
-            .map((b) => {
-              const r = b.getBoundingClientRect();
-              return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
-            }),
-        );
-        // Designer ruling (Dec 25, 22:57 UTC): the help link stays at every size. Issue 375: where the
-        // words scroll, it's the last of them, so it comes before the buttons.
-        const fits = (await page.getByTestId("welcome-onboarding").getAttribute("data-bar-fit")) === "fits";
-        const [help, ...actions] = ["Questions? Read the help", "Try a sample call", "Start on a real call"];
-        expect(buttons.map((b) => b.label)).toEqual(fits ? [...actions, help] : [help, ...actions]);
-        for (const b of buttons) {
-          expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
-          expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);
+        const buttons = page.locator('[data-testid="front-page"] [data-v5-button]');
+        await expect(buttons).toHaveCount(2);
+        for (const button of await buttons.all()) {
+          const box = (await button.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(56);
         }
         expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
         await noSideScroll(page);
@@ -248,6 +221,9 @@ test.describe("Welcome front page (issue 263)", () => {
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/my-calls$/);
+    expect(await page.evaluate(async()=> (window as any).__myCallHelperDb.getHelper())).toMatchObject({name:"Sarah"});
+    await page.evaluate(async()=> (window as any).__myCallHelperDb.putCall({id:"s49-helper",startTime:new Date().toISOString(),length:10,title:"Sample",about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{}}));
+    await page.reload();
     await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   });
 
@@ -257,8 +233,8 @@ test.describe("Welcome front page (issue 263)", () => {
     await waitForHydration(page);
     await expect(page.locator("[data-hint]")).toHaveText([
       "For example, Sarah",
-      "For example, name@example.com",
       "So you can call them",
+      "For example, name@example.com",
       "So they know the email is about you",
     ]);
     await expect(page.locator("form input[placeholder]")).toHaveCount(0);

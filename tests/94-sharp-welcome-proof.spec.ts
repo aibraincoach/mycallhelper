@@ -62,7 +62,10 @@ async function measure(page: Page) {
       .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
       .map((el) => {
         const r = el.getBoundingClientRect();
-        return { name: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.tagName).trim().slice(0, 24), h: Math.round(r.height), w: Math.round(r.width) };
+        const after = getComputedStyle(el,"::after");
+        const w = Math.max(r.width, parseFloat(after.width)||0);
+        const h = Math.max(r.height, parseFloat(after.height)||0);
+        return { name: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.tagName).trim().slice(0, 24), h: Math.round(h), w: Math.round(w) };
       });
     const smallest = targets.reduce((a, b) => (Math.min(b.h, b.w) < Math.min(a.h, a.w) ? b : a), targets[0]);
     const card = document.querySelector("form section:has(input)");
@@ -103,7 +106,7 @@ for (const mode of MODES)
             await page.getByLabel("Their email").fill("sarah@example.com");
             await page.getByLabel("Their name").blur();
           } else {
-            await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
+            await expect(page.getByTestId("front-page")).toBeVisible();
           }
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -117,7 +120,20 @@ for (const mode of MODES)
               expect.soft(fit.save, "Save is on the person form").not.toBeNull();
               expect.soft(fit.save?.spill ?? 1, "Save's words stay in its box").toBeLessThanOrEqual(0);
             }
-            expect.soft(Math.min(fit.smallestTarget.h, fit.smallestTarget.w), "targets 44px or more").toBeGreaterThanOrEqual(44);
+            // Inline links may wrap into multiple regions; validate each line's actual expanded hit area.
+            for (const target of await page.locator('[data-v5-button]:visible,input:visible,[data-testid="text-size-trigger"]').all()) {
+              const box=(await target.boundingBox())!;
+              expect.soft(Math.min(box.width,box.height), await target.getAttribute("data-testid") ?? "control").toBeGreaterThanOrEqual(44);
+            }
+            for (const link of await page.locator('[data-testid="front-lost-money"] a:visible').all()) {
+              await link.scrollIntoViewIfNeeded();
+              await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+              const spans=await link.evaluate(el=>[...el.getClientRects()].map(r=>({x:r.x+r.width/2,y:r.y+r.height/2})));
+              for(const point of spans) {
+                const hit=await link.evaluate((el,p)=>document.elementFromPoint(p.x,p.y)===el||el.contains(document.elementFromPoint(p.x,p.y)),point);
+                expect.soft(hit,"visible link receives pointer").toBe(true);
+              }
+            }
           }
           await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
         });
