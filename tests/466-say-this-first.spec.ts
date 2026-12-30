@@ -181,7 +181,7 @@ for (const lang of ["en", "fr", "es"] as const)
             return { cardBottom: el.getBoundingClientRect().bottom, viewBottom: scroll.getBoundingClientRect().bottom, viewTop: scroll.getBoundingClientRect().top, headingBottom: el.querySelector("h2")!.getBoundingClientRect().bottom, end: document.querySelector('[data-testid="stop-listening"]')!.getBoundingClientRect().toJSON() };
           });
           if (width === 844 && height === 390 && step >= 2) console.log("TABLET FIT", cell, JSON.stringify(bounds));
-          if (step >= 3 && bounds.cardBottom > bounds.viewBottom) await expect.soft(page.getByTestId("more-below"), `${cell}: More below signals hidden words`).toBeVisible();
+          if (bounds.cardBottom > bounds.viewBottom) await expect.soft(page.getByTestId("more-below"), `${cell}: More below signals hidden words`).toBeVisible();
           expect.soft(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${cell}: root fixed`).toBe(0);
         }
     });

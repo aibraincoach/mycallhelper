@@ -137,7 +137,7 @@ for (const [width,height] of [[360,640],[800,720],[1366,768]]) {
     console.log("problem arrival heading pixels",width,height,initial);
     expect(initial[0].top).toBeGreaterThanOrEqual(initial[0].ownerTop-1);
     if(initial.some(r=>r.bottom>r.ownerBottom+1)) await expect(page.getByTestId("more-below")).toBeVisible();
-    await title.scrollIntoViewIfNeeded();
+    // V5 first-view problem heading must be visible without moving the page.
     await expect(title).toBeInViewport({ratio:.99});
     await body.evaluate(el=>el.scrollTop=el.scrollHeight);
     const position=await body.evaluate(el=>el.scrollTop);

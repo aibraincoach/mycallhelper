@@ -212,6 +212,7 @@ test.describe("f at calm with the reminder still up", () => {
         return left;
       };
       let left = await missing();
+      if(left.length) await expect(more).toBeVisible();
       let presses = 0;
       for (let i = 0; i < 40 && left.length; i += 1) {
         if (await more.isVisible()) {
