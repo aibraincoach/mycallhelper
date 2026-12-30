@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
@@ -452,7 +453,7 @@ async function expectSheetGoneAndWarningInView(page: Page, level: "careful" | "s
     const helper = page.getByTestId("stop-call");
     await expect(helper).toBeVisible();
     const shortLarge = await page.evaluate(() => innerWidth < 600 && innerHeight < 600 && Number(document.documentElement.dataset.textStep) >= 3);
-    if (shortLarge) await helper.scrollIntoViewIfNeeded();
+    if (shortLarge) { await waitForWarningScrollHold(page); await helper.scrollIntoViewIfNeeded(); }
     await expect(helper).toBeInViewport();
     await expect(page.getByTestId("advice")).toHaveAttribute("aria-live", "polite");
     await expect(page.getByTestId("status-stop")).toContainText("Hang up now.");

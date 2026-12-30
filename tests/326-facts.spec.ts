@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Page } from "@playwright/test";
@@ -558,6 +559,7 @@ test.describe("screens show facts", () => {
         );
         expect(noSideways, `${size.width}x${size.height} at ${textStep === 4 ? 200 : 100}%`).toBe(true);
         const line = page.getByTestId("fact-source").first();
+        await waitForWarningScrollHold(page);
         await line.scrollIntoViewIfNeeded();
         const box = await line.boundingBox();
         expect(box, "source line fits the width").not.toBeNull();

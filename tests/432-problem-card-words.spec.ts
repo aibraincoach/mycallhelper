@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import type { Page } from "@playwright/test";
 import { messages } from "@/lib/i18n";
 import { expect, test } from "./fixtures";
@@ -124,6 +125,7 @@ for (const [width,height] of [[360,640],[800,720],[1366,768]]) {
     await openScripted(page,{helper:SARAH_PHONE});
     await say(page,SAMPLE_LINES[0]);
     const body=page.locator(width>=1024?".v5-status-scroll":"[data-listening-body]");
+    await waitForWarningScrollHold(page);
     await body.evaluate(el=>el.scrollTop=el.scrollHeight);
     await problem(page,"d");
     const title=page.getByTestId("problem-d").locator("h2");
@@ -144,6 +146,7 @@ for (const [width,height] of [[360,640],[800,720],[1366,768]]) {
     if(initial.some(r=>r.bottom>r.ownerBottom+1)) await expect(page.getByTestId("more-below")).toBeVisible();
     // V5 first-view problem heading must be visible without moving the page.
     expect(initial.at(-1)!.inkBottom).toBeLessThanOrEqual(initial.at(-1)!.ownerBottom-1);
+    await waitForWarningScrollHold(page);
     await body.evaluate(el=>el.scrollTop=el.scrollHeight);
     const position=await body.evaluate(el=>el.scrollTop);
     await page.waitForTimeout(500);

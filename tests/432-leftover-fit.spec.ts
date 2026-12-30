@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
@@ -242,6 +243,7 @@ test("French Be careful 844x390: probe after Notes plus bas, then the newest not
     await expect(cue).toBeVisible();
     await cue.click();
   }
+  await waitForWarningScrollHold(page);
   await newest.scrollIntoViewIfNeeded();
   await expect(newest).toBeInViewport({ratio: 0.99});
   const at50 = await page.waitForTimeout(50).then(snap);

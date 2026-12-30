@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
@@ -64,6 +65,7 @@ for (const level of ["careful","stop","problem","quiet"] as const) {
       for(const step of [0,1,2,3,4]){
         await page.evaluate(step=>document.documentElement.dataset.textStep=String(step),step);
         const body=page.locator("[data-listening-body]");
+        await waitForWarningScrollHold(page);
         await body.evaluate(el=>el.scrollTop=0);
         const cue=pill(page);
         if(await cue.isVisible()){
@@ -71,12 +73,14 @@ for (const level of ["careful","stop","problem","quiet"] as const) {
           await expect(cue).toBeHidden();
         }
         const last=card.locator("p,button").last();
+        await waitForWarningScrollHold(page);
         await last.scrollIntoViewIfNeeded();
         await expect(last).toBeInViewport();
         const text=(await card.innerText()).replace(/\s+/g," ");
         expect(text.replace("Call Sarah ", "")).toBe(original.replace("Call Sarah ", ""));
         if(level==="stop") {
           await expect(page.getByTestId("stop-call")).toBeVisible();
+          await waitForWarningScrollHold(page);
           await page.getByTestId("stop-call").scrollIntoViewIfNeeded();
           await expect(page.getByTestId("stop-call")).toBeInViewport();
         }
@@ -107,6 +111,7 @@ for (const level of ["careful", "stop"] as const)
         await more.click();
         await page.waitForTimeout(300);
       }
+      await waitForWarningScrollHold(page);
       await again.scrollIntoViewIfNeeded();
       expect(await clear()).toBe(true);
     });
@@ -164,5 +169,6 @@ for(const step of [0,1,2,3,4] as const) test(`live problem d: fresh 320x568 cue 
   const owner=page.locator("[data-listening-body]");
   const hidden=await card.evaluate(el=>el.getBoundingClientRect().bottom>el.closest("[data-listening-body]")!.getBoundingClientRect().bottom+1);
   if(hidden){const cue=pill(page);await expect(cue).toBeVisible();await cue.click();await expect(cue).toHaveCount(0);await expect.poll(()=>owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);}
+  await waitForWarningScrollHold(page);
   await card.locator("p").last().scrollIntoViewIfNeeded();await expect(card.locator("p").last()).toBeInViewport();
 });

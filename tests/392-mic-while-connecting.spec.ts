@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { settledCallPress } from "./listening-script";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
@@ -93,6 +94,7 @@ test.describe("a microphone that stops while connecting", () => {
     expect(box.title).toContain("The microphone stopped");
     expect(box.text).toContain("Please press Try again to keep listening.");
     expect(box.textClipped).toBe(false);
+    await waitForWarningScrollHold(page);
     await failed.locator("p").scrollIntoViewIfNeeded();
     await expect(failed.locator("p")).toBeInViewport();
     await expect(page.getByTestId("connect-try-again")).toBeInViewport();

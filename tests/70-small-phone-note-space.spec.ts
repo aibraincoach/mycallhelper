@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
@@ -24,6 +25,7 @@ async function noteSpace(page: import("@playwright/test").Page) {
 /** Scrolled to, the newest note is on screen and nothing lies over its first line. */
 async function noteInView(page: import("@playwright/test").Page) {
   const note = page.getByTestId("note").last();
+  await waitForWarningScrollHold(page);
   await note.evaluate((el) => el.scrollIntoView({ block: "center" }));
   expect(
     await note.evaluate((el) => {

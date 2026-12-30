@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import {
@@ -396,6 +397,7 @@ test.describe("345 STOP person line on a sample", () => {
         await expect(line).toContainText(longName);
         // The whole line shows: scrolled to its start, fully on screen, not
         // clipped, with no sideways scroll.
+        await waitForWarningScrollHold(page);
         await line.evaluate((el) => el.scrollIntoView({ block: "start" }));
         const m = await page.evaluate(() => {
           const r = document.querySelector('[data-testid="stop-email-status"]')!.getBoundingClientRect();
@@ -428,6 +430,7 @@ test.describe("345 STOP person line on a sample", () => {
     await driveToStop(page);
     const line = page.getByTestId("stop-call-trust");
     await expect(line).toHaveText("On a real call, I'd remind you to call someone you trust.");
+    await waitForWarningScrollHold(page);
     await line.evaluate((el) => el.scrollIntoView({ block: "start" }));
     const m = await page.evaluate(() => {
       const r = document.querySelector('[data-testid="stop-call-trust"]')!.getBoundingClientRect();
@@ -512,6 +515,7 @@ test.describe("345 STOP person line on a sample", () => {
       await expect(page.getByTestId("call-writing")).toBeVisible({ timeout: 20_000 });
       await expect.poll(() => started).toBe(true);
       const body = page.locator('[data-testid="practice-bar"] [data-v5-card] p');
+      await waitForWarningScrollHold(page);
       await body.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
       await page.evaluate(() => document.fonts.ready);
       const measure = () => body.evaluate(async el => {

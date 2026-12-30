@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { proofPath, seedSettings } from "./helpers";
@@ -169,6 +170,7 @@ for (const [step, contrast, w, h] of [[0, "normal", 390, 844], [4, "normal", 390
     await expect(line).toHaveCount(1, { timeout: 15_000 });
     await page.waitForTimeout(4000);
     await page.getByTestId("note-scroll").dispatchEvent("pointerdown");
+    await waitForWarningScrollHold(page);
     await line.evaluate((el) => el.closest('[data-testid="note"]')!.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(700);
     await expect(line).toBeInViewport({ ratio: 0.3 });
@@ -188,6 +190,7 @@ test("Say this first: 16px sides on phones, 24px on wider screens, a full-width 
     const card=page.getByTestId("recording-reminder");
     await expect(card).toBeVisible();
     const line=card.locator("p").first();
+    await waitForWarningScrollHold(page);
     await line.scrollIntoViewIfNeeded();
     await expect(line).toBeInViewport();
     const button=page.getByTestId("said-it");

@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { settledCallPress } from "./listening-script";
 import type { Page } from "@playwright/test";
 import type { CallRecord } from "../lib/db";
@@ -155,6 +156,7 @@ test("334 on a narrow phone at 200% the save line stays below STOP in the notes"
   await expect(warning.getByText("STOP", { exact: true })).toBeInViewport();
   await expect(warning).toHaveCSS("opacity", "1");
   await page.screenshot({ path: proofPath("334-save-failure-stop-top-320x568-200.png") });
+  await waitForWarningScrollHold(page);
   await line.scrollIntoViewIfNeeded();
   const layout = await line.evaluate((el) => {
     const warning = document.querySelector('[data-testid="status-stop"]')!.getBoundingClientRect();

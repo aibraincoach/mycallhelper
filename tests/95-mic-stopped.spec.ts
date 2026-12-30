@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { settledCallPress } from "./listening-script";
 import path from "node:path";
 import type { Page, Route } from "@playwright/test";
@@ -230,6 +231,7 @@ test.describe("f at calm with the reminder still up", () => {
       console.log(`f under the reminder ${v.name} | presses ${presses}`);
       expect(left, "never came into view").toEqual([]);
       await expect(page.getByTestId("listening-try-again")).toBeEnabled();
+      await waitForWarningScrollHold(page);
       await page.getByTestId("note").last().evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(200);
       expect((await linesSeen(page, '[data-testid="note"]')).seen.length, "the note can be read").toBeGreaterThan(0);

@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { settledCallPress } from "./listening-script";
 import { expect, test, type Page } from "@playwright/test";
 import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
@@ -115,10 +116,12 @@ for (const level of ["careful", "stop"] as const)
       expect(box.y - (after.y + after.height), "12px under the card").toBeGreaterThanOrEqual(0);
       expect(box.x + box.width, "inside the screen").toBeLessThanOrEqual(v.width + 0.5);
       const button = row(page).getByRole("button", { name: "Try again" });
+      await waitForWarningScrollHold(page);
       await button.scrollIntoViewIfNeeded();
       await expect(button).toBeInViewport();
       await page.screenshot({ path: proofPath(`435-not-listening/${level}-${v.width}x${v.height}-${100 + v.step * 25}.png`) });
       // The row can be brought clear of the bottom bar, and pressing it works.
+      await waitForWarningScrollHold(page);
       await button.scrollIntoViewIfNeeded();
       await page.waitForTimeout(650);
       await button.click({ timeout: 3_000 });

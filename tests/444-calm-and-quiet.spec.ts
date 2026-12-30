@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { previewLang } from "./i18n-helpers";
@@ -157,6 +158,7 @@ for (const lang of ["en", "fr", "es"] as const)
             const labels = m.label ? await walk(page) : [];
             if(state==="quiet") {
               const help=page.getByTestId("quiet-more-help");
+              await waitForWarningScrollHold(page);
               await help.scrollIntoViewIfNeeded();
               await expect(help).toBeInViewport({ratio:.99});
               expect(await help.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
@@ -255,6 +257,7 @@ for (const [lang,height] of [["en",500],["es",500],["fr",568]] as const)
     const m=await measure(page,"status-quiet");
     expect(m.sideways).toEqual([]);
     expect(m.overButton).toBe(false);
+    await waitForWarningScrollHold(page);
     await page.getByTestId("quiet-more-help").scrollIntoViewIfNeeded();
     await expect(page.getByTestId("quiet-more-help")).toBeInViewport({ratio:.99});
     expect(await page.getByTestId("quiet-more-help").evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);

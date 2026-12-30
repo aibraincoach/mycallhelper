@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { hear, installFakeCall, openRealListening, routeFakeCall } from "./73-real-path";
@@ -68,12 +69,14 @@ for (const size of [{ width:844, height:390 }, { width:740, height:360 }, { widt
     await page.evaluate(() => window.__myCallHelperScript!.hearing('hearing'));
     await say(page, SAMPLE_LINES[0]);
     const body = page.locator('[data-listening-body]');
+    await waitForWarningScrollHold(page);
     await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     await say(page, SAMPLE_LINES[1]);
     await expect(page.getByTestId('status-careful')).toBeVisible();
     await expect.poll(() => body.evaluate(el => el.scrollTop)).toBe(0);
     for (const step of [0,1,2,3,4]) expect.soft(await railFit(page, 'status-careful', step, 'stop-listening')).toEqual(end[step]);
+    await waitForWarningScrollHold(page);
     await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     await say(page, SAMPLE_LINES[4]);
@@ -225,6 +228,7 @@ test('V5 late STOP no-helper summary fallback follows fit, not text scale, and s
   await expect(bar).toHaveCount(0);
   await expect(card.getByTestId('after-see')).toBeVisible();
   const body=page.locator('[data-listening-body]');
+  await waitForWarningScrollHold(page);
   await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
   await expect(bar).toHaveCount(0);await expect(card.getByTestId('after-see')).toBeVisible();
   await page.evaluate(()=>{document.documentElement.dataset.textStep='3';});

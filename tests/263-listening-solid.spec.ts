@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 // Checked against V5: all 22 existing lifecycle and recovery tests pass unchanged.
 import { previewLang } from "./i18n-helpers";
 import type { Page } from "@playwright/test";
@@ -679,6 +680,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
             await page.getByTestId("more-below").click();
             await expect(page.getByTestId("more-below")).toHaveCount(0);
           }
+          await waitForWarningScrollHold(page);
           await line.scrollIntoViewIfNeeded();
           if (Math.abs((await scrollPosition()) - before) > 1) {
             scrolled = true;
@@ -739,6 +741,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.getByTestId("cancel-connecting")).toBeInViewport({ ratio: 0.99 });
     if (connecting.cardScroll > 1) {
       await expect(page.getByTestId("more-below")).toBeVisible();
+      await waitForWarningScrollHold(page);
       await page.getByTestId("connecting-tell-them").scrollIntoViewIfNeeded();
       await expect(page.getByTestId("connecting-tell-them")).toBeInViewport({ ratio: 0.99 });
       await expect(page.getByTestId("cancel-connecting")).toBeInViewport({ ratio: 0.99 });

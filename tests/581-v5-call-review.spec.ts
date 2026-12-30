@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { SUPERSEDE_AFTER_MS } from "../lib/listening/check-client";
 import { seedSettings } from "./helpers";
@@ -367,6 +368,7 @@ for(const size of [{width:320,height:568},{width:820,height:600},{width:1366,hei
     await say(page,SAMPLE_LINES[0]);
     await page.evaluate(()=>window.__myCallHelperScript!.problem("c"));
     await expect(page.getByTestId("problem-c")).toBeVisible();
+    await waitForWarningScrollHold(page);
     await page.evaluate(()=>{for(const el of document.querySelectorAll<HTMLElement>(".v5-listening-body,.v5-status-scroll"))el.scrollTop=el.scrollHeight;});
     await page.evaluate(()=>window.__myCallHelperScript!.micStopped());
     await expect(page.getByTestId("problem-f").getByRole("heading")).toBeInViewport({ratio:0.99});

@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { midWordBreaks, seedSettings } from "./helpers";
@@ -70,9 +71,11 @@ for (const cell of CELLS)
         const r = element.getBoundingClientRect();
         return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
       }), "Try again is not covered").toBe(true);
+      await waitForWarningScrollHold(page);
       await card.getByRole("heading").scrollIntoViewIfNeeded();
       await expect(card.getByRole("heading")).toBeInViewport();
       const newest = page.getByTestId("note").last();
+      await waitForWarningScrollHold(page);
       await newest.scrollIntoViewIfNeeded();
       await expect(newest).toBeInViewport();
       expect(await midWordBreaks(page)).toEqual([]);

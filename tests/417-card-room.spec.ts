@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { FACTS } from "../lib/facts/facts";
 import { proofPath, seedSettings } from "./helpers";
@@ -24,6 +25,7 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
     await expect(page.getByTestId("note")).toHaveCount(1);
     await page.waitForTimeout(700);
     const first = page.getByTestId("note").first();
+    await waitForWarningScrollHold(page);
     await first.scrollIntoViewIfNeeded();
     await expect(first).toBeInViewport();
     await say(page, LINES[1]);
@@ -34,9 +36,11 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
     await expect(card).toContainText("It will be cut off today if you hang up");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
     const fact=card.locator(".reason-why");
+    await waitForWarningScrollHold(page);
     await fact.scrollIntoViewIfNeeded();
     await expect(fact).toBeInViewport();
     const newest=page.getByTestId("note").last();
+    await waitForWarningScrollHold(page);
     await newest.scrollIntoViewIfNeeded();
     await expect(newest).toBeInViewport();
     await expect(page.getByTestId("stop-listening")).toBeInViewport();

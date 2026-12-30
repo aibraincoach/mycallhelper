@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -271,6 +272,7 @@ test.describe("382 reload during a warning", () => {
             await expect(cue).toHaveCount(0);
           }
           for(const item of [page.getByTestId("not-hearing-try-again"),page.getByTestId("not-hearing-help"),...(level==="stop"?[page.getByTestId("stop-call"),page.getByTestId("false-alarm")]:[])]){
+            await waitForWarningScrollHold(page);
             await item.scrollIntoViewIfNeeded();
             await expect(item).toBeInViewport();
           }
@@ -832,6 +834,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
           expect(seen.pillShown, `${cell}: More below shows ${JSON.stringify(seen)}`).toBe(true);
           expect(seen.place, `${cell}: cue uses a row ${JSON.stringify(seen)}`).toBe("row");
           await page.getByTestId("more-below").click();
+          await waitForWarningScrollHold(page);
           await page.getByTestId("stop-email-status").scrollIntoViewIfNeeded();
           await expect(page.getByTestId("stop-email-status")).toBeInViewport({ratio:.99});
         }

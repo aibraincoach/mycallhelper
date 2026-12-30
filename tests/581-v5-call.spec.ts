@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { hear, installFakeCall, openRealListening, routeFakeCall, waitConnected } from "./73-real-path";
@@ -77,6 +78,7 @@ for (const { width, height, step } of sizes) {
           expect(await body.evaluate(element => element.scrollTop)).toBe(before);
           await cue.click();
           await expect.poll(() => body.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+          await waitForWarningScrollHold(page);
           await page.getByTestId("false-alarm").scrollIntoViewIfNeeded();
           expect(await page.getByTestId("false-alarm").evaluate(element => {
             const rect = element.getBoundingClientRect();

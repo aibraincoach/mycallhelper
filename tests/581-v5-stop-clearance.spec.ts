@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from './fixtures';
 import { seedSettings } from './helpers';
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from './listening-script';
@@ -16,6 +17,7 @@ for (const [width,height] of [[1366,654],[1366,630],[1000,630],[320,568]]) for (
     await page.waitForTimeout(650);
     const max=await body.evaluate(el=>el.scrollHeight-el.clientHeight);
     for(let scroll=0;scroll<=max;scroll+=8) {
+      await waitForWarningScrollHold(page);
       await body.evaluate((el,y)=>el.scrollTop=y,scroll);
       await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       const bounds=await link.boundingBox();
@@ -39,6 +41,7 @@ for (const [width,height] of [[1366,654],[1366,630],[1000,630],[320,568]]) for (
       }
     }
     if (await page.getByTestId("more-below").isVisible()) await page.getByTestId("more-below").click();
+    await waitForWarningScrollHold(page);
     await link.evaluate(el => el.scrollIntoView({block:"center"}));
     await page.waitForTimeout(700);
     await link.click();

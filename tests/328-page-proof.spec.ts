@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
@@ -246,6 +247,7 @@ for (const size of SIZES) {
     if (size.width === 320) {
       await page.screenshot({ path: testInfo.outputPath(`stop-refused-top-${tag}.png`) });
     }
+    await waitForWarningScrollHold(page);
     await page.getByTestId("stop-email-status").scrollIntoViewIfNeeded();
     await page.waitForTimeout(700);
     await page.screenshot({ path: testInfo.outputPath(`stop-refused-${tag}.png`) });

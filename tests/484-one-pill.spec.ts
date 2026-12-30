@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
@@ -32,6 +33,7 @@ for (const [lang, width, height, step, contrast] of [
     const scroller=page.getByTestId("note-scroll");
     const own=await scroller.evaluate(el=>getComputedStyle(el).overflowY==="auto" && el.clientHeight>0);
     const owner=own?scroller:page.locator("[data-listening-body]");
+    await waitForWarningScrollHold(page);
     await page.getByTestId("note").last().scrollIntoViewIfNeeded();
     await expect.poll(seen).toBe(true);
     const box=(await owner.boundingBox())!;
