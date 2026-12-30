@@ -43,7 +43,7 @@ export function CallList({ calls, searchQuery, now }: Props) {
     <div className={styles.callList}>
       {groups.map((group) => (
         <section key={group.heading} className={styles.callDayGroup} data-testid="call-day-group">
-          <h3 className={styles.callDayHeading}>{group.heading}</h3>
+          <h2 className={styles.callDayHeading}>{group.heading}</h2>
           <ul role="list" className={styles.callDayRows}>
             {group.calls.map(call => <CallRow key={call.id} call={call} />)}
           </ul>

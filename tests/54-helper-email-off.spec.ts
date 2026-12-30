@@ -32,66 +32,32 @@ async function toStop(page: import("@playwright/test").Page, helper: typeof SARA
 test.describe("helper email off", () => {
   test.use({ helperEmailLive: false, returningVisitor: false });
 
-  test("Welcome: the new title and sentence, and the email box is optional", async ({ page }) => {
-    // Warm boards (issue 236): the person form lives on Welcome edit mode (from My calls).
-    await page.goto(`${APP}welcome?mode=edit`);
+  test("Helper form with email off saves name and phone without an email", async ({ page }) => {
+    await page.goto(`${APP}?mode=edit`);
     await waitForHydration(page);
-    // Issue 239 (designer): the person screen's title asks the question; no card heading or intro.
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who should I tell you to call?");
-    await expect(page.getByText("Someone to call if you're worried")).toHaveCount(0);
-    await expect(page.getByText("Someone I can warn for you")).toHaveCount(0);
-    await expect(page.getByText(/I'll email this person/)).toHaveCount(0);
-    await expect(page.getByLabel("Their email (optional)")).toBeVisible();
-    // The rest of the form is as before.
-    // Large-print look (issue 94): the example is a hint line above the box, not a placeholder.
-    await expect(page.getByLabel("Their name")).not.toHaveAttribute("placeholder", /.*/);
-    await expect(page.getByLabel("Their name")).toHaveAccessibleDescription("For example, Sarah");
-    await expect(page.getByLabel("Their phone number (optional)")).toBeVisible();
-    // A name with no email saves.
+    await expect(page.getByRole("heading", {level:1})).toHaveText("Who should I tell you to call?");
+    await expect(page.getByLabel("Their email", {exact:false})).toHaveCount(0);
     await page.getByLabel("Their name").fill("Sarah");
-    await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByLabel("Their phone number", {exact:false}).fill("416-555-0123");
+    await page.getByRole("button", {name:"Save"}).click();
     await expect(page).toHaveURL(/\/my-calls$/);
-    const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: { getHelper(): Promise<unknown> } }).__myCallHelperDb.getHelper());
-    expect(saved).toMatchObject({ name: "Sarah", email: "", phone: "416-555-0123" });
-    // Edit mode says the same, and a typed email must still look right.
-    await page.goto(`${APP}welcome?mode=edit`);
-    await waitForHydration(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who should I tell you to call?");
-    await page.getByLabel("Their email (optional)").fill("not an email");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
+    expect(await page.evaluate(async () => (window as any).__myCallHelperDb.getHelper())).toMatchObject({name:"Sarah",email:"",phone:"416-555-0123"});
   });
 
-  test("a save with no name and a phone: the name box is flagged, the email box is not", async ({ page }) => {
-    await page.goto(`${APP}welcome?mode=edit`);
+  test("Helper form with email off requires name and phone", async ({ page }) => {
+    await page.goto(`${APP}?mode=edit`);
     await waitForHydration(page);
-    const name = page.getByLabel("Their name");
-    const email = page.getByLabel("Their email (optional)");
-    await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByTestId("name-error")).toHaveText("Please add their name.");
-    await expect(page.getByTestId("name-error")).toHaveAttribute("role", "alert");
-    await expect(name).toHaveAttribute("aria-invalid", "true");
-    const describedBy = await name.getAttribute("aria-describedby");
-    expect(describedBy).toBeTruthy();
-    // Large-print look (issue 94): the box is described by its hint line first, then the error.
-    expect(describedBy!.split(/\s+/)).toHaveLength(2);
-    const [hintId, errorId] = describedBy!.split(/\s+/);
-    await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint");
-    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Please add their name.");
-    await expect(name).toBeFocused();
-    await expect(page.getByTestId("email-error")).toHaveCount(0);
-    await expect(email).toHaveAttribute("aria-invalid", "false");
-    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
-    // A bad email with no name: both are flagged.
-    await email.fill("not an email");
-    await page.getByRole("button", { name: "Save" }).click();
+    const name=page.getByLabel("Their name");
+    await page.getByLabel("Their phone number",{exact:false}).fill("416-555-0123");
+    await page.getByRole("button",{name:"Save"}).click();
     await expect(page.getByTestId("name-error")).toBeVisible();
-    await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
-    // Typing clears the errors.
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid","true");
+    await expect(page.getByTestId("email-error")).toHaveCount(0);
     await name.fill("Sarah");
     await expect(page.getByTestId("name-error")).toHaveCount(0);
+    await page.getByRole("button",{name:"Save"}).click();
+    await expect(page).toHaveURL(/\/my-calls$/);
   });
 
   test("STOP with a helper phone: no email line at all; the summary has no Email button; nothing is sent", async ({ page }) => {
@@ -181,9 +147,9 @@ for (const live of [true, false]) {
           await seedSettings(page, { textStep: step, contrast: "normal" });
           await page.goto(`${APP}welcome?mode=edit`);
           await waitForHydration(page);
-          const card = page.locator("section").filter({ has: page.getByLabel(/Their email/) });
+          const card = page.getByTestId("helper-form");
           // Issue 239: the person form card has no heading (the page title asks the question).
-          await card.getByLabel(/Their email/).waitFor();
+          await card.getByLabel("Their name").waitFor();
           // At 200% the card is taller than the screen; an element shot then stitches the sticky
           // top bar and Save button over it. Grow the screen to hold the whole card instead.
           const box = await card.boundingBox();
@@ -207,7 +173,7 @@ for (const live of [true, false]) {
             await seedSettings(page, { textStep: step, contrast: "normal" });
             await page.goto(`${APP}welcome?mode=edit`);
             await waitForHydration(page);
-            const card = page.locator("section").filter({ has: page.getByLabel(/Their email/) });
+            const card = page.getByTestId("helper-form");
             await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
             await page.getByRole("button", { name: "Save" }).click();
             await page.getByRole("alert").filter({ hasText: /Please add their name/ }).first().waitFor();

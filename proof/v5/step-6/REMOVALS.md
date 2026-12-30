@@ -53,6 +53,8 @@ The independent audit adds 46 comparable screenshots, including all primary page
 - A hyphen is a legal line-break point (made-up and Anti-Fraud). The audit detects breaks within alphabetic words, including words containing apostrophes.
 - The 50 removal paths in REMOVED-STRING-KEYS.txt apply to all three dictionaries and the two review maps; the previous approved French/Spanish privacy suffix is still asserted against its exact literal.
 
+- 377-person-row: V5 person row matrix retains name, accessible link, saved/empty helper, email on/off, all languages and contrasts, wrapping and reachability. V5 My calls and saved call (581-v5-calls) covers the page-flow list, search and initial cue; 581-v5-more-below-controls covers cue edge presses; 581-v5-step5 covers unreadable old helper. Removed former circle, brown row, nested list and main-position pixel comparisons because the signed V5 design replaces those surfaces.
+
 ## Checked, unchanged
 
 - tests/263-listening-solid.spec.ts (22/22 passed; no behavior changes).

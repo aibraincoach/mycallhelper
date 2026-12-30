@@ -15,3 +15,7 @@
   .page[data-bar-fit="unpinned"] .scroll { flex: none; overflow: visible; }
   .page[data-bar-fit="unpinned"] .bar { margin-inline: 0; padding: 0 0 var(--s-3); border: 0; background: none; }
 }
+
+@media (max-width: 599.98px) {
+  .bar { reading-flow: flex-visual; }
+}

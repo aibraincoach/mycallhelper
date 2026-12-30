@@ -183,14 +183,17 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     expect(await storedTitle(page)).toBe(CALL.title);
   });
 
-  test("an empty name: Save is disabled, and Enter keeps the old name", async ({ page }) => {
+  test("an empty name: Save validates, and Enter keeps the old name", async ({ page }) => {
     await startRename(page);
     const input = page.getByTestId("call-title-input");
     await input.fill("");
-    await expect(page.getByTestId("call-title-save")).toBeDisabled();
+    await expect(page.getByTestId("call-title-save")).toBeEnabled();
     await input.fill("   ");
-    await expect(page.getByTestId("call-title-save")).toBeDisabled();
+    await expect(page.getByTestId("call-title-save")).toBeEnabled();
     await input.press("Enter");
+    await expect(page.getByTestId("call-title-error")).toBeVisible();
+    await expect(input).toBeFocused();
+    await page.getByTestId("call-title-cancel").click();
     await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
     await expect.poll(() => activeTestId(page)).toBe("call-more");
     expect(await storedTitle(page)).toBe(CALL.title);
@@ -210,14 +213,14 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
         const r = b?.getBoundingClientRect();
         return {
           exists: !!b,
-          disabled: b?.disabled,
+          disabled: b?.disabled || b?.getAttribute("aria-disabled") === "true",
           busy: b?.getAttribute("aria-busy"),
           text: b?.textContent,
           w: r?.width,
           h: r?.height,
           input: input?.value,
           readOnly: input?.readOnly,
-          cancelDisabled: document.querySelector<HTMLButtonElement>('[data-testid="call-title-cancel"]')?.disabled,
+          cancelDisabled: document.querySelector<HTMLButtonElement>('[data-testid="call-title-cancel"]')?.getAttribute("aria-disabled") === "true",
         };
       });
       expect(s.exists, `sample ${i}`).toBe(true);
@@ -387,8 +390,7 @@ for (const c of PHONE_CASES)
     const titleFont = await page
       .getByTestId("call-title")
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    if (c.width < 400) expect(long.font).toBeCloseTo(Math.min(titleFont, 40), 0);
-    else expect(Math.abs(long.font - titleFont)).toBeLessThanOrEqual(0.5);
+    expect(long.font).toBeCloseTo(20 * (1+c.step*.25),0);
     await page.getByTestId("call-more").click();
     await page.getByTestId("change-name").click();
     await input.fill(LONG_NAME);

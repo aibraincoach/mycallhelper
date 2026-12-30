@@ -33,3 +33,7 @@
 }
 
 @media (min-width: 600px) { .screen { width: 100%; margin-inline: auto; } }
+
+@media (max-width: 599.98px) {
+  .actions { reading-flow: flex-visual; }
+}

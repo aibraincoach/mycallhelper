@@ -237,3 +237,7 @@ main.page:has(.v5-listening) { padding: 0; }
     background: var(--c-page); pointer-events: auto;
   }
 }
+
+@media (max-width: 599.98px) {
+  .v5-listening > .v5-call-actions { reading-flow: flex-visual; }
+}

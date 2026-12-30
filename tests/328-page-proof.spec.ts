@@ -122,6 +122,7 @@ for (const size of SIZES) {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       await db.setHelper(h);
     }, waiting);
+    await page.evaluate(async call => (window as any).__myCallHelperDb.putCall(call), FILLED_CALL);
     await page.reload();
     await waitForHydration(page);
     await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.");
@@ -181,9 +182,9 @@ for (const size of SIZES) {
       await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     } else {
-      await expect(page.getByTestId("help-article")).toHaveAttribute("data-active", "recorded");
-      await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
-      await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
+      await expect(page.getByTestId("help-a-recorded")).toBeVisible();
+      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-with");
       await page.evaluate(async () => {
         const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -192,9 +193,9 @@ for (const size of SIZES) {
       });
       await page.reload();
       await waitForHydration(page);
-      await expect(page.getByTestId("help-article")).toHaveAttribute("data-active", "recorded");
-      await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
-      await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
+      await expect(page.getByTestId("help-a-recorded")).toBeVisible();
+      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     }
     });

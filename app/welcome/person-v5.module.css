@@ -20,3 +20,7 @@
 }
 
 .flowEnd { display: block; height: 1px; margin-top: calc(-1 * var(--s-3)); }
+
+@media (max-width: 599.98px) {
+  .welcomeActions { reading-flow: flex-visual; }
+}

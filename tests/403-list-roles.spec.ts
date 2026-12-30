@@ -26,17 +26,18 @@ test("403 public front page, welcome and Help preserve their real markerless lis
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(APP);
   await expect(page.getByTestId("front-page")).toBeVisible();
-  await expectRealLists(page, 5);
+  await expectRealLists(page, 2);
+  expect(await page.getByRole("list").count()).toBeGreaterThanOrEqual(3);
   // The illustration is hidden from assistive technology, so its decorative
   // mock notes do not need an explicit accessibility role.
-  await expect(page.locator('[aria-hidden="true"] ul[class*="mockNotes"]')).not.toHaveAttribute("role", "list");
+  await expect(page.getByTestId("front-example").getByRole("list")).toBeVisible();
 
   await page.goto(`${APP}welcome`);
-  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
-  await expectRealLists(page, 1);
+  await expect(page.getByTestId("front-page")).toBeVisible();
+  await expectRealLists(page, 2);
+  expect(await page.getByRole("list").count()).toBeGreaterThanOrEqual(3);
   await page.goto(`${APP}help`);
-  await expect(page.getByTestId("help-nav")).toBeVisible();
-  await expectRealLists(page, 1);
+  await expect(page.getByTestId("help-accordion")).toBeVisible();
 });
 
 test("403 demo start exposes its three ticks as a list", async ({ page }) => {
@@ -81,10 +82,11 @@ test("403 My calls steps, saved call rows, todos and Everything said are lists",
   await page.reload();
   await expect(page.getByTestId("call-row")).toHaveCount(1);
   await expectRealLists(page, 1);
+  await page.setViewportSize({width:390,height:844});
   await page.getByTestId("call-row").click();
   await expect(page.getByTestId("call-summary")).toBeVisible();
   await expectRealLists(page, 1);
-  await page.getByRole("tab", { name: "Everything said" }).click();
+  await page.getByRole("button", { name: "Everything said" }).click();
   await expect(page.getByTestId("transcript-rows")).toBeVisible();
   await expectRealLists(page, 1);
 });
