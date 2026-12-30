@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import {
   readLayoutMetrics,
+  verticalClipping,
   captureLayoutFailure,
   captureLayoutProof,
   LAYOUT_PROOF_CAPTURE_SUBDIR,
@@ -178,6 +179,12 @@ function defineLayoutMatrix(
               expect(box.x+box.width).toBeLessThanOrEqual(surface.width+0.5);
             }
             expect(await midWordBreaks(page)).toEqual([]);
+            expect(await verticalClipping(page)).toEqual([]);
+            for (const label of await page.locator("label:has(input[type=checkbox]):visible").all()) {
+              const box = (await label.boundingBox())!;
+              expect(box.width).toBeGreaterThanOrEqual(44);
+              expect(box.height).toBeGreaterThanOrEqual(44);
+            }
             for (const label of metrics.labels.filter(label=>label.visible)) expect(label.clipped,label.text ?? "").toBe(false);
             recordLayoutResult(cell, true);
             if (LAYOUT_PROOF_CAPTURE_SUBDIR) {
