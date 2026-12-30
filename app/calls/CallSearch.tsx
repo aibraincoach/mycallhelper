@@ -14,7 +14,7 @@ export function CallSearch({ value, onChange, onClose }: Props) {
   const m = useT().myCalls;
   const row = useRef<HTMLDivElement>(null);
   const actions = useRef<HTMLDivElement>(null);
-  const clear = useRef<HTMLButtonElement>(null);
+  const clear = useRef<HTMLSpanElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const [stacked, setStacked] = useState(false);
   const empty = !value.trim();
@@ -22,17 +22,17 @@ export function CallSearch({ value, onChange, onClose }: Props) {
   useLayoutEffect(() => {
     const fieldRow = row.current!;
     const buttons = actions.current!;
-    const clearButton = clear.current!;
+    const clearSlot = clear.current!;
     const closeButton = close.current!;
     const update = () => {
       const actionGap = parseFloat(getComputedStyle(buttons).columnGap);
       const fieldGap = actionGap / 2;
-      const available = fieldRow.getBoundingClientRect().width - clearButton.getBoundingClientRect().width
+      const available = fieldRow.getBoundingClientRect().width - clearSlot.getBoundingClientRect().width
         - closeButton.getBoundingClientRect().width - actionGap - fieldGap;
       setStacked(available < 200);
     };
     const observer = new ResizeObserver(update);
-    for (const el of [fieldRow, clearButton, closeButton]) observer.observe(el);
+    for (const el of [fieldRow, clearSlot, closeButton]) observer.observe(el);
     update();
     return () => observer.disconnect();
   }, []);
@@ -55,9 +55,13 @@ export function CallSearch({ value, onChange, onClose }: Props) {
           />
         </div>
         <div className={styles.searchActions} ref={actions}>
-          <button type="button" className={`text-button ${styles.callSearchClear}`} onClick={() => onChange("")} data-testid="call-search-clear" ref={clear} disabled={empty} aria-hidden={empty}>
-            {m.searchClear}
-          </button>
+          <span className={styles.searchClearSlot} ref={clear} aria-hidden={empty || undefined}>
+            {empty ? <span className={`text-button ${styles.callSearchClear}`}>{m.searchClear}</span> : (
+              <button type="button" className={`text-button ${styles.callSearchClear}`} onClick={() => onChange("")} data-testid="call-search-clear">
+                {m.searchClear}
+              </button>
+            )}
+          </span>
           <button type="button" className={styles.textLink} ref={close} onClick={onClose}>{m.v5.close}</button>
         </div>
       </div>

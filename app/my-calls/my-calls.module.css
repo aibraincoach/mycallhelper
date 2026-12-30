@@ -32,8 +32,10 @@
 .searchBox { flex: 1 1 200px; min-width: min(200px, 100%); }
 .callSearchRow[data-stacked="true"] .searchBox { flex-basis: 100%; }
 .callSearchRow[data-stacked="false"][data-empty="true"] { column-gap: var(--s-2); }
-.callSearchRow[data-empty="true"] .callSearchClear { visibility: hidden; }
-.callSearchRow[data-stacked="false"][data-empty="true"] .callSearchClear { position: absolute; }
+.callSearchRow[data-empty="true"] .searchClearSlot { visibility: hidden; }
+.callSearchRow[data-stacked="false"][data-empty="true"] .searchClearSlot { position: absolute; }
+.searchClearSlot { display: inline-flex; align-items: center; }
+.callSearchRow[data-stacked="true"] :is(.searchClearSlot, .callSearchClear, .searchActions > .textLink) { min-height: 32px; display: inline-flex; align-items: center; }
 .searchActions { display: flex; align-items: center; gap: var(--s-2); flex: none; margin-inline-start: auto; }
 .searchBox input { width: 100%; min-height: var(--h-button); background: var(--c-card); color: var(--c-ink); font: inherit; border-radius: var(--r-control); border: 1.5px solid var(--c-control); padding: var(--s-1) var(--s-2); }
 .searchIcon { display: none; }
