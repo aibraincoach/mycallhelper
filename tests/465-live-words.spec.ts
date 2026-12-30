@@ -338,3 +338,21 @@ test("pictures", async ({ browser }) => {
     await context.close();
   }
 });
+
+test("V5 phone note proof, calm and Be careful",async({page},info)=>{
+  await openCard(page,"calm");
+  await page.setViewportSize({width:320,height:568});
+  for(const level of ["calm","careful"]){
+    if(level==="careful"){
+      await say(page,SAMPLE_LINES[1]);
+      await expect(page.getByTestId("status-careful")).toBeVisible();
+    }
+    for(const step of [0,4]){
+      await page.evaluate(step=>document.documentElement.dataset.textStep=String(step),step);
+      await page.locator("[data-listening-body]").evaluate(el=>el.scrollTop=0);
+      await page.screenshot({path:`proof/v5/step-6/phone-${level}-320x568-${100+25*step}.png`});
+      await page.getByTestId("note").last().scrollIntoViewIfNeeded();
+      await expect(page.getByTestId("note").last()).toBeInViewport();
+    }
+  }
+});
