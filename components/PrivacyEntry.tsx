@@ -162,11 +162,12 @@ export function PrivacyFooter() {
     const measure = () => {
       const docks = [...document.querySelectorAll<HTMLElement>("main [data-v5-page-dock]")];
       const height = Math.max(0, ...docks.filter(el => getComputedStyle(el).position === "fixed").map(el=>el.getBoundingClientRect().height));
-      footer.style.paddingBottom = `${height}px`;
+      footer.style.paddingBottom = `${height ? height + 16 : 0}px`;
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(document.querySelector("main.page")!);
+    for (const dock of document.querySelectorAll("main [data-v5-page-dock]")) observer.observe(dock);
     window.addEventListener("resize",measure);
     return () => {observer.disconnect();window.removeEventListener("resize",measure);};
   },[path,show]);

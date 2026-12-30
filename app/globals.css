@@ -189,3 +189,8 @@ html[data-privacy-expanded] main.page { display: none; }
     outline-offset: 2px;
   }
 }
+
+/* The visible footer owns the final fixed-dock clearance. Avoid reserving it twice. */
+@media (max-width: 599.98px) {
+  .page-content:has([data-testid="privacy-footer"]) :is([data-testid="front-page"],[data-testid="allow-microphone-screen"],[data-testid="demo-start-screen"],[data-testid="helper-confirm"],[data-testid="not-found"],[data-testid="my-calls-screen"],[class*="welcomeScroll"]) { padding-bottom: 0; }
+}

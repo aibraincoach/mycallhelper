@@ -113,3 +113,5 @@
   .listStatus { grid-column: 1; grid-row: 2; }
   .chevron { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+.card:not([data-testid="summary-failed-card"]) > :where(p,h1,h2,h3) + [data-v5-button] { margin-top: var(--s-2); }
