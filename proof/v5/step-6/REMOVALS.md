@@ -52,3 +52,7 @@ The independent audit adds 46 comparable screenshots, including all primary page
 - The top bar and More below are signed text/navigation controls, not rectangular action buttons. The switch and segmented navigation have their own design geometry.
 - A hyphen is a legal line-break point (made-up and Anti-Fraud). The audit detects breaks within alphabetic words, including words containing apostrophes.
 - The 50 removal paths in REMOVED-STRING-KEYS.txt apply to all three dictionaries and the two review maps; the previous approved French/Spanish privacy suffix is still asserted against its exact literal.
+
+## Checked, unchanged
+
+- tests/263-listening-solid.spec.ts (22/22 passed; no behavior changes).

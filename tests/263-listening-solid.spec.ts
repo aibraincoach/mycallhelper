@@ -1,3 +1,4 @@
+// Checked against V5: all 22 existing lifecycle and recovery tests pass unchanged.
 import { previewLang } from "./i18n-helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
