@@ -33,6 +33,8 @@ for(const {width,height} of [{width:320,height:568},{width:360,height:640},{widt
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
       expect.soft(await midWordBreaks(page)).toEqual([]);
       const cue=page.getByTestId("more-below").locator("button");
+      const clipped=await page.getByTestId("allow-notice").evaluate(el=>{const dock=document.querySelector('[data-v5-page-dock]')!;const edge=getComputedStyle(dock).position==="fixed"?dock.getBoundingClientRect().top:innerHeight;return el.getBoundingClientRect().bottom>edge+1;});
+      if(clipped) await expect(cue).toBeVisible();
       if(await cue.isVisible()){
         await cue.click();
         await expect(page.getByTestId("more-below")).toHaveAttribute("data-shown","false");
@@ -41,8 +43,9 @@ for(const {width,height} of [{width:320,height:568},{width:360,height:640},{widt
       await expect(notice).toBeInViewport();
       await page.getByTestId("allow-notice-why").scrollIntoViewIfNeeded();
       await expect(page.getByTestId("allow-notice-why")).toBeInViewport();
-      await allow.scrollIntoViewIfNeeded();
-      await allow.focus();
+      await page.evaluate(()=>(document.activeElement as HTMLElement)?.blur());
+      for(let i=0;i<20 && !(await allow.evaluate(el=>el===document.activeElement));i++) await page.keyboard.press("Tab");
+      await expect(allow).toBeFocused();
       await page.keyboard.press("Enter");
       const blocked=page.getByTestId("allow-blocked");
       await expect(blocked).toHaveText(t.allowMicrophone.blocked);
@@ -71,7 +74,13 @@ for(const {width,height} of [{width:320,height:568},{width:360,height:640},{widt
       }
       await expect(blocked).toHaveAttribute("tabindex","-1");
       await expect(allow).toHaveText(t.problems.tryAgain);
+      await blocked.focus();
+      await page.keyboard.press("Tab");
+      await expect(allow).toBeFocused();
+      // The keyboard scroll dismisses the one-use cue; no second press is needed.
       await allow.scrollIntoViewIfNeeded();
+      if(!(await allow.evaluate(el=>{const r=el.getBoundingClientRect(); return r.top>=0&&r.bottom<=innerHeight}))) {await page.keyboard.press("PageDown");}
+
       await expect(allow).toBeInViewport({ratio:1});
       let requested=false;
       let release!:()=>void;

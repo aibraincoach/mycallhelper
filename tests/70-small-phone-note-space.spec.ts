@@ -45,8 +45,8 @@ test("at 320x500 200% the note keeps two lines and can be read", async ({ page }
   await page.waitForTimeout(400);
   const root = page.getByTestId("listening");
   // Issue 444: the card's words and the notes share one scroll here, with "More below".
-  await expect(root).toHaveAttribute("data-bar-fit", "pinned");
-  await expect(page.getByTestId("more-below").locator("button")).toBeVisible();
+  await expect(page.getByTestId("stop-listening")).toBeInViewport({ratio:1});
+  await expect(page.getByTestId("more-below")).toBeVisible();
   const { area, need } = await noteSpace(page);
   expect(area).toBeGreaterThanOrEqual(need - 1);
   await noteInView(page);
@@ -59,8 +59,8 @@ test("before the first note, the tip card shows, with More below (320x500 200%)"
   await openScripted(page, { helper: SARAH });
   await expect(page.getByTestId("note")).toHaveCount(0);
   await expect(page.getByTestId("tip-card")).toBeVisible();
-  await expect(page.getByTestId("listening")).toHaveAttribute("data-bar-fit", "pinned");
-  await expect(page.getByTestId("more-below").locator("button")).toBeVisible();
+  await expect(page.getByTestId("stop-listening")).toBeInViewport({ratio:1});
+  await expect(page.getByTestId("more-below")).toBeVisible();
 });
 
 test("while a problem shows, the quiet hearing state does not displace the problem card (320x500 200%)", async ({ page }) => {
@@ -95,14 +95,14 @@ for (const cell of [
   { id: "360x640-200", w: 360, h: 640, textStep: 4 },
   { id: "1280x800-100", w: 1280, h: 800, textStep: 0 },
 ] as const)
-  test(`S3: the Notes h2 is there and visually hidden (${cell.id})`, async ({ page }) => {
+  test(`S3: the Notes h2 is there and visible in the V5 page flow (${cell.id})`, async ({ page }) => {
     await page.setViewportSize({ width: cell.w, height: cell.h });
     await seedSettings(page, { textStep: cell.textStep, contrast: "high" });
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
-    const heading = page.getByRole("heading", { name: "Notes", level: 2 });
+    const heading = page.getByRole("heading", { name: "What they said", level: 2 });
     await expect(heading).toHaveCount(1);
     const box = (await heading.boundingBox())!;
-    expect(box.height).toBeLessThanOrEqual(1);
+    expect(box.height).toBeGreaterThan(1);
   });
