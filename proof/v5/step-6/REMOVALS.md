@@ -10,7 +10,7 @@ Baseline is merge 7d35c019, the signed V5 step 5 and privacy notice. The cleanup
 | app/welcome/Onboarding.tsx and welcome.module.css | Sole reference was fallback of WelcomeScreen, which is called only in edit mode by app/page.tsx. /welcome redirects are retained. |
 | app/listening/listening-artboard.css | No application import; ListeningScreen imports v5-listening.css. |
 | Legacy TextControls and MoreBelow branches | Old TopBar/Onboarding were the only callers of the former branches. V5 controls and cue implementation retained. No caller of CardBelow. |
-| public/brand/grain.svg, mark.svg, onboarding-listening.png, onboarding-stop.png | No current app/code references. Keep brand/scene.svg because the existing legacy redirect test references its public address. |
+| Public brand assets (retained) | grain.svg, mark.svg, onboarding-listening.png and onboarding-stop.png remain available to older open tabs; scene.svg also remains available for the legacy redirect test. |
 | Former token references | Obsolete styles removed; invalid helper-email status declarations referencing missing tokens removed (these already inherited V5). |
 
 ## Test retirement / migration

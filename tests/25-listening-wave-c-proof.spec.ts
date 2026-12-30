@@ -129,7 +129,11 @@ test("scrolling back to the end returns follow mode after the person scrolls up"
   await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBe(0);
   await page.keyboard.press("End");
   await expect.poll(()=>scroll.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThanOrEqual(4);
-
+  const newest = "A new note after returning to the end";
+  longNotes.push(newest);
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("note")).toHaveCount(longNotes.length);
+  await expect(page.getByTestId("note").filter({ hasText: newest })).toBeInViewport({ ratio: 0.99 });
 });
 
 test("phone 360x780 100% calm: at least three full note lines are visible", async ({ page }) => {

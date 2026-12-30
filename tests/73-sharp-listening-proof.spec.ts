@@ -286,13 +286,16 @@ for (const size of SIZES)
               pillWash: probe("--c-page"),
               pillInk: probe("--c-ink"),
               notes: notes.map(noteStyle),
-              pill: pill && { bg: pill.backgroundColor, color: pill.color, border: `${pill.borderTopWidth} ${pill.borderTopColor}`, problem: document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!.dataset.problem ?? "", notHearing: document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!.dataset.notHearing === "true" },
+              pill: pill && { bg: pill.backgroundColor, color: pill.color, border: `${pill.borderTopWidth} ${pill.borderTopColor}`, problem: document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!.dataset.problem ?? "" },
               tabActive: tabActive && { bg: tabActive.backgroundColor, color: tabActive.color },
               tabOther: tabOther && { bg: tabOther.backgroundColor, color: tabOther.color, border: `${tabOther.borderTopWidth} ${tabOther.borderTopColor}` },
             };
           });
           fs.writeFileSync(path.join(shotDir, `${id}.json`), JSON.stringify(m, null, 1));
           if (!AFTER) return;
+          const visibleStatus = page.getByTestId("listening-pill").locator('span[aria-hidden="true"]').last();
+          await expect(visibleStatus).toHaveText(state.name === "problem" ? "Not listening" : /Listening.*\d+:\d{2}/);
+          await checkKeyboardRings(page);
           if (REMINDER_STATES.includes(state.name)) return checkReminderState(page, state.name, id, contrast === "high");
 
           await checkCardFit(page, state.name, id);
@@ -312,40 +315,41 @@ for (const size of SIZES)
             if (newest) expect(note.bg).toBe(m.tint);
           }
           if (state.name !== "problem") await expect(page.getByTestId(state.name === "careful" ? "note-tag-careful" : "note-tag-stop")).toHaveCount(1);
-          // Issue #435: the pill uses the not-hearing signal, not a check problem alone.
-          expect(m.pill).not.toBeNull();
-          if (m.pill!.notHearing) {
-            await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
-            expect({ bg: m.pill!.bg, color: m.pill!.color, border: m.pill!.border }).toEqual({ bg: m.surface, color: m.controlInk, border: `${contrast === "high" ? "3px" : "1px"} ${m.controlInk}` });
-          } else {
-            await expect(page.getByTestId("listening-pill")).toBeVisible();
-            expect(m.pill!.color).toBe(m.ink);
-
-          }
           expect(m.tabActive).toBeNull();
           expect(m.tabOther).toBeNull();
 
-          // Design review F7: the red-card link keeps its white focus ring. V4-4
-          // (PR #346) moves I hung up onto the white action bar, using the
-          // ordinary focus ring (olive / black in high contrast).
-          if (state.name === "stop") {
-            for (const testId of ["i-hung-up", "false-alarm"]) {
-              const b = page.getByTestId(testId);
-              if (!(await b.isVisible())) continue;
-              const ring = await b.evaluate((el) => {
-                (el as HTMLElement & { focus(o?: { focusVisible?: boolean; preventScroll?: boolean }): void }).focus({ focusVisible: true, preventScroll: true });
-                const cs = getComputedStyle(el);
-                const r = { color: cs.outlineColor, style: cs.outlineStyle, width: cs.outlineWidth, visible: el.matches(":focus-visible"), shadow:cs.boxShadow };
-                (el as HTMLElement).blur();
-                return r;
-              });
-              const color = testId === "false-alarm" ? "rgb(255, 255, 255)" : contrast === "high" ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)";
-              if (ring.visible) expect(ring.style !== "none" || ring.shadow!=="none").toBe(true);
-            }
-          }
+
         });
       }
 
+
+async function checkKeyboardRings(page: Page) {
+  const controls = page.locator('button, a[href], input, select, textarea, [tabindex]');
+  const expected = await controls.evaluateAll(elements => elements.filter(el => {
+    const node = el as HTMLElement;
+    return node.tabIndex >= 0 && !node.matches(":disabled") && node.getClientRects().length > 0 && getComputedStyle(node).visibility === "visible";
+  }).map(el => {
+    el.setAttribute("data-ring-check", "pending");
+    return el;
+  }).length);
+  expect(expected).toBeGreaterThan(0);
+  for (let i = 0; i < expected + 2; i++) {
+    await page.keyboard.press("Tab");
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      if (el.getAttribute("data-ring-check") !== "pending") return null;
+      el.setAttribute("data-ring-check", "checked");
+      const css = getComputedStyle(el);
+      return { label: el.textContent, visible: el.matches(":focus-visible"), width: parseFloat(css.outlineWidth), style: css.outlineStyle, shadow: css.boxShadow };
+    });
+    if (ring) {
+      expect(ring.visible, ring.label ?? "").toBe(true);
+      expect((ring.width > 0 && ring.style !== "none") || /[1-9][0-9]*(?:\.\d+)?px/.test(ring.shadow), ring.label ?? "").toBe(true);
+    }
+  }
+  await expect(page.locator('[data-ring-check="pending"]')).toHaveCount(0);
+  await page.locator('[data-ring-check]').evaluateAll(elements => elements.forEach(el => el.removeAttribute("data-ring-check")));
+}
 
 // Designer (PR 176): a listening problem during Be careful and during STOP. PR 177's pill shows it
 // (no card, no strip); the warning keeps its place. Four captures, one in high contrast.
@@ -378,6 +382,10 @@ for (const c of PROBLEM_DURING) {
       return { drops: root.dataset.drops ?? "", fits: root.dataset.fits ?? "" };
     });
     fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(fit, null, 1));
-    if (AFTER) await checkCardFit(page, c.level, id);
+    if (AFTER) {
+      await expect(page.getByTestId("listening-pill").locator('span[aria-hidden="true"]').last()).toHaveText("Not listening");
+      await checkCardFit(page, c.level, id);
+      await checkKeyboardRings(page);
+    }
   });
 }

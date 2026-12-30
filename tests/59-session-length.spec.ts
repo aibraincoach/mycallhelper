@@ -159,6 +159,9 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
     await expect(card.locator("p").first()).toHaveText(MAX_TEXT);
     await expect(card).toContainText("If you're not sure about this call, please hang up and call back on a number you trust.");
+    const sizes = await card.locator("p").evaluateAll(lines => lines.map(line => parseFloat(getComputedStyle(line).fontSize)));
+    expect(sizes).toHaveLength(2);
+    expect(sizes[1], "the trust line is smaller").toBeLessThan(sizes[0]);
     await expect(page.getByTestId("start-again")).toHaveText("Start again");
     await expect(page.getByText("Something went wrong on our side")).toHaveCount(0);
     // The connection is closed (the scripted session's bridge is gone with it).
