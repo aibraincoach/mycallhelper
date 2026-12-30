@@ -173,7 +173,7 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
       await expect(back).toBeInViewport({ratio:1});
       const sc=sheet.getByTestId("help-scroll");
       const overflow=await sc.evaluate(el=>el.scrollHeight>el.clientHeight+1);
-      if(overflow) await expect(pill).toBeVisible();
+      if(overflow) {await expect(pill).toBeVisible(); await pill.click(); await expect.poll(()=>sc.evaluate(el=>el.scrollTop)).toBeGreaterThan(0); await expect(pill).toHaveCount(0);}
       for(const step of await sc.locator("ol > li").all()) {
         await step.scrollIntoViewIfNeeded();
         await expect(step).toBeInViewport();
