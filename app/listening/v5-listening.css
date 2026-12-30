@@ -130,7 +130,10 @@ main.page:has(.v5-listening) { padding: 0; }
 
 @media (min-width: 600px) and (max-width: 1023.98px) {
   .v5-listening { justify-content: flex-end; }
-  .v5-listening > .v5-call-actions { flex: none; align-self: center; width: calc(100% - 2 * var(--s-5)); margin-block: var(--s-3); flex-direction: column; }
+  .v5-listening .v5-notes-column { flex: none; min-height: 0; }
+  .v5-listening .note-scroll { overflow: visible; mask-image: none; }
+  .v5-listening > .v5-call-actions { flex: none; align-self: flex-start; width: 280px; margin: 0 0 var(--s-3) var(--s-5); flex-direction: column; }
+  .v5-listening[data-level="stop"] .note-list { margin-top: 0; }
 }
 
 @media (min-width: 600px) {

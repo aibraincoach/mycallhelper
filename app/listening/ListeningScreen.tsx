@@ -1960,7 +1960,7 @@ export function ListeningScreen() {
   const showStatus = connected || restoredWarning || callEnded;
   const shortStop = !sideRail && (shortLargePhone || shortLargeLaptop) && stopShowing && showStatus && !afterCall && !afterStop;
   const shortLateStop = shortLargePhone && afterStop;
-  const liveShown = connected && !afterCall && !afterStop && (!phoneLayout || !stopShowing);
+  const liveShown = connected && !afterCall && !afterStop && (wideCall || sideRail || !stopShowing);
   const stopListening = <Button kind="plain" data-call-action="end" data-end-alt={a.stop.hungUp} onClick={() => void endListening(false)} busyLabel={saving ? <span className="v5-end-label">{t.topBar.saving}</span> : undefined} data-testid="stop-listening"><span className="v5-end-label">{t.topBar.stopListening}</span></Button>;
   const callHelper = personSet && helper?.phone ? (
     <Button kind="stop-plain" data-call-action="call-helper" href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`} data-testid="stop-call">{a.stop.call.short}{splitFirstName(helper.name).first}</Button>

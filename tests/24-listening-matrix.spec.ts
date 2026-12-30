@@ -48,6 +48,14 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     expect(await stop.boundingBox()).toEqual(endSlot);
     await say(page,SAMPLE_LINES[4]);
     await card("status-stop");
+    if(width>=600 && width<1024 && height>=500) {
+      await expect(page.getByTestId("live-strip")).toHaveCount(0);
+      await expect(page.locator(".v5-stop-word")).toBeInViewport();
+      if(contrast==="normal" && ((width===800 && height===720 && textStep===0)||(width===1000 && height===630 && textStep===0)||(width===820 && height===1180 && textStep===4))) {
+        await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
+        await page.screenshot({path:`proof/v5/step-6/tablet-stop-${width}x${height}-${100+25*textStep}.png`});
+      }
+    }
     await expect(stop).toHaveCount(0);
     const hungUp=page.getByTestId("i-hung-up");
     await expect(hungUp).toBeInViewport({ratio:1});
@@ -61,6 +69,7 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     await expect(helper).toBeInViewport({ratio:1});
     const newest=page.getByTestId("note").last();
     await newest.scrollIntoViewIfNeeded();
+    await page.screenshot({path:info.outputPath("stop-newest-note.png")});
     await expect(newest).toBeInViewport();
     await expect(page.getByTestId("stop-quote")).toBeVisible();
     const warning=page.getByTestId("status-stop");
