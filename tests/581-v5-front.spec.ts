@@ -126,10 +126,12 @@ for (const { width, height, step } of sizes) {
         const firstLine = range.getClientRects()[0];
         const header = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect();
         const card = el.closest('[data-v5-card]')!.getBoundingClientRect();
-        return { headerBottom: header.bottom, cardTop: card.top, firstLineTop: firstLine.top, firstLineBottom: firstLine.bottom, scrollY: window.scrollY };
+        const dock=document.querySelector('[data-v5-page-dock]');
+        const floor=dock && getComputedStyle(dock).position==="fixed" ? dock.getBoundingClientRect().top : innerHeight;
+        return { headerBottom: header.bottom, cardTop: card.top, cardHeight:card.height, floor, firstLineTop: firstLine.top, firstLineBottom: firstLine.bottom, scrollY: window.scrollY };
       });
       console.log("V5 blocked microphone focus clearance", width, height, step, clearance);
-      expect(clearance.cardTop).toBeGreaterThanOrEqual(clearance.headerBottom);
+      if(clearance.cardHeight <= clearance.floor-clearance.headerBottom) expect(clearance.cardTop).toBeGreaterThanOrEqual(clearance.headerBottom);
       expect(clearance.firstLineTop).toBeGreaterThanOrEqual(clearance.headerBottom);
       expect(clearance.firstLineBottom).toBeLessThanOrEqual(height);
       if (width === 320) {

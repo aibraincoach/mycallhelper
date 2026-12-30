@@ -38,8 +38,11 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
     const rect = message.getBoundingClientRect();
     // A tall focused message can otherwise scroll its first line under the sticky header.
     if (rect.top < headerBottom || rect.bottom > bottom) {
-      const fits = rect.height <= bottom - headerBottom + 1;
-      const delta = fits ? (rect.bottom > bottom ? rect.bottom-bottom : rect.top-headerBottom) : rect.top-headerBottom;
+      const card=message.closest('[data-v5-card]')?.getBoundingClientRect() ?? rect;
+      const fits = card.height <= bottom - headerBottom + 1;
+      const delta = fits
+        ? Math.min(Math.ceil(card.bottom-bottom),Math.floor(card.top-headerBottom))
+        : Math.floor(rect.top-headerBottom);
       window.scrollBy({top:delta,behavior:"instant"});
     }
   }, [blocked, denials, dock]);

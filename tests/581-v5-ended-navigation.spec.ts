@@ -1037,6 +1037,7 @@ test(`V5 a two-line summary title guards moved tabs and keeps the words in place
   const words = page.getByTestId("saved-full-text");
   await expect(words).toBeVisible();
   await words.locator(".transcript-row").first().evaluate(el => el.scrollIntoView({ block: "center" }));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const before = await page.evaluate(() => {
     const title = document.querySelector('[data-testid="call-title"]')!;
     const tab = document.querySelector('[data-call-action="saved-summary-tab"]')!;
@@ -1056,6 +1057,18 @@ test(`V5 a two-line summary title guards moved tabs and keeps the words in place
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }, longTitle);
+  await page.evaluate(()=>{
+    const frames:any[]=[];
+    (window as any).__summaryFrames=frames;
+    let n=0;
+    const sample=()=>{
+      const row=document.querySelector(".transcript-row");
+      const title=document.querySelector('[data-testid="call-title"]');
+      frames.push({title:title?.textContent,top:row?.getBoundingClientRect().top,y:scrollY,height:document.documentElement.scrollHeight});
+      if(++n<90) requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
   release();
   await expect(page.getByTestId("call-title")).toHaveText(longTitle);
   expect(await page.evaluate(() => (window as any).__titlePressGuarded)).toBe(true);
@@ -1067,7 +1080,9 @@ test(`V5 a two-line summary title guards moved tabs and keeps the words in place
     return { title: title.getBoundingClientRect().height, tab: tab.getBoundingClientRect().top + scrollY,
       word: document.querySelectorAll('.transcript-row')[index].getBoundingClientRect().top };
   }, before.index);
-  console.log("TWO LINE TITLE", JSON.stringify({ before, after }));
+  const frames=await page.evaluate(()=> (window as any).__summaryFrames as {title:string;top:number;y:number;height:number}[]);
+  console.log("TWO LINE TITLE", JSON.stringify({ before, after, frames }));
+  for(const frame of frames) expect(Math.abs(frame.top-before.word)).toBeLessThanOrEqual(0.5);
   expect(after.title).toBeCloseTo(before.title * 2, 0);
   expect(after.tab - before.tab).toBeCloseTo(after.title - before.title, 0);
   expect(after.word).toBeCloseTo(before.word, 0);
