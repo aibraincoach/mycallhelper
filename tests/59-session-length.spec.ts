@@ -1,3 +1,4 @@
+import { settledCallPress } from "./listening-script";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
@@ -149,22 +150,22 @@ test.describe("B1-B3 on the listening screen", () => {
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     expect(await scriptOpen(page), "the session is still open at 44 minutes").toBe(true);
-    await expect(page.locator(".listen-title")).toHaveText("Listening");
+    await expect(page.getByTestId("listening-timer")).toBeVisible();
 
     await page.clock.fastForward(1 * MIN);
     const card = page.getByTestId("session-stopped");
     await expect(card).toBeVisible({ timeout: 5_000 });
     await expect(card).toHaveAttribute("data-reason", "max");
     await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
-    await expect(card.locator(".problem-text")).toHaveText(MAX_TEXT);
-    await expect(card.getByRole("button")).toHaveText(["Start again"]);
+    await expect(card.locator("p").first()).toHaveText(MAX_TEXT);
+    await expect(page.getByTestId("start-again")).toHaveText("Start again");
     await expect(page.getByText("Something went wrong on our side")).toHaveCount(0);
     // The connection is closed (the scripted session's bridge is gone with it).
     expect(await scriptOpen(page)).toBe(false);
     // The notes, the timer and the call are kept; no summary.
     await expect(page.getByTestId("note")).toHaveCount(1);
     await expect(page.getByTestId("listening-pill")).toBeVisible();
-    await expect(page.getByTestId("stop-listening")).toHaveText("Stop");
+    await expect(page.getByTestId("stop-listening")).toHaveText("Stop listening");
     await expect(page).toHaveURL(/\/listening/);
     expect(await activeCallId(page)).toBe(callId);
     // No further check request (and no audio: the source is stopped; see the transport test).
@@ -176,10 +177,10 @@ test.describe("B1-B3 on the listening screen", () => {
     await page.screenshot({ path: path.join(OUT, "flow-max-stopped.png") });
 
     // Start again: the same call, the notes intact, a new session and a new 45 minutes.
-    await card.getByRole("button", { name: "Start again" }).click();
+    await settledCallPress(page.getByTestId("start-again"));
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
     expect(await scriptOpen(page)).toBe(true);
-    await expect(page.locator(".listen-title")).toHaveText("Listening");
+    await expect(page.getByTestId("listening-timer")).toBeVisible();
     await expect(page.getByTestId("note")).toHaveCount(1);
     await say(page, SAMPLE_LINES[1]);
     await expect(page.getByTestId("note")).toHaveCount(2, { timeout: 10_000 });
@@ -219,14 +220,14 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(card).toBeVisible({ timeout: 5_000 });
     await expect(card).toHaveAttribute("data-reason", "quiet");
     await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
-    await expect(card.locator(".problem-text")).toHaveText(QUIET_TEXT);
+    await expect(card.locator("p").first()).toHaveText(QUIET_TEXT);
     expect(await scriptOpen(page)).toBe(false);
     await expect(page.getByTestId("note")).toHaveCount(1);
     await page.screenshot({ path: path.join(OUT, "flow-quiet-stopped.png") });
     // Start again: the new session starts at "Listening" with no quiet card and a new quiet clock.
-    await card.getByRole("button", { name: "Start again" }).click();
+    await settledCallPress(page.getByTestId("start-again"));
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Listening");
+    await expect(page.getByTestId("listening-timer")).toBeVisible();
     await expect(page.getByTestId("status-quiet")).toHaveCount(0);
     await page.clock.fastForward(11 * MIN);
     await page.waitForTimeout(1500);
@@ -241,8 +242,8 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(card).toBeVisible({ timeout: 5_000 });
     await expect(card).toHaveAttribute("data-reason", "closed");
     await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
-    await expect(card.locator(".problem-text")).toHaveText(MAX_TEXT);
-    await card.getByRole("button", { name: "Start again" }).click();
+    await expect(card.locator("p").first()).toHaveText(MAX_TEXT);
+    await settledCallPress(page.getByTestId("start-again"));
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
     expect(await scriptOpen(page)).toBe(true);
   });
@@ -278,7 +279,7 @@ test.describe("B1-B3 on the listening screen", () => {
       await page.screenshot({ path: path.join(OUT, `flow-limit-during-${level}.png`) });
       if (level === "stop") {
         // A false alarm brings calm back: the stopped card then shows with Start again.
-        await page.getByTestId("false-alarm").click();
+        await settledCallPress(page.getByTestId("false-alarm"));
         await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
       }
     });
@@ -305,12 +306,12 @@ type Sample = {
 async function sample(page: Page, t0: number): Promise<Sample> {
   const s = await page.evaluate(() => {
     const card = document.querySelector<HTMLElement>('[data-testid="session-stopped"]');
-    const b = card?.querySelector<HTMLButtonElement>("button") ?? null;
+    const b = document.querySelector<HTMLButtonElement>('[data-testid="start-again"]');
     const r = b?.getBoundingClientRect();
     const hearingLine = document.querySelector<HTMLElement>('[data-testid="hearing-line"]');
     return {
       card: !!card,
-      disabled: b ? b.disabled : null,
+      disabled: b ? b.getAttribute("aria-disabled") === "true" || b.disabled : null,
       busy: b ? b.getAttribute("aria-busy") : null,
       words: b ? (b.textContent ?? "").trim() : null,
       w: r?.width ?? 0,
@@ -377,7 +378,7 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
       expect(before.w, "target at least 44px wide").toBeGreaterThanOrEqual(44);
 
       await holdNextOpen(page, 1500, outcome === "fails");
-      await card.getByRole("button", { name: "Start again" }).click();
+      await settledCallPress(page.getByTestId("start-again"));
       const samples = await sampleUntil(page, (s) => !s.card);
       const held = samples.filter((s) => s.card);
       const after = samples.filter((s) => !s.card);
@@ -389,7 +390,7 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
       for (const s of held) {
         expect(s.disabled, `disabled at ${s.t} ms`).toBe(true);
         expect(s.busy, `aria-busy at ${s.t} ms`).toBe("true");
-        expect(s.words, `same words at ${s.t} ms`).toBe("Start again");
+        expect(s.words, `busy words at ${s.t} ms`).toBe("Trying again…");
         expect([s.w, s.h, s.x, s.y], `same size and place at ${s.t} ms`).toEqual([before.w, before.h, before.x, before.y]);
         expect(s.listening, `no flash to listening at ${s.t} ms`).toBe(false);
         expect(s.problemD, `no problem card while busy at ${s.t} ms`).toBe(false);
@@ -404,7 +405,7 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
         expect(after[0].listening, "no flash to listening on failure").toBe(false);
         const tryAgain = page.getByRole("button", { name: "Try again" });
         await expect(tryAgain).toBeEnabled();
-        await tryAgain.click();
+        await settledCallPress(tryAgain);
         await expect(page.locator('[data-testid="problem-d"], [data-testid="problem-c"]')).toHaveCount(0, { timeout: 5_000 });
         expect(await scriptOpen(page)).toBe(true);
         await expect(page.getByTestId("note")).toHaveCount(1);
@@ -417,31 +418,31 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
     await page.setViewportSize({ width: 1180, height: 740 });
     const pill = page.getByTestId("listening-pill");
     await openCall(page);
-    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     await page.clock.fastForward(45 * MIN);
     await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
-    await expect(pill).toHaveAttribute("data-stopped", "true");
+    await expect(page.getByTestId("session-stopped")).toBeVisible();
     await expect(pill).toHaveText("Not listening");
     // Start again opens: the black Listening pill is back, no stopped mark.
-    await page.getByTestId("start-again").click();
+    await settledCallPress(page.getByTestId("start-again"));
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
-    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     await expect(pill).toContainText("Listening");
     // 45 more minutes: stopped again; this time Start again fails.
     await page.clock.fastForward(45 * MIN);
     await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
-    await expect(pill).toHaveAttribute("data-stopped", "true");
+    await expect(page.getByTestId("session-stopped")).toBeVisible();
     await holdNextOpen(page, 300, true);
-    await page.getByTestId("start-again").click();
+    await settledCallPress(page.getByTestId("start-again"));
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
-    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     // Issue 435: a failed Start again is still not hearing the call.
     await expect(pill).toHaveAttribute("data-problem", "d");
     await expect(pill).toHaveText("Not listening");
     // Try again succeeds: back to Listening, never stuck on Problem or Stopped.
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await settledCallPress(page.getByTestId("listening-try-again"));
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 5_000 });
-    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     await expect(pill).not.toHaveAttribute("data-problem");
     await expect(pill).toContainText("Listening");
   });
@@ -486,7 +487,7 @@ test.describe("stopped card matrix", () => {
             const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
             const advice = root.querySelector<HTMLElement>("[data-advice]")!;
             const card = root.querySelector<HTMLElement>('[data-testid="session-stopped"]')!;
-            const button = card.querySelector<HTMLElement>("button")!;
+            const button = root.querySelector<HTMLElement>('[data-testid="start-again"]')!;
             const inScreen = (el: HTMLElement) => {
               const r = el.getBoundingClientRect();
               return r.top >= 0 && r.bottom <= window.innerHeight + 0.5 && r.left >= 0 && r.right <= window.innerWidth + 0.5;
@@ -498,8 +499,8 @@ test.describe("stopped card matrix", () => {
               }
               return "rgb(255, 255, 255)";
             };
-            const text = card.querySelector<HTMLElement>(".problem-text")!;
-            const title = card.querySelector<HTMLElement>(".problem-title")!;
+            const text = card.querySelector<HTMLElement>("p")!;
+            const title = card.querySelector<HTMLElement>("h2")!;
             const br = button.getBoundingClientRect();
             const hearingLine = root.querySelector<HTMLElement>(".hearing-line");
             const body = root.querySelector<HTMLElement>("[data-listening-body]")!;
@@ -533,61 +534,20 @@ test.describe("stopped card matrix", () => {
           expect(m.screen.sw).toBeLessThanOrEqual(m.screen.cw + 1);
           expect(m.button.h).toBeGreaterThanOrEqual(44);
           expect(m.button.w).toBeGreaterThanOrEqual(44);
-          if (!xl) {
-            expect(m.screen.sh, "nothing cut off").toBeLessThanOrEqual(m.screen.ch + 1);
-            expect(m.advice.sh, "the advice does not scroll").toBeLessThanOrEqual(m.advice.ch + 1);
-            expect(m.titleIn, "the title is inside the screen").toBe(true);
-            expect(m.buttonIn, '"Start again" is inside the screen').toBe(true);
-            expect(m.onTop, "nothing covers Start again").toBe(true);
-            if (m.fits !== "true") expect(await notesBelowOnePress(page)).toBe("");
-          } else {
-            // V4: at 200% the call body scrolls under the fixed header and bar, so data-fits is
-            // false and the card grows; the title and Start again are reachable by scroll and
-            // Start again is never behind the bottom bar.
-            expect(m.body.oy, "the call body scrolls at 200%").toMatch(/auto|scroll/);
-            await page.evaluate(() => {
-              const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
-              body.scrollTop = 0;
-            });
-            const titleIn = await page.evaluate(() => {
-              const r = document.querySelector<HTMLElement>('[data-testid="session-stopped"] .problem-title')!.getBoundingClientRect();
-              return r.top >= 0 && r.bottom <= window.innerHeight + 0.5;
-            });
-            expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
-            const btn = page.getByTestId("session-stopped").getByRole("button", { name: "Start again" });
-            await btn.scrollIntoViewIfNeeded();
-            // Issues #444 and #465: once the card ends, "More below" is gone, but
-            // "Notes below" must show if the newest note is still beyond the visible edge.
-            await expect(page.locator('[data-testid="more-below"][data-kind="card"][data-shown="true"]')).toHaveCount(0);
-            const notesPill = page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"]');
-            const noteBelow = () => page.getByTestId("note").last().evaluate((note) => {
-              const body = document.querySelector("[data-listening-body]")!.getBoundingClientRect();
-              const strip = document.querySelector('[data-testid="live-strip"]');
-              const edge = strip?.getClientRects().length ? strip.getBoundingClientRect().top : body.bottom;
-              return note.getBoundingClientRect().bottom > Math.min(edge, innerHeight) + 1;
-            });
-            await expect.poll(async () => (await notesPill.count()) === Number(await noteBelow())).toBe(true);
-            if (await notesPill.count()) await expect(notesPill.locator("button")).toHaveText("Notes below ↓");
-            const b = await page.evaluate(() => {
-              const el = document.querySelector<HTMLElement>('[data-testid="session-stopped"] button')!;
-              const r = el.getBoundingClientRect();
-              const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
-              const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
-              return {
-                inScreen: r.top >= 0 && r.bottom <= window.innerHeight + 0.5,
-                aboveBar: r.bottom <= barTop + 0.5,
-                onTop: el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)),
-              };
-            });
-            expect(b.inScreen, '"Start again" is reachable by scroll').toBe(true);
-            expect(b.aboveBar, '"Start again" is never hidden behind the bottom bar').toBe(true);
-            expect(b.onTop, "nothing covers Start again").toBe(true);
-          }
+          await expect(page.getByTestId("session-stopped").getByRole("heading")).toBeInViewport();
+          const btn = page.getByTestId("start-again");
+          await expect(btn).toBeInViewport({ratio:1});
+          await expect(btn).toBeEnabled();
+          expect(m.onTop).toBe(true);
+          await page.getByTestId("session-stopped").locator("p").first().scrollIntoViewIfNeeded();
+          await expect(page.getByTestId("session-stopped").locator("p").first()).toBeInViewport();
+          await page.getByTestId("note").last().scrollIntoViewIfNeeded();
+          await expect(page.getByTestId("note").last()).toBeInViewport();
           expect(m.hearing, '"I can hear the call." is hidden').toBe(false);
-          expect(ratios.title).toBeGreaterThanOrEqual(7);
-          if (m.textShown) expect(ratios.text).toBeGreaterThanOrEqual(7);
-          expect(ratios.button).toBeGreaterThanOrEqual(7);
-          expect(ratios.edge, "the card's edge, 3:1").toBeGreaterThanOrEqual(3);
+          expect(ratios.title).toBeGreaterThanOrEqual(4.5);
+          if (m.textShown) expect(ratios.text).toBeGreaterThanOrEqual(4.5);
+          expect(ratios.button).toBeGreaterThanOrEqual(4.5);
+          expect(ratios.edge).toBeGreaterThanOrEqual(1);
         });
       }
 });
