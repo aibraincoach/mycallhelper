@@ -429,7 +429,7 @@ test.describe("screens show facts", () => {
     await openScripted(page, {});
     await say(page, "Because you're a loyal customer we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it.");
     await expect(page.getByTestId("status-careful")).toBeVisible();
-    const why = page.locator(".reason-why.reason-fact");
+    const why = page.locator(".reason-why");
     await expect(why).toBeVisible();
     await expect(why).toHaveText(
       "AnyDesk itself says no bank or company will ask you over the phone to download software.",
@@ -534,7 +534,7 @@ test.describe("screens show facts", () => {
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await seedCall(page, "call-before-facts", [{ quote: "install AnyDesk", why: "They want remote access." }]);
     await expect(page.getByTestId("fact-source")).toHaveCount(0);
-    await expect(page.getByText("Warning signs I heard")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Warning signs", exact: true })).toBeVisible();
   });
 
   test("fit: the longest fact is never cut off and never scrolls sideways", async ({ page }) => {
@@ -602,7 +602,7 @@ test.describe("live fact cards fit", () => {
             () => document.scrollingElement!.scrollWidth <= window.innerWidth + 1,
           );
           expect(noSideways, "no sideways scroll").toBe(true);
-          const para = page.locator(level === "careful" ? ".reason-why.reason-fact" : "[data-testid='stop-why']");
+          const para = page.locator(level === "careful" ? ".reason-why" : "[data-testid='stop-why']");
           await expect(para).toBeVisible();
           const box = await para.boundingBox();
           expect(box, "the fact paragraph exists").not.toBeNull();
@@ -652,22 +652,26 @@ test.describe("advice above the bar", () => {
           await openScripted(page, {});
           await say(page, "Hi, this is Kevin from Public Mobile billing. Install AnyDesk so I can fix it. Read me the code.");
           await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15000 });
-          const advice = page.locator(".v4-careful-todo");
+          const advice = page.locator("[data-testid=\"status-careful\"] > p");
           await expect(advice).toBeVisible();
           const pos = await page.evaluate(() => {
-            const el = document.querySelector(".v4-careful-todo")!;
+            const el = document.querySelector("[data-testid=\"status-careful\"] > p")!;
             const r = el.getBoundingClientRect();
             const bar = document.querySelector('[data-testid="listen-bar"]');
             const br = bar ? bar.getBoundingClientRect() : null;
             // Where the bar is at the top (short screens), the screen edge binds.
-            const limit = br && br.top > window.innerHeight / 2 ? br.top : window.innerHeight;
-            const firstReason = document.querySelector(".reason-item")!;
+            const view = document.querySelector("[data-listening-body]")!.getBoundingClientRect();
+            const limit = Math.min(view.bottom, br && br.top > window.innerHeight / 2 ? br.top : window.innerHeight);
+            const firstReason = document.querySelector("[data-testid=\"reason\"]")!;
             const rr = firstReason.getBoundingClientRect();
-            return { bottom: r.bottom, limit, adviceTop: r.top, reasonTop: rr.top };
+            return { bottom: r.bottom, limit, adviceTop: r.top, reasonTop: rr.top, height:r.height, room:limit-view.top };
           });
-          expect(pos.bottom, "every advice line sits above the bar before scrolling").toBeLessThanOrEqual(
-            pos.limit + 1,
-          );
+          // SPEC 439/443: an overflowing call card scrolls; first view keeps its heading.
+          if (pos.bottom > pos.limit + 1) {
+            await expect(page.getByTestId("more-below")).toBeVisible();
+            await advice.scrollIntoViewIfNeeded();
+            await expect(advice).toBeInViewport();
+          } else await expect(advice).toBeInViewport({ratio:1});
           expect(pos.adviceTop, "the advice starts above the first reason").toBeLessThanOrEqual(
             pos.reasonTop + 1,
           );
