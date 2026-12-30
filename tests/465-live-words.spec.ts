@@ -53,7 +53,8 @@ for (const lang of ["en","fr","es"] as const) for(const card of CARDS){
         const box = await body.boundingBox();
         if (box && !(await strip.evaluate(el => {
           const r = el.getBoundingClientRect();
-          return r.top >= 0 && r.bottom <= innerHeight;
+          const body = document.querySelector("[data-listening-body]")!.getBoundingClientRect();
+          return r.top >= Math.max(0, body.top) && r.bottom <= Math.min(innerHeight, body.bottom);
         }))) {
           await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
           await page.mouse.wheel(0, 3000);

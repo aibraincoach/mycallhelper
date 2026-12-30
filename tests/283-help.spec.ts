@@ -131,8 +131,9 @@ test.describe("Help area (issue #283 / #279)", () => {
     // At 200% on 360x780: no sideways scroll and no mid-word breaks.
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
-    await page.goto(`${HELP}#who`);
+    await page.reload();
     await waitForHydration(page);
+    await expect(page.locator("html")).toHaveAttribute("data-text-step","4");
     console.log("HELP OVERFLOW",await page.evaluate(()=>[...document.querySelectorAll("main *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1).map(el=>({tag:el.tagName,text:el.textContent?.slice(0,100),right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width}))));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(await midWordBreaks(page)).toEqual([]);
