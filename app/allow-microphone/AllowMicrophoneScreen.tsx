@@ -30,16 +30,17 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
   useEffect(() => {
     if (!blocked || !blockedRef.current) return;
     const message = blockedRef.current;
-    const card = message.closest<HTMLElement>("[data-v5-card]") ?? message;
     message.focus({ preventScroll: true });
     const headerBottom = document.querySelector("[data-v5-header]")?.getBoundingClientRect().bottom ?? 0;
     const actions = dock.current;
     const bottom = actions && getComputedStyle(actions).position === "fixed"
       ? actions.getBoundingClientRect().top : window.innerHeight;
-    const rect = card.getBoundingClientRect();
+    const rect = message.getBoundingClientRect();
     // A tall focused message can otherwise scroll its first line under the sticky header.
     if (rect.top < headerBottom || rect.bottom > bottom) {
-      card.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+      const fits = rect.height <= bottom - headerBottom + 1;
+      const delta = fits ? (rect.bottom > bottom ? rect.bottom-bottom : rect.top-headerBottom) : rect.top-headerBottom;
+      window.scrollBy({top:delta,behavior:"instant"});
     }
   }, [blocked, denials, dock]);
 
@@ -94,7 +95,7 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
         <p className={styles.small} data-testid="allow-notice-why">{n.why}</p>
         <Link className={styles.small} href="/help">{a.v5.how}</Link>
       </div>
-      <MoreBelow key={String(blocked)} target={end} dockRef={dock} />
+      <MoreBelow key={String(denials)} target={end} dockRef={dock} keepOnProgrammaticScroll={blocked} />
     </div>
   );
 }

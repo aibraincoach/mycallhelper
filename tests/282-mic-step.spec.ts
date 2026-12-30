@@ -48,8 +48,27 @@ for(const {width,height} of [{width:320,height:568},{width:360,height:640},{widt
       await expect(blocked).toHaveText(t.allowMicrophone.blocked);
       await expect(blocked).toBeFocused();
       await expect(blocked).toHaveAttribute("role","alert");
-      await blocked.scrollIntoViewIfNeeded();
-      await expect(blocked).toBeInViewport({ratio:1});
+      const geometry=await blocked.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        const header=document.querySelector("[data-v5-header]")!.getBoundingClientRect();
+        const dock=document.querySelector("[data-v5-page-dock]")!;
+        const bottom=getComputedStyle(dock).position==="fixed"?dock.getBoundingClientRect().top:innerHeight;
+        const range=document.createRange(); range.selectNodeContents(el);
+        const first=range.getClientRects()[0];
+        return {height:r.height,top:r.top,bottom:r.bottom,available:bottom-header.bottom,missing:r.height-(bottom-header.bottom),firstTop:first.top,firstBottom:first.bottom,headerBottom:header.bottom,edge:bottom};
+      });
+      console.log("blocked geometry",width,height,textStep,lang,geometry);
+      if(geometry.missing>1){
+        expect(geometry.firstTop).toBeGreaterThanOrEqual(geometry.headerBottom-1);
+        expect(geometry.firstBottom).toBeLessThanOrEqual(geometry.edge);
+        await expect(cue).toBeVisible();
+        await blocked.evaluate(el=>el.scrollIntoView({block:"end"}));
+        const end=await blocked.evaluate(el=>el.getBoundingClientRect().bottom);
+        expect(end).toBeLessThanOrEqual(geometry.edge+1);
+      }else{
+        expect(geometry.top).toBeGreaterThanOrEqual(geometry.headerBottom-1);
+        expect(geometry.bottom).toBeLessThanOrEqual(geometry.edge+1);
+      }
       await expect(blocked).toHaveAttribute("tabindex","-1");
       await expect(allow).toHaveText(t.problems.tryAgain);
       await allow.scrollIntoViewIfNeeded();

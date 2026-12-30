@@ -7,9 +7,9 @@ import { privacyNoticeShowing } from "@/lib/privacy/visit";
 import { cueCoversControl } from "@/lib/v5-cue-controls";
 import styles from "./more-below.module.css";
 
-type MoreBelowProps = { label?: string; target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; clipContent?: RefObject<HTMLElement | null> };
+type MoreBelowProps = { label?: string; target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; clipContent?: RefObject<HTMLElement | null>; keepOnProgrammaticScroll?: boolean };
 
-export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, label }: MoreBelowProps) {
+export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, label, keepOnProgrammaticScroll = false }: MoreBelowProps) {
   const t = useT();
   const words = label ?? t.pageScroll.moreBelow;
   const button = useRef<HTMLButtonElement>(null);
@@ -34,7 +34,9 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
     let before = area?.scrollTop ?? window.scrollY;
     // A new card or accordion answer can remount the cue while the reader
     // is already down the page. Never clip a scrolled page to its first view.
-    if (before > 1) { dismissed.current = true; setMode(null); }
+    if (before > 1 && !keepOnProgrammaticScroll) { dismissed.current = true; setMode(null); }
+    let userAt = -Infinity;
+    const markUser = () => { userAt = performance.now(); };
     const update = () => {
       if (privacyNoticeShowing() && !end.closest("[data-privacy-notice]")) {
         setMode(null); clipAt(null); end.style.marginBottom = oldPadding;
@@ -78,6 +80,7 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
       const current = area?.scrollTop ?? window.scrollY;
       if (Math.abs(current - before) < 1) return;
       before = current;
+      if (keepOnProgrammaticScroll && performance.now()-userAt > 1000) { update(); return; }
       dismissed.current = true;
       clipAt(null);
       setMode(null);
@@ -91,10 +94,13 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
     for (const child of scope.children) resize.observe(child);
     const textSize = new MutationObserver(update);
     textSize.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-privacy-panel"] });
+    const inputEvents = ["wheel","touchmove","keydown","pointerdown"] as const;
+    for (const event of inputEvents) window.addEventListener(event,markUser,{passive:true});
     (area ?? window).addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", update);
     update();
     return () => {
+      for (const event of inputEvents) window.removeEventListener(event,markUser);
       resize.disconnect();
       textSize.disconnect();
       (area ?? window).removeEventListener("scroll", scroll);
@@ -102,10 +108,12 @@ export function MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, la
       end.style.marginBottom = oldPadding;
       clipAt(null);
     };
-  }, [target, scroller, dock, dockRef, clipContent]);
+  }, [target, scroller, dock, dockRef, clipContent, keepOnProgrammaticScroll]);
 
   const cue = <div ref={frame} className={styles.v5Cue} data-testid="more-below" data-shown={!!mode} data-mode={mode ?? undefined} data-no-dock-row={mode === "row" && pageRow ? "true" : undefined} data-in-box={scroller ? "true" : undefined} style={mode === "row" && scroller ? undefined : position} aria-hidden="true">
     <button ref={button} type="button" tabIndex={-1} data-call-action="more-below" onMouseDown={e => e.preventDefault()} onClick={() => {
+      dismissed.current = true;
+      setMode(null);
       const area = scroller?.current;
       const dockElement = dockRef?.current;
       const edge = dockElement && getComputedStyle(dockElement).position === "fixed"
