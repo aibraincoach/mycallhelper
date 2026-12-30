@@ -81,9 +81,9 @@ async function measureQuiet(page: P) {
       return getComputedStyle(probe).color;
     };
     const ink = tok("--c-ink");
-    const edgeInk = tok("--color-text");
-    const tokens = { muted: tok("--color-ink-muted") };
-    const greens = ["--color-ok", "--color-ok-strong", "--color-ok-strong-text", "--color-ok-tint", "--color-ok-surface", "--color-careful-text", "--color-careful-bg", "--color-careful-border", "--color-careful-note"]
+    const edgeInk = tok("--c-ink");
+    const tokens = { muted: tok("--c-muted") };
+    const greens = ["--c-ok", "--c-careful-bg", "--c-careful-edge", "--c-careful-ink", "--c-careful-tag", "--c-careful-dot"]
       .map((v) => {
         probe.style.color = `var(${v})`;
         return getComputedStyle(probe).color;
@@ -187,7 +187,7 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
 
         await frames(page);
         // The calm card's own fit before quiet (320x568 at 200% doesn't fit on main either).
-        const calmFits = await page.getByTestId("listening").getAttribute("data-bar-fit");
+        const calmFits = await page.getByTestId("listen-bar").boundingBox();
         await setHearing(page, "quiet");
         const card = page.getByTestId("status-quiet");
         await expect(card).toBeVisible();
@@ -220,7 +220,8 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
         });
         if (clipped) await expect(more).toBeVisible();
         const fix = card.locator("p");
-        await fix.scrollIntoViewIfNeeded();
+        if (textStep === 0) await expect(fix).toBeInViewport({ ratio: 1 });
+        else await fix.scrollIntoViewIfNeeded();
         await expect(fix).toBeInViewport();
         await expect(fix).toContainText(QUIET_CARD.why);
         await expect(card.getByTestId("quiet-more-help")).toBeVisible();
@@ -228,7 +229,7 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
         expect(m.sentenceCount).toBe(1);
         expect(m.greenUsed).toEqual([]);
         expect(m.inkText).toEqual([true, true]);
-        expect(m.textRatio).toBeGreaterThanOrEqual(4.5);
+        expect(m.textRatio).toBeGreaterThanOrEqual(contrast === "high" ? 7 : 4.5);
         expect(m.pageScroll).toBeLessThanOrEqual(1);
         expect(m.screen.sw).toBeLessThanOrEqual(m.screen.cw + 1);
         expect(m.innerScroll).toEqual([]);
@@ -250,7 +251,7 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
           await expect(page.getByTestId("tip-card")).toContainText("No warning signs");
         }
         await frames(page);
-        expect(await page.getByTestId("listening").getAttribute("data-bar-fit"), "the calm screen is laid out as it was before quiet").toBe(calmFits);
+        expect(await page.getByTestId("listen-bar").boundingBox(), "the calm controls return to their original bounds").toEqual(calmFits);
         console.log(`82 ${id} calm fits (before and after quiet): ${calmFits}`);
       });
     }
