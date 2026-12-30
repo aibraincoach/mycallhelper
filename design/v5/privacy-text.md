@@ -6,7 +6,7 @@ Source of facts: SPEC.md section 10, the planner's facts and the planner's check
 draft by the designer and goes to the usual translation review. Layout: SPEC.md section 10 (Title
 headings, Body text, `--c-line` dividers, 640px column on laptop). Bullets are plain list items.
 
-The one open spot is the EU legal basis: the dashed "Waiting for:" box, until the owner decides.
+EU legal basis: decided by the owner on Dec 30 (no lawyer), wording from the PM based on the EDPB guide. The French version follows once the planner confirms it; until then the French page keeps the dashed box.
 "[date]" is filled in with the day the page goes live, and changed whenever the text changes.
 
 ---
@@ -66,7 +66,11 @@ You can ask us to see, correct or delete what we keep about you, and you can tak
 Someone who uses My Call Helper gave us your name and email so I can tell you if one of their calls looks like a scam. Every email ends with how to stop these emails. Your address, and your yes or no if you gave one, are kept until you ask us to delete them. Please write to the address above.
 
 ### If you're in the EU, Iceland, Liechtenstein or Norway
-[Waiting for: the legal basis for each use (with the owner)]
+We use your data on these grounds in the EU's privacy law, the GDPR:
+
+- To give you the service you ask for (Article 6(1)(b)): listening, writing notes, checking for scams, and keeping your calls and settings on your device.
+- For our legitimate interests (Article 6(1)(f)): protecting people from phone scams, which includes the other person's words and emails to the person you added; stopping misuse; keeping the app working and making it better; and knowing which country you're in, to show this notice.
+- With consent (Article 6(1)(a)): summary emails to the person you added, if they said yes. They can take back that yes at any time.
 
 You can also ask us to limit how we use your data, object to it, or get a copy to take with you.
 
