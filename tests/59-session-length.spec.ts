@@ -158,6 +158,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(card).toHaveAttribute("data-reason", "max");
     await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
     await expect(card.locator("p").first()).toHaveText(MAX_TEXT);
+    await expect(card).toContainText("If you're not sure about this call, please hang up and call back on a number you trust.");
     await expect(page.getByTestId("start-again")).toHaveText("Start again");
     await expect(page.getByText("Something went wrong on our side")).toHaveCount(0);
     // The connection is closed (the scripted session's bridge is gone with it).
@@ -243,6 +244,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(card).toHaveAttribute("data-reason", "closed");
     await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
     await expect(card.locator("p").first()).toHaveText(MAX_TEXT);
+    await expect(card).toContainText("If you're not sure about this call, please hang up and call back on a number you trust.");
     await settledCallPress(page.getByTestId("start-again"));
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
     expect(await scriptOpen(page)).toBe(true);

@@ -13,6 +13,9 @@ const V5_WORDS = [
   "They asked for the code the bank texted you. A real bank never asks for it.",
   "Scams cost older people billions", "Who listens", "Who made this",
   "A computer program does the listening, not a person.",
+  "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+  "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
+  "We give general information, not legal or financial advice. If you've lost money, contact your bank, then report it:",
   "If you've lost money", "1-877-908-3360", "1-888-495-8501",
 ];
 
