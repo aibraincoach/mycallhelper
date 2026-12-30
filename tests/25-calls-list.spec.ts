@@ -207,7 +207,7 @@ for (const lang of ["en", "fr", "es"] as const) for (const contrast of ["normal"
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async () => {
-      const db = window.__myCallHelperDb!;
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: object): Promise<void> } }).__myCallHelperDb;
       for(let i=0;i<6;i++) await db.putCall({id:`search-layout-${i}`, title:`Call ${i}`, startTime:new Date().toISOString(), length:60, about:[], notes:[], fullText:"", verdict:"ok", reasons:[], todoStates:{}, falseAlarm:false, hungUp:true});
     });
     await page.reload();
