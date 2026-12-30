@@ -9,7 +9,10 @@ for (const [width, height] of [[1366, 768], [820, 1180]] as const) {
   for (const textStep of [0, 4] as const) {
     for (const warning of ["stop", "careful", "problem"] as const) {
       for (const interval of [16, 60] as const) {
-        test(`386 trackpad ${warning} ${width}x${height} ${100+textStep*25}% ${interval}ms`, async ({ page }) => {
+        test(`386 trackpad ${warning} ${width}x${height} ${100+textStep*25}% ${interval}ms`, async ({ page: initialPage, context }) => {
+          test.setTimeout(90_000);
+          for (let attempt = 0; attempt < 3; attempt++) {
+          const page = attempt === 0 ? initialPage : await context.newPage();
           await page.setViewportSize({ width, height });
           await seedSettings(page, { textStep, contrast: "normal" });
           await routeChecks(page, () => ({ level: "ok", notes, reasons: [], highlight: null }));
@@ -39,7 +42,8 @@ for (const [width, height] of [[1366, 768], [820, 1180]] as const) {
           await page.evaluate(warning => {
             const trace: { at: number; timestamp: number; prevented: boolean; warned: boolean; cancelable: boolean; top: number }[] = [];
             (window as any).__wheel386 = trace;
-            let count = 0;
+            let distance = 0;
+            let fired = false;
             const testId = warning === "problem" ? "problem-d" : `status-${warning}`;
             const owner = document.querySelector<HTMLElement>(innerWidth >= 1024 ? ".v5-status-scroll" : "[data-listening-body]")!;
             const frames = { active: true, maximum: 0 };
@@ -51,20 +55,24 @@ for (const [width, height] of [[1366, 768], [820, 1180]] as const) {
             };
             requestAnimationFrame(frame);
             document.addEventListener("wheel", event => {
-              count++;
+              distance += event.deltaY;
               trace.push({ at: performance.now(), timestamp: event.timeStamp, prevented: event.defaultPrevented, cancelable: event.cancelable, top: owner.scrollTop, warned: !!document.querySelector(`[data-testid="${testId}"]`) });
-              if (count === 5) {
+              if (!fired && distance >= 200) {
+                fired = true;
                 if (warning === "problem") window.__myCallHelperScript!.problem("d");
                 else void (window as any).release386Wheel();
               }
             }, { passive: true });
           }, warning);
-          for (let i = 0; i < 13; i++) {
-            await page.mouse.wheel(0, i < 5 ? 40 : 45);
-            // The warning is delivered between the fifth and sixth wheel.
-            // Leave room for the browser to render it within the same sequence.
-            if (i < 12) await page.waitForTimeout(i === 4 ? 16 : interval);
-          }
+          const cdp = await context.newCDPSession(page);
+          const x = Math.round(box.x + box.width/2);
+          const y = Math.round(box.y + Math.min(80, box.height/2));
+          await Promise.all(Array.from({ length: 13 }, (_, i) => new Promise<void>((resolve, reject) => {
+            setTimeout(() => {
+              cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: i < 5 ? 40 : 45, timestamp: Date.now()/1000 })
+                .then(() => resolve(), reject);
+            }, i * interval);
+          })));
           await expect(card).toBeVisible();
           const trace = await page.evaluate(() => (window as any).__wheel386 as { at: number; timestamp: number; prevented: boolean; warned: boolean; cancelable: boolean; top: number }[]);
           const maximum = await page.evaluate(() => {
@@ -73,6 +81,14 @@ for (const [width, height] of [[1366, 768], [820, 1180]] as const) {
             return frames.maximum as number;
           });
           console.log("TRACKPAD", warning, width, textStep, interval, trace, "maximum visible scroll", maximum, await owner.evaluate(el=>el.scrollTop));
+          const intervals = trace.slice(1).map((event,i) => event.timestamp - trace[i].timestamp);
+          if (intervals.some(gap => gap >= 150)) {
+            console.log("INVALID NATIVE CADENCE", warning, width, textStep, interval, attempt + 1, intervals);
+            await page.close();
+            expect(attempt, "three fresh pages must deliver a continuous native wheel sequence").toBeLessThan(2);
+            continue;
+          }
+          expect(intervals.every(gap => gap < 150)).toBe(true);
           const afterWarning = trace.filter(event => event.warned);
           expect(afterWarning.length).toBeGreaterThan(0);
           expect(afterWarning.filter(event => event.cancelable).every(event => event.prevented)).toBe(true);
@@ -86,6 +102,9 @@ for (const [width, height] of [[1366, 768], [820, 1180]] as const) {
           expect(await page.evaluate(() => (window as any).__wheel386.at(-1).prevented)).toBe(false);
           const room = await owner.evaluate(el=>el.scrollHeight-el.clientHeight);
           if (room > 1) expect(await owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+          if (attempt > 0) await page.close();
+          break;
+          }
         });
       }
     }
@@ -238,4 +257,22 @@ test("386 STOP keeps queued trackpad wheel events blocked through a slow render"
   expect(trace.filter(event => event.warned && event.cancelable).every(event => event.prevented)).toBe(true);
   expect(await owner.evaluate(el => el.scrollTop)).toBe(0);
   await expect(page.getByTestId("status-stop").getByRole("heading").first()).toBeInViewport({ratio:.99});
+});
+
+test("386 a real 200ms gap releases trackpad reading after a warning", async ({ page }) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  const box=(await owner.boundingBox())!;
+  await page.mouse.move(box.x+box.width/2,box.y+80);
+  await page.mouse.wheel(0,40);
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.waitForTimeout(200);
+  await page.mouse.wheel(0,100);
+  await expect.poll(()=>owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
 });
