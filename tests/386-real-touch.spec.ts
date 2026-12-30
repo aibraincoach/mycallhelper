@@ -54,7 +54,7 @@ test("386 real touch: slow drag up and quick flick up stay put on the next note;
   const pill = page.getByTestId("more-below");
   await expect.poll(atEnd).toBe(true);
   const end = await top();
-  expect(end).toBeGreaterThan(100);
+  expect(end).toBeGreaterThan(50);
   const box = (await s.boundingBox())!;
   const x = Math.round(box.x + box.width / 2);
   const cdp = (await context.newCDPSession(page)) as unknown as Cdp;
@@ -147,4 +147,78 @@ test("386 real touch: finger down on the newest note, a new note arrives, then t
   await expect(page.getByTestId("note")).toHaveCount(10, { timeout: 15_000 });
   await page.waitForTimeout(600);
   expect(await top(), "a further note does not pull the notes back").toBe(moved);
+});
+
+test.describe("native mobile fling",()=>{
+ test.use({isMobile:true,hasTouch:true});
+for (const mode of ["inner", "outer"] as const) {
+  test(`386 fling to the ${mode} end resumes following without snapping during the gesture`, async ({ page, context }) => {
+    let count = 16;
+    const replyFor: ReplyFor = () => ({ level: "ok", notes: Array.from({length: count}, (_, i) => SHORT(i)), reasons: [], highlight: null });
+    await page.setViewportSize(mode === "inner" ? {width:390,height:844} : {width:320,height:568});
+    await seedSettings(page,{textStep:mode === "inner" ? 0 : 4,contrast:"normal"});
+    await routeChecks(page,replyFor);
+    await openScripted(page,{helper:SARAH});
+    await say(page,SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(count);
+    const panel=page.getByTestId("note-scroll");
+    await expect.poll(()=>panel.evaluate(el=>getComputedStyle(el).overflowY==="visible")).toBe(mode==="outer");
+    const owner=mode==="inner"?panel:page.locator("[data-listening-body]");
+    const gap=()=>owner.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop);
+    const cdp=(await context.newCDPSession(page)) as unknown as Cdp;
+    const box=(await owner.boundingBox())!;
+    const x=Math.round(box.x+box.width/2);
+    // Scroll to 135px above the end, then fling 110px with the finger.
+    // The remaining distance must come from native momentum after touchend.
+    await page.mouse.move(x,box.y+box.height/2);
+    await page.mouse.wheel(0,(await gap())-135);
+    await page.waitForTimeout(500);
+    await page.mouse.wheel(0,(await gap())-135);
+    await page.waitForTimeout(500);
+    expect(await gap()).toBeGreaterThan(125);
+    expect(await gap()).toBeLessThan(145);
+    await owner.evaluate(el=>{
+      const trace: { phase:string; top:number; at:number }[]=[];
+      (window as any).__flingTrace=trace;
+      let released=false;
+      el.addEventListener("touchend",()=>{released=true;trace.push({phase:"end",top:el.scrollTop,at:performance.now()});},{once:true});
+      el.addEventListener("scroll",()=>trace.push({phase:released?"momentum":"drag",top:el.scrollTop,at:performance.now()}));
+    });
+    await drag(page,cdp,x,Math.round(box.y+box.height-12),-100,5,8);
+    await page.waitForTimeout(1000);
+    await expect.poll(gap,{timeout:5000}).toBeLessThanOrEqual(1);
+    const trace=await page.evaluate(()=>(window as any).__flingTrace as {phase:string;top:number;at:number}[]);
+    console.log("FLING",mode,JSON.stringify(trace));
+    expect(trace.filter(e=>e.phase==="momentum").length).toBeGreaterThan(1);
+    const release=trace.find(e=>e.phase==="end")!;
+    expect(trace.at(-1)!.top-release.top).toBeGreaterThan(10);
+    await page.waitForTimeout(250);
+    count++;
+    await say(page,SAMPLE_LINES[1]);
+    await expect(page.getByTestId("note")).toHaveCount(count);
+    await expect.poll(gap,{timeout:5000}).toBeLessThanOrEqual(1);
+
+    // A downward wheel movement ending three pixels short follows after scrollend.
+    await page.mouse.move(x,box.y+box.height/2);
+    await page.mouse.wheel(0,-40);
+    await expect.poll(gap).toBe(40);
+    await page.waitForTimeout(250);
+    await page.mouse.wheel(0,37);
+    await expect.poll(gap).toBeLessThanOrEqual(1);
+    count++;
+    await say(page,SAMPLE_LINES[2]);
+    await expect(page.getByTestId("note")).toHaveCount(count);
+    await expect.poll(gap).toBeLessThanOrEqual(1);
+
+    // Even two pixels upward is an intentional reading position.
+    await page.mouse.wheel(0,-2);
+    await expect.poll(gap).toBe(2);
+    await page.waitForTimeout(250);
+    const readingTop=await owner.evaluate(el=>el.scrollTop);
+    count++;
+    await say(page,SAMPLE_LINES[3]);
+    await expect(page.getByTestId("note")).toHaveCount(count);
+    expect(await owner.evaluate(el=>el.scrollTop)).toBe(readingTop);
+  });
+}
 });

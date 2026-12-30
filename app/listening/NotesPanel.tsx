@@ -120,10 +120,32 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   // count as "scrolled up to read". Wheel, touch (move too, so a pan that
   // starts just as content arrives is still marked) and keys mark the person.
   const userRef = useRef(false);
-  const userAtRef = useRef(-Infinity);
+  const userIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastUserMove = useRef<{ owner: HTMLElement; down: boolean; atEnd: boolean } | null>(null);
+  const clearUser = () => {
+    if (userIdle.current !== null) clearTimeout(userIdle.current);
+    userIdle.current = null;
+    userRef.current = false;
+    lastUserMove.current = null;
+  };
+  const endUser = () => {
+    const move = lastUserMove.current;
+    clearUser();
+    if (!move || !move.down || (!move.atEnd && move.owner.scrollHeight - move.owner.clientHeight - move.owner.scrollTop > 4)) return;
+    followRef.current = true;
+    if (move.owner !== listRef.current) outerFollowRef.current = true;
+    follow();
+  };
   const markUser = () => {
     userRef.current = true;
-    userAtRef.current = performance.now();
+    if (userIdle.current !== null) clearTimeout(userIdle.current);
+    userIdle.current = setTimeout(endUser, 150);
+  };
+  const recordUserMove = (owner: HTMLElement, down: boolean) => {
+    markUser();
+    lastUserMove.current = { owner, down, atEnd: owner.scrollHeight - owner.clientHeight - owner.scrollTop <= 4 };
+    followRef.current = false;
+    if (owner !== listRef.current) outerFollowRef.current = false;
   };
 
   useLayoutEffect(() => {
@@ -142,16 +164,19 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
       const previous = outerTopRef.current;
       outerTopRef.current = top;
       if (getComputedStyle(panel).overflowY !== "visible" || !userRef.current || top === previous) return;
-      outerFollowRef.current = top > previous && top + body.clientHeight >= body.scrollHeight - 4;
-      followRef.current = outerFollowRef.current;
-      userRef.current = false;
+      recordUserMove(body, top > previous);
     };
     const inputs = ["wheel", "touchmove", "keydown", "pointerdown"];
     for (const input of inputs) body.addEventListener(input, markOuter, { passive: true });
     body.addEventListener("scroll", onOuterScroll, { passive: true });
+    body.addEventListener("scrollend", endUser);
+    panel.addEventListener("scrollend", endUser);
     return () => {
       for (const input of inputs) body.removeEventListener(input, markOuter);
       body.removeEventListener("scroll", onOuterScroll);
+      body.removeEventListener("scrollend", endUser);
+      panel.removeEventListener("scrollend", endUser);
+      clearUser();
     };
   }, [view]);
 
@@ -160,7 +185,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   // New content: keep the newest line in view while following. Drop an old mark,
   // but keep one from an input event whose scroll event may still be on its way.
   useLayoutEffect(() => {
-    if (performance.now() - userAtRef.current > 150) userRef.current = false;
     if (followRef.current) follow();
   }, [notes.length, transcriptKey, view]);
 
@@ -170,8 +194,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const el = listRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      // Layout can clamp scrollTop. Keep a fresh input mark until its scroll events arrive.
-      if (performance.now() - userAtRef.current > 150) userRef.current = false;
+      // Layout can clamp scrollTop. Never confuse it with a new gesture.
       if (followRef.current) follow();
       lastTopRef.current = listRef.current?.scrollTop ?? 0;
     });
@@ -184,7 +207,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     if (!el) return;
     const top = el.scrollTop;
     const previous = lastTopRef.current;
-    const up = top < previous;
     const down = top > previous;
     lastTopRef.current = top;
     syncFade();
@@ -194,31 +216,18 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     if (el.scrollHeight <= el.clientHeight + 1) return;
     // With the person's mark set, a scroll with no change is the app's own move (follow()
     // records what it did): it changes nothing, at the bottom or above it.
-    if (userRef.current && top === previous) return;
-    // The person moving UP from the newest note: never snap, never clear the mark and
-    // never re-follow, even inside the 4px "at the end" band. Without this the first 1-3px
-    // step of a slow scroll up was undone (live fault from PR 487).
-    const personUp = userRef.current && up;
+    // Issue 487: the first 1–3px upward is deliberate and must never be snapped back.
+    if (userRef.current) {
+      if (top !== previous) recordUserMove(el, down);
+      return;
+    }
     const atBottom = top + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
-      // Snap and re-follow only on a down move by the person, or when the move was not the
-      // person's at all (a layout change, a press on the pill).
-      if (personUp) {
-        followRef.current = false;
-        return;
-      }
-      if (userRef.current && !down) return;
       followRef.current = true;
-      userRef.current = false;
-      // A scroll can stop 2-4px short of the end and still count as "at the end" here; the
-      // pill needs the end within 1px, so finish the move to the real end while following.
-      // A newest note taller than the box keeps follow()'s rule (its first line shows).
       const last = el.querySelector<HTMLElement>('[data-newest="true"]');
       if ((!last || last.offsetHeight <= el.clientHeight) && top + el.clientHeight < el.scrollHeight - 0.5) {
         el.scrollTop = el.scrollHeight;
       }
-    } else if (userRef.current) {
-      followRef.current = false;
     } else if (followRef.current) {
       follow();
     }
