@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { proofPath, seedSettings } from "./helpers";
+import { proofPath, seedSettings, waitForWarningScrollHold } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, type ReplyFor } from "./listening-script";
 
 // Issue 282 items 2 and 3: the Listening screen on a phone (notes start right under the
@@ -31,12 +31,14 @@ for (const view of [{width:390,height:844},{width:1440,height:900}]) {
       await say(page,SAMPLE_LINES[0]);
       await expect(page.getByTestId("note")).toHaveCount(16);
       const last=page.getByTestId("note").last();
+      await waitForWarningScrollHold(page);
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport();
       await expect(last).toHaveAttribute("data-newest","true");
       await expect(last).toHaveCSS("font-weight","700");
       const strip=page.getByTestId("live-strip");
       await expect(strip).toContainText(SAMPLE_LINES[0]);
+      await waitForWarningScrollHold(page);
       await strip.scrollIntoViewIfNeeded();
       await expect(strip).toBeInViewport();
       await expect(page.getByTestId("stop-listening")).toBeInViewport();

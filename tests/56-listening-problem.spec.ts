@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { seedSettings } from "./helpers";
+import { seedSettings, waitForWarningScrollHold } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
 import { PROBLEM_DROPS, stepsFor, WIDE_PROBLEM_DROPS } from "../lib/listening/fit";
 
@@ -188,6 +188,7 @@ test.describe("problem matrix", () => {
           const retry = page.getByTestId("listening-try-again");
           await expect(retry).toBeInViewport({ratio:1});
           await expect(retry).toBeEnabled();
+          await waitForWarningScrollHold(page);
           await page.getByTestId("problem-d").locator("p").scrollIntoViewIfNeeded();
           await expect(page.getByTestId("problem-d").locator("p")).toBeInViewport();
           await retry.click({trial:true});
@@ -206,6 +207,7 @@ test.describe("phone 360x700 at 200%", () => {
       await expect(tryAgain).toBeVisible({ timeout: 10_000 });
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       // V4: at 200% the call body scrolls; bring Try again into view.
+      await waitForWarningScrollHold(page);
       await tryAgain.scrollIntoViewIfNeeded();
       await expect(tryAgain).toBeInViewport({ ratio: 1 });
       const box = (await tryAgain.boundingBox())!;

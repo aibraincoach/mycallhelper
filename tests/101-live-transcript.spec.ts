@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings } from "./helpers";
+import { APP, seedSettings, waitForWarningScrollHold } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, sayPartial, type ReplyFor } from "./listening-script";
 
 // Issues 250 and 465: the words as they are heard land on the listening screen
@@ -191,6 +191,7 @@ test.describe("live transcript strip", () => {
       expect(m.stopOnScreen, "Stop is always on screen").toBe(true);
       expect(m.stopCount).toBe(1);
       if (await page.evaluate(()=>innerWidth>=1024 || (innerHeight>=780 && document.documentElement.dataset.textStep==="0"))) expect(m.stripOnScreen).toBe(true);
+      await waitForWarningScrollHold(page);
       await page.getByTestId("live-strip").scrollIntoViewIfNeeded();
       await expect(page.getByTestId("live-strip")).toBeInViewport();
     });
@@ -210,6 +211,7 @@ test.describe("live transcript strip", () => {
     );
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const strip = page.getByTestId("live-strip");
+    await waitForWarningScrollHold(page);
     const lines = await page.getByTestId("note").evaluate((note) => {
       note.scrollIntoView({ block: "center" });
       const edge = document.querySelector('[data-testid="live-strip"]')!.getBoundingClientRect().top;
@@ -219,6 +221,7 @@ test.describe("live transcript strip", () => {
       return { seen: (Math.min(r.bottom, edge) - Math.max(r.top, top)) / line, all: r.height / line };
     });
     expect(lines.seen).toBeGreaterThanOrEqual(Math.min(2, lines.all) - 0.05);
+    await waitForWarningScrollHold(page);
     await strip.scrollIntoViewIfNeeded();
     await expect(strip).toBeInViewport();
   });
