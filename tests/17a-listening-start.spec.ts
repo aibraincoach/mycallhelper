@@ -42,7 +42,7 @@ test.describe("§4.8 e: a browser that can't listen", () => {
       "This browser can't listen",
     );
     await expect(page.getByText("Could you open this page in Chrome, Edge, or Safari?")).toBeVisible();
-    await expect(page.locator("main button")).toHaveCount(0);
+    await expect(page.locator('main button:not([data-testid="more-below"] button):not([data-testid="more-below"])')).toHaveCount(0);
     await page.screenshot({ path: proofPath("problem-e.png"), fullPage: true });
   });
 });

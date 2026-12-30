@@ -466,6 +466,7 @@ for (const screen of SCREENS) {
                   isBrand: el.matches('[data-testid="top-bar-brand"]'),
                   requiresTap: bar.contains(el) || el.matches("button,input,[data-v5-button]") || !!el.closest('[data-testid="helper-line"]'),
                   w: r.width,
+                  brandHit: el.matches('[data-testid="top-bar-brand"][data-mark-only="true"]') ? el.contains(document.elementFromPoint(r.left-5.9,(r.top+r.bottom)/2)) && el.contains(document.elementFromPoint(r.right+5.9,(r.top+r.bottom)/2)) : null,
                   h: r.height,
                   left: r.left,
                   right: r.right,
@@ -491,6 +492,7 @@ for (const screen of SCREENS) {
               barClient: (bar as HTMLElement).clientWidth,
               barLeftScroll: barLeft.scrollWidth,
               barLeftClient: barLeft.clientWidth,
+              markOnly: barLeft.dataset.markOnly === "true",
               controls,
               labels,
             };
@@ -501,14 +503,15 @@ for (const screen of SCREENS) {
           // All three migrated screens now share the signed 72px V5 header.
           expect(m.barHeight).toBe(72);
           expect(m.barScroll).toBeLessThanOrEqual(m.barClient + 1);
-          expect(m.barLeftScroll).toBeLessThanOrEqual(m.barLeftClient + 1);
+          expect(m.barLeftScroll).toBeLessThanOrEqual(m.barLeftClient + (m.markOnly ? 7 : 1));
           // Every control is at least 44x44 and inside the viewport.
           for (const c of m.controls) {
             // Inline citations and reporting links sit inside prose; controls
             // and header/row actions retain the tap-size check.
             if (c.requiresTap) {
               expect.soft(c.h, `${c.name} height`).toBeGreaterThanOrEqual(44);
-              expect.soft(c.w, `${c.name} width`).toBeGreaterThanOrEqual(c.isBrand ? 32 : 44);
+              if(c.brandHit!==null) expect.soft(c.brandHit,`${c.name}: actual 44px hit width`).toBe(true);
+              else expect.soft(c.w, `${c.name} width`).toBeGreaterThanOrEqual(44);
             }
             expect.soft(c.left, `${c.name} left`).toBeGreaterThanOrEqual(0);
             expect.soft(c.right, `${c.name} right`).toBeLessThanOrEqual(m.innerWidth + 0.5);

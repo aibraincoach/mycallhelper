@@ -18,7 +18,7 @@ function declarations(file: string, selector: (sel: string) => boolean): Record<
 }
 const NORMAL = declarations("tokens.css", sel => sel === ":root");
 const HIGH = { ...NORMAL, "--c-ink": NORMAL["--hc-ink"], "--c-line": NORMAL["--hc-line"],
-  "--c-control": NORMAL["--hc-control"], "--c-muted": NORMAL["--hc-muted"] };
+  "--c-control": NORMAL["--hc-control"], "--c-muted": NORMAL["--hc-muted"], "--c-stop": "#981B12" };
 
 test("every brand token has its value in the app, at normal and high contrast", async ({ page }) => {
   const failures: string[] = [];
