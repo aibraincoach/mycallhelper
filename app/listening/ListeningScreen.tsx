@@ -1844,11 +1844,12 @@ export function ListeningScreen() {
       el?.scrollTo({ top: 0, behavior: "instant" });
   }, [levelState.level, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
 
+  const visibleProblem = problemShowing ? stopped ? `stopped:${stopped}` : shownProblem : null;
   useLayoutEffect(() => {
-    if (!problemShowing) return;
+    if (!visibleProblem) return;
     for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
       el?.scrollTo({ top: 0, behavior: "instant" });
-  }, [problemShowing, shownProblem, stopped]);
+  }, [visibleProblem]);
 
   // A new card gets one cue. Scrolling dismisses it for that card, even
   // if more words arrive or its layout changes while the person is reading.
@@ -1863,7 +1864,7 @@ export function ListeningScreen() {
     moreBelowReserved.current = false;
     for (const body of [bodyRef.current, statusScrollRef.current]) body?.style.removeProperty("--v5-cue-reserve");
     setMoreBelow(false);
-  }, [levelState.level, problemShowing, shownProblem, stopped, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+  }, [levelState.level, visibleProblem, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
   useLayoutEffect(() => {
     const body = wideCall ? statusScrollRef.current : bodyRef.current;
     if (!body) return;
@@ -2009,7 +2010,7 @@ export function ListeningScreen() {
     }
     const width=window.innerWidth, height=window.innerHeight;
     const step=Number(document.documentElement.dataset.textStep ?? 0);
-    if (stopFit && stopFit.width===width && stopFit.step===step && Math.abs(stopFit.height-height)<120) return;
+    const smallHeightChange = stopFit && stopFit.width===width && stopFit.step===step && Math.abs(stopFit.height-height)<120;
     const body=bodyRef.current;
     const instruction=body?.querySelector<HTMLElement>(".stop-line");
     if (!body || !instruction) return;
@@ -2019,8 +2020,23 @@ export function ListeningScreen() {
     // pinned control would take. Reading position itself never changes.
     const additionalDock=cardCall && !pinnedCall ? cardCall.getBoundingClientRect().height + 16 : 0;
     const edge=body.getBoundingClientRect().bottom - additionalDock - (moreBelowRow.current?.dataset.mode === "row" ? 0 : 56);
-    setStopFit({width,height,step,inCard:shortLargePhone || instruction.getBoundingClientRect().bottom + body.scrollTop > edge});
+    const needsCard=shortLargePhone || instruction.getBoundingClientRect().bottom + body.scrollTop > edge;
+    if (smallHeightChange) {
+      if (!stopFit.inCard && needsCard) setStopFit({...stopFit,inCard:true});
+      return;
+    }
+    setStopFit({width,height,step,inCard:needsCard});
   }, [levelState.level, phoneLayout, afterStop, afterCall, callViewport, shortLargePhone, stopFit]);
+
+  useLayoutEffect(() => {
+    const card=bodyRef.current?.querySelector<HTMLElement>('[data-testid="status-careful"]');
+    return () => {
+      if (!card) return;
+      for(const property of ["--t-title","--t-body","--t-small"]) card.style.removeProperty(property);
+      card.querySelector<HTMLElement>("h2")?.style.removeProperty("line-height");
+      card.querySelector<HTMLElement>(":scope > p")?.style.removeProperty("margin-top");
+    };
+  }, [levelState.level,phoneLayout,afterStop,afterCall]);
 
   // Fit only the warning card's type when its first sentence would be cut.
   // The rest of the call retains the user's chosen size and reading position.
@@ -2038,11 +2054,11 @@ export function ListeningScreen() {
     const width = innerWidth, height = innerHeight;
     const step = Number(document.documentElement.dataset.textStep ?? 0);
     const language = document.documentElement.lang;
-    const measure = () => {
+    const measure = (force=false) => {
       const previous = carefulFitRef.current;
       const headingHeight=title.getBoundingClientRect().height;
       const edge=body.getBoundingClientRect().bottom;
-      if (previous && previous.width === width && previous.step === step &&
+      if (!force && previous && previous.width === width && previous.step === step &&
           previous.language === language && Math.abs(previous.height-height)<120 &&
           (body.scrollTop!==0 || headingHeight<=previous.headingHeight+0.5 && edge>=previous.edge-0.5)) return;
       carefulFitRef.current = {width,height,step,language,headingHeight,edge};
@@ -2091,12 +2107,13 @@ export function ListeningScreen() {
       }
       scale(low);
     };
+    const fontsPending=document.fonts.status!=="loaded";
     measure();
-    const observer=new ResizeObserver(measure);
+    const observer=new ResizeObserver(()=>measure());
     observer.observe(title);
     observer.observe(body);
     let active=true;
-    document.fonts.ready.then(()=>{if(active && body.scrollTop===0)measure();});
+    if(fontsPending) document.fonts.ready.then(()=>{if(active && body.scrollTop===0)measure(true);});
     return ()=>{active=false;observer.disconnect();};
   }, [levelState.level,phoneLayout,afterStop,afterCall,callViewport,t.listening.advice.careful.todo.short]);
 
@@ -2176,7 +2193,7 @@ export function ListeningScreen() {
       data-quiet-card={quietCard ? "on" : "off"} data-mic={micStopped ? "stopped" : "on"} data-stopped={stopped ? "on" : "off"}
       data-connecting={connecting ? "true" : undefined} data-connect-failed={connectFailed ? "true" : undefined}
       data-just-connected={justConnected ? "true" : undefined} data-testid="listening">
-      <h1 className="visually-hidden">{callEnded ? t.listening.v5.callEnded : notHearing ? t.listening.v4.notListening : t.topBar.spokenListening}</h1>
+      <h1 className="visually-hidden">{callEnded ? t.listening.v5.callEnded : connectRetrying || connectPhase==="connecting" ? (restoredWarning || everConnectedRef.current ? t.listening.v5.reconnecting : t.listening.connecting.line) : notHearing || connectPhase==="failed" ? t.listening.v4.notListening : t.topBar.spokenListening}</h1>
       <div className="listening-body v5-listening-body" data-listening-body ref={bodyRef}>
         <div className="v5-status-column">
           <div className="v5-status-scroll" ref={statusScrollRef}>

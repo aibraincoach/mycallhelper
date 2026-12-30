@@ -60,7 +60,7 @@ async function openRealToLevel(page: import("@playwright/test").Page, level: "ca
 }
 
 test.describe("restored retry title", () => {
-  test.use({allowedConsoleErrors: [/502/, /Blocked call to navigator\.vibrate because user hasn't tapped/]});
+  test.use({allowedConsoleErrors: [/502|Blocked call to navigator\.vibrate because user hasn't tapped/]});
 for (const level of ["careful", "stop"] as const) {
   test(`restored ${level} retry title matches the bar`, async ({page}) => {
     await openRealToLevel(page, level);
@@ -76,6 +76,7 @@ for (const level of ["careful", "stop"] as const) {
     await page.getByTestId("not-hearing-try-again").click();
     await expect(page.getByTestId("listening-pill")).toHaveText("Reconnecting…");
     await expect(page).toHaveTitle("Reconnecting…");
+    await expect(page.getByRole("heading",{level:1,name:"Reconnecting…"})).toHaveCount(1);
     await expect(page.getByTestId(`status-${level}`)).toBeVisible();
     await expect.poll(()=>!!release).toBe(true);
     release!();

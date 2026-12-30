@@ -373,3 +373,52 @@ for(const size of [{width:320,height:568},{width:820,height:600},{width:1366,hei
     expect(await page.evaluate(()=>Math.max(...[...document.querySelectorAll<HTMLElement>(".v5-listening-body,.v5-status-scroll")].map(el=>el.scrollTop)))).toBe(0);
   });
 }
+
+for(const [start,end] of [[680,580],[660,560]]) {
+  test(`STOP keeps Hang up whole after small height reduction ${start} to ${end}`,async({page})=>{
+    await page.setViewportSize({width:360,height:start});
+    await seedSettings(page,{textStep:4,contrast:"normal"});
+    await routeChecks(page,sampleReply);
+    await openScripted(page,{helper:SARAH});
+    for(const line of SAMPLE_LINES.slice(0,5))await say(page,line);
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await page.setViewportSize({width:360,height:end});
+    await expect(page.locator(".v5-stop-hangup")).toBeInViewport({ratio:0.99});
+    await expect(page.getByTestId("i-hung-up")).toBeInViewport({ratio:0.99});
+    await expect(page.getByTestId("status-stop").getByTestId("stop-call")).toHaveCount(1);
+  });
+}
+test("fitted careful card restores selected type on tablet resize",async({page})=>{
+  await page.setViewportSize({width:320,height:500});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,sampleReply);await openScripted(page);
+  await say(page,SAMPLE_LINES[0]);await say(page,SAMPLE_LINES[1]);
+  const card=page.getByTestId("status-careful");
+  await expect(card).toBeVisible();
+  await expect.poll(()=>card.locator(":scope > p").evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(40);
+  await page.setViewportSize({width:820,height:1180});
+  await expect(card.locator(":scope > p")).toHaveCSS("font-size","40px");
+  expect(await card.evaluate(el=>el.style.getPropertyValue("--t-body"))).toBe("");
+});
+
+test("loaded fonts keep careful card scale through small browser height change", async ({page})=>{
+  await page.setViewportSize({width:320,height:500});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,sampleReply);await openScripted(page);
+  await page.evaluate(()=>document.fonts.ready);
+  await say(page,SAMPLE_LINES[0]);await say(page,SAMPLE_LINES[1]);
+  const card=page.getByTestId("status-careful");
+  await expect(card).toBeVisible();
+  const read=()=>card.evaluate(el=>({
+    title:getComputedStyle(el.querySelector("h2")!).fontSize,
+    body:getComputedStyle(el.querySelector("p")!).fontSize,
+    small:getComputedStyle(el).getPropertyValue("--t-small"),
+  }));
+  await expect.poll(async()=>parseFloat((await read()).body)).toBeLessThan(40);
+  const before=await read();
+  for(const height of [560,500]){
+    await page.setViewportSize({width:320,height});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    expect(await read()).toEqual(before);
+  }
+});
