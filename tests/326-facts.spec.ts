@@ -3,6 +3,8 @@ import * as path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
+import { previewLang } from "./i18n-helpers";
+import { messages } from "../lib/i18n";
 import { openScripted, routeChecks, say } from "./listening-script";
 
 /** Shared fact payloads for the screen tests. */
@@ -667,27 +669,27 @@ test.describe("advice above the bar", () => {
             const rr = firstReason.getBoundingClientRect();
             return { bottom: r.bottom, limit, adviceTop: r.top, reasonTop: rr.top, height:r.height, room:limit-view.top };
           });
-          // SPEC 439/443: an overflowing call card scrolls; first view keeps its heading.
-          const scrollAllowed = await page.evaluate(() => {
-            const step=Number(document.documentElement.dataset.textStep);
-            return (innerWidth===360 && innerHeight===640 && step===4) ||
-              (innerWidth===320 && innerHeight===568 && step>=3);
-          });
-          if (scrollAllowed) {
-            const cue=page.getByTestId("more-below");
-            await expect(cue).toBeVisible();
-            await cue.click();
-            const fit=await advice.evaluate(el=>{
-              const body=document.querySelector('[data-listening-body]')!;
-              const r=el.getBoundingClientRect(), b=body.getBoundingClientRect();
-              return {height:r.height, room:b.height, top:r.top, edge:b.top, line:parseFloat(getComputedStyle(el).lineHeight)};
+          // SPEC 07fa51d8d: only the named narrow large cells may need scroll.
+          const partial = (size.width===360 && size.height===640 && textStep===4) ||
+            (size.width===320 && size.height===568 && textStep>=3);
+          if(partial) {
+            const first=await advice.evaluate(el=>{
+              const sentence=(el.textContent??"").split(".")[0]+".";
+              const range=document.createRange();
+              range.setStart(el.firstChild!,0);range.setEnd(el.firstChild!,sentence.length);
+              const edge=document.querySelector("[data-listening-body]")!.getBoundingClientRect().bottom;
+              const rect=[...range.getClientRects()].at(-1)!;
+              const ctx=document.createElement("canvas").getContext("2d")!;
+              const style=getComputedStyle(el);ctx.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+              const metric=ctx.measureText(sentence.split(" ").at(-1)!);
+              return {bottom:rect.bottom-metric.fontBoundingBoxDescent+metric.actualBoundingBoxDescent,edge};
             });
-            expect(fit.top).toBeGreaterThanOrEqual(fit.edge-1);
-            expect(fit.top+fit.line).toBeLessThanOrEqual(fit.edge+fit.room+1);
-            if(fit.height<=fit.room) await expect(advice).toBeInViewport({ratio:0.99});
-            else { await advice.scrollIntoViewIfNeeded(); await expect(advice).toBeInViewport(); }
+            expect(first.bottom).toBeLessThanOrEqual(first.edge-1);
+            const cue=page.getByTestId("more-below");
+            await expect(cue).toBeVisible();await cue.click();
+            await expect(advice).toBeInViewport();
           } else {
-            expect(pos.bottom, "advice in first view").toBeLessThanOrEqual(pos.limit + 1);
+            expect(pos.bottom,"advice in first view").toBeLessThanOrEqual(pos.limit+1);
             await expect(advice).toBeInViewport({ratio:0.99});
           }
           expect(pos.adviceTop, "the advice starts above the first reason").toBeLessThanOrEqual(
@@ -697,4 +699,69 @@ test.describe("advice above the bar", () => {
       }
     }
   }
+});
+
+for(const height of [500,530,568]) for(const step of [3,4]) for(const lang of ["en","fr","es"] as const) for(const contrast of ["normal","high"] as const) for(const count of [1,2]) {
+  test(`careful first sentence 320x${height} step ${step} ${lang} ${contrast} ${count} reasons`,async({page})=>{
+    await page.setViewportSize({width:320,height});
+    await seedSettings(page,{textStep:step,contrast});
+    if(lang!=="en")await previewLang(page,lang);
+    const reasons=[{quote:"read me the code",why:LONGEST_SAYS,fact:LONGEST_FACT},{quote:"install AnyDesk",why:ANYDESK_SAYS,fact:ANYDESK_FACT}].slice(0,count);
+    await routeChecks(page,()=>({level:"careful",notes:["Says he is Kevin."],reasons}));
+    await openScripted(page);
+    await say(page,"Install AnyDesk. Please read me the code.");
+    const card=page.getByTestId("status-careful");
+    await expect(card.getByRole("heading")).toBeInViewport({ratio:0.99});
+    const line=card.locator(":scope > p");
+    const sentence=messages(lang).listening.advice.careful.todo.short;
+    const fit=await line.evaluate((el,sentence)=>{
+      const range=document.createRange();range.setStart(el.firstChild!,0);range.setEnd(el.firstChild!,sentence.length);
+      const rects=[...range.getClientRects()];const body=document.querySelector("[data-listening-body]")!.getBoundingClientRect();
+      const last=rects[rects.length-1];
+      const ctx=document.createElement("canvas").getContext("2d")!;
+      const style=getComputedStyle(el);
+      ctx.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      // The last line of this sentence ends with a period and no descender.
+      // Range bounds include the font descent; use the actual ink of the word.
+      const metric=ctx.measureText(sentence.split(" ").at(-1)!);
+      const inkBottom=last.bottom-metric.fontBoundingBoxDescent+metric.actualBoundingBoxDescent;
+      return {top:Math.min(...rects.map(r=>r.top)),bottom:inkBottom,boxBottom:last.bottom,edge:body.bottom,start:body.top};
+    },sentence);
+    expect(fit.top).toBeGreaterThanOrEqual(fit.start-1);
+    if(height===500&&step===4&&lang==="en"&&contrast==="normal"&&count===1)
+      await page.screenshot({path:"proof/v5/step-6/careful-first-320x500-200.png"});
+    expect(fit.bottom,JSON.stringify(fit)).toBeLessThanOrEqual(fit.edge-1);
+    const cue=page.getByTestId("more-below");
+    await expect(cue).toBeVisible();await cue.click();await expect(line).toBeInViewport();
+  });
+}
+
+test("careful fitted size is scoped to warning and remeasures after text-size change", async ({page})=>{
+  await page.setViewportSize({width:320,height:500});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  let level:"careful"|"stop"="careful";
+  let quote="read me the code";
+  await routeChecks(page,()=>({level,notes:["Says he is Kevin."],reasons:[{quote,why:LONGEST_SAYS}]}));
+  await openScripted(page);
+  await say(page,"Please read me the code.");
+  const careful=page.getByTestId("status-careful");
+  await expect(careful).toBeVisible();
+  const advice=careful.locator(":scope > p");
+  await expect.poll(()=>advice.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(40);
+  await page.evaluate(()=>document.documentElement.dataset.textStep="3");
+  await expect.poll(()=>advice.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(35);
+  await page.evaluate(()=>document.documentElement.dataset.textStep="4");
+  level="stop";
+  await say(page,"Read me that secret code now.");
+  const stop=page.getByTestId("status-stop");
+  await expect(stop).toBeVisible();
+  await expect(stop.locator(".v5-stop-word")).toHaveCSS("font-size","80px");
+  expect(await stop.evaluate(el=>el.style.getPropertyValue("--t-body"))).toBe("");
+  await page.waitForTimeout(650);
+  await page.getByTestId("false-alarm").click();
+  level="careful";
+  quote="Another warning sign";
+  await say(page,"Another warning sign from the caller.");
+  await expect(careful).toBeVisible();
+  await expect.poll(()=>advice.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(40);
 });

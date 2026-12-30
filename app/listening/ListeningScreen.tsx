@@ -265,6 +265,7 @@ export function ListeningScreen() {
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
   const [phoneLayout, setPhoneLayout] = useState(false);
   const [callViewport, setCallViewport] = useState("");
+  const carefulFitRef = useRef<{ width: number; height: number; step: number; language: string; headingHeight: number; edge: number } | null>(null);
   const [stopFit, setStopFit] = useState<{ width: number; height: number; step: number; inCard: boolean } | null>(null);
   const [lateSummaryFit, setLateSummaryFit] = useState<{ viewport: string; inCard: boolean } | null>(null);
   const [wideCall, setWideCall] = useState(false);
@@ -2020,6 +2021,84 @@ export function ListeningScreen() {
     const edge=body.getBoundingClientRect().bottom - additionalDock - (moreBelowRow.current?.dataset.mode === "row" ? 0 : 56);
     setStopFit({width,height,step,inCard:shortLargePhone || instruction.getBoundingClientRect().bottom + body.scrollTop > edge});
   }, [levelState.level, phoneLayout, afterStop, afterCall, callViewport, shortLargePhone, stopFit]);
+
+  // Fit only the warning card's type when its first sentence would be cut.
+  // The rest of the call retains the user's chosen size and reading position.
+  useLayoutEffect(() => {
+    if (levelState.level !== "careful" || !phoneLayout || afterStop || afterCall) {
+      carefulFitRef.current = null;
+      return;
+    }
+    const body = bodyRef.current;
+    const card = body?.querySelector<HTMLElement>('[data-testid="status-careful"]');
+    const title = card?.querySelector<HTMLElement>("h2");
+    const advice = card?.querySelector<HTMLElement>(":scope > p");
+    const text = advice?.firstChild;
+    if (!body || !card || !title || !advice || !text) return;
+    const width = innerWidth, height = innerHeight;
+    const step = Number(document.documentElement.dataset.textStep ?? 0);
+    const language = document.documentElement.lang;
+    const measure = () => {
+      const previous = carefulFitRef.current;
+      const headingHeight=title.getBoundingClientRect().height;
+      const edge=body.getBoundingClientRect().bottom;
+      if (previous && previous.width === width && previous.step === step &&
+          previous.language === language && Math.abs(previous.height-height)<120 &&
+          (body.scrollTop!==0 || headingHeight<=previous.headingHeight+0.5 && edge>=previous.edge-0.5)) return;
+      carefulFitRef.current = {width,height,step,language,headingHeight,edge};
+      const reset = () => {
+        for(const property of ["--t-title","--t-body","--t-small"]) card.style.removeProperty(property);
+        title.style.removeProperty("line-height");
+        advice.style.removeProperty("margin-top");
+      };
+      reset();
+      if (step <= 2) return;
+      const canvas = document.createElement("canvas").getContext("2d");
+      if (!canvas) return;
+      const sentence = t.listening.advice.careful.todo.short;
+      const range = document.createRange();
+      range.setStart(text,0);
+      range.setEnd(text,Math.min(sentence.length,text.textContent?.length ?? 0));
+      const fits = () => {
+        const rect = [...range.getClientRects()].at(-1);
+        if (!rect) return true;
+        const css = getComputedStyle(advice);
+        canvas.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+        const metric = canvas.measureText(sentence.split(" ").at(-1) ?? sentence);
+        const ink = rect.bottom - metric.fontBoundingBoxDescent + metric.actualBoundingBoxDescent + body.scrollTop;
+        const row = moreBelowRow.current?.dataset.mode === "row";
+        const edge = body.getBoundingClientRect().bottom - (!row ? 48 : 0);
+        return ink <= edge - 1;
+      };
+      if (fits()) return;
+      const scale = (value:number) => {
+        card.style.setProperty("--t-title", `${26*value}px`);
+        card.style.setProperty("--t-body", `${20*value}px`);
+        card.style.setProperty("--t-small", `${17*value}px`);
+      };
+      const wanted = 1 + step/4;
+      let low=1.5, high=wanted;
+      scale(low);
+      if (!fits()) {
+        title.style.lineHeight="1.1";
+        advice.style.marginTop="0";
+        return;
+      }
+      for(let i=0;i<12;i++){
+        const middle=(low+high)/2;
+        scale(middle);
+        if(fits()) low=middle; else high=middle;
+      }
+      scale(low);
+    };
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(title);
+    observer.observe(body);
+    let active=true;
+    document.fonts.ready.then(()=>{if(active && body.scrollTop===0)measure();});
+    return ()=>{active=false;observer.disconnect();};
+  }, [levelState.level,phoneLayout,afterStop,afterCall,callViewport,t.listening.advice.careful.todo.short]);
 
   if (!cleared) return null;
 
