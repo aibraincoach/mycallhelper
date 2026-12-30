@@ -10,7 +10,8 @@
 .personRow { border-block: 1px solid var(--c-line); padding-block: var(--s-2); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); color: var(--c-ink); text-decoration: none; }
 .personText { overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
 .personLine2, .personEmail { color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
-.personEmail { overflow-wrap: anywhere; }
+.personEmail { overflow-wrap: normal; }
+.emailPart { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 .personStatus { color: var(--c-muted); }
 .personLabel { font-size: var(--t-small); color: var(--c-muted); }
 .personAction { text-decoration: underline; }

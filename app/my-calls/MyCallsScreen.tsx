@@ -511,7 +511,7 @@ export function MyCallsScreen() {
               {status && <span className={styles.personStatus}>{` · ${status}`}</span>}
             </span> : <span className={styles.personAction}>{m.personAdd}</span>}
             {helper ? (emailLive && <>
-              {helper.email.trim() && <span className={styles.personEmail}>{helper.email}</span>}
+              {helper.email.trim() && <span className={styles.personEmail}>{helper.email.split(/(?<=@)|(?=\.)/).map((part,index)=><span key={index} className={styles.emailPart}>{index>0&&<wbr/>}{part}</span>)}</span>}
               {consentHint && <span className={styles.personLine2}>{consentHint}</span>}
             </>) : null}
           </span>
