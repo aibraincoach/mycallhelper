@@ -295,8 +295,12 @@ for (const size of SIZES)
           if (!AFTER) return;
           const visibleStatus = page.getByTestId("listening-pill").locator('span[aria-hidden="true"]').last();
           await expect(visibleStatus).toHaveText(state.name === "problem" ? "Not listening" : /Listening.*\d+:\d{2}/);
-          await checkKeyboardRings(page);
-          if (REMINDER_STATES.includes(state.name)) return checkReminderState(page, state.name, id, contrast === "high");
+          expect(m.pill?.color).toBe(m.ink);
+          if (REMINDER_STATES.includes(state.name)) {
+            await checkReminderState(page, state.name, id, contrast === "high");
+            await checkKeyboardRings(page);
+            return;
+          }
 
           await checkCardFit(page, state.name, id);
           expect(m.scroll.sw, `${id} is not clipped sideways`).toBeLessThanOrEqual(m.scroll.cw + 1);
@@ -317,8 +321,7 @@ for (const size of SIZES)
           if (state.name !== "problem") await expect(page.getByTestId(state.name === "careful" ? "note-tag-careful" : "note-tag-stop")).toHaveCount(1);
           expect(m.tabActive).toBeNull();
           expect(m.tabOther).toBeNull();
-
-
+          await checkKeyboardRings(page);
         });
       }
 
