@@ -96,8 +96,17 @@ async function measure(page: Page) {
       .map((el) => {
         const r = el.getBoundingClientRect();
         const pseudo=getComputedStyle(el,"::after");
-        const h=el.textContent?.trim()==="Clear" && el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2-23.5)) && el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2+23.5))?48:0;
-        return { name: (el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().slice(0, 30), w: Math.round(Math.max(r.width,parseFloat(pseudo.width)||0)), h: Math.round(Math.max(r.height,parseFloat(pseudo.height)||0,h)) };
+        const name = (el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().slice(0, 30);
+        const searchAction = el.matches('[data-testid="search-button"], [data-testid="search-open"] button');
+        if (searchAction) {
+          const x = (r.left+r.right)/2;
+          const y = (r.top+r.bottom)/2;
+          const hit = (x: number,y: number) => el.contains(document.elementFromPoint(x,y));
+          const width = hit(x-21.5,y) && hit(x+21.5,y);
+          const height = hit(x,y-21.5) && hit(x,y+21.5);
+          return { name, w: width ? Math.max(44,Math.round(r.width)) : 0, h: height ? Math.max(44,Math.round(r.height)) : 0 };
+        }
+        return { name, w: Math.round(Math.max(r.width,parseFloat(pseudo.width)||0)), h: Math.round(Math.max(r.height,parseFloat(pseudo.height)||0)) };
       });
     const heading = document.querySelector<HTMLElement>("[data-testid='call-day-group'] h2");
     const rowLi = document.querySelector<HTMLElement>("[data-testid='call-day-group'] li + li");
@@ -125,7 +134,11 @@ for (const vp of VIEWPORTS)
   for (const step of STEPS)
     for (const contrast of CONTRASTS) {
       const tag = `${vp.width}x${vp.height}-${step.pct}-${contrast}`;
-      test(`${PHASE}: My calls ${tag}`, async ({ page }) => {
+      test(`${PHASE}: My calls ${tag}`, async ({ page, context }) => {
+        if (process.env.SHARP_MYCALLS_CPU) {
+          const cdp = await context.newCDPSession(page);
+          await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SHARP_MYCALLS_CPU) });
+        }
         fs.mkdirSync(OUT, { recursive: true });
         await seedSettings(page, { textStep: step.textStep, contrast });
         await page.clock.install({ time: NOW });
@@ -135,6 +148,16 @@ for (const vp of VIEWPORTS)
         const metrics: Record<string, unknown> = {};
         const shot = async (state: string) => {
           await page.evaluate(() => document.fonts.ready);
+          // Press-area projection is installed asynchronously after hydration.
+          // Require the real 44px target, with a bounded wait for its geometry.
+          await expect.poll(async () => page.evaluate(() => {
+            const targets = [...document.querySelectorAll<HTMLElement>('[data-testid="search-button"], [data-testid="search-open"] button')];
+            return targets.filter(el => {
+              const r = el.getBoundingClientRect();
+              const x = (r.left+r.right)/2, y = (r.top+r.bottom)/2;
+              return ![[x-21.5,y],[x+21.5,y],[x,y-21.5],[x,y+21.5]].every(([x,y])=>el.contains(document.elementFromPoint(x,y)));
+            }).map(el=>({text:el.textContent,rect:el.getBoundingClientRect().toJSON()}));
+          }), { timeout: 3000, message: `${state}: Search/Clear/Close actual 44px press areas` }).toEqual([]);
           const m = await measure(page);
           metrics[state] = m;
           expect.soft(m.overflowX, `${state}: sideways overflow`).toBe(0);
