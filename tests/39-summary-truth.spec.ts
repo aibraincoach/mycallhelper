@@ -376,3 +376,23 @@ for (const contrast of ["normal", "high"] as const) test(`empty summary Body and
   expect(measured.left).toBeGreaterThanOrEqual(0);
   expect(measured.right).toBeLessThanOrEqual(320);
 });
+
+test("saved summary content is present under the switch in all empty-point states", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cases = [
+    { name: "unchecked", fields: { checked: undefined, checkedUpTo: undefined, summaryFailed: true }, expected: "summary-no-notes" },
+    { name: "partly-checked", fields: { checked: true, checkedUpTo: 1, summaryFailed: true }, expected: "summary-no-notes" },
+    { name: "words-lost", fields: { checked: false, checkedUpTo: 0, summaryFailed: true }, expected: "summary-failed" },
+    { name: "failed-summary", fields: { checked: true, checkedUpTo: TEXT.length, summaryFailed: true }, expected: "summary-failed" },
+    { name: "checked-empty", fields: { checked: true, summaryFailed: false }, expected: "summary-no-notes" },
+  ];
+  for (const entry of cases) {
+    await putCall(page, record(entry.name, { verdict: "ok", reasons: [], about: [], ...entry.fields }));
+    await openSummary(page, entry.name);
+    const content = page.getByTestId(entry.expected);
+    await expect(content, entry.name).toBeVisible();
+    await expect(content, entry.name).toHaveText(/\S/);
+    expect(await content.evaluate(el => !!el.closest('[class*="sections"]'))).toBe(true);
+    if (entry.expected !== "summary-no-notes") await expect(page.getByTestId("summary-no-notes")).toHaveCount(0);
+  }
+});
