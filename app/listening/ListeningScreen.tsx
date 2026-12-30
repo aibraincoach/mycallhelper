@@ -452,6 +452,7 @@ export function ListeningScreen() {
       if (document.title === title) document.title = before;
     };
   }, [callEnded, connectPhase, connectRetrying, restoredWarning, t.listening.v5.reconnecting, t.listening.v4.notListening, t.listening.connecting.line]);
+  const announcedProblemRef = useRef<{kind: ListeningProblemKind | null; byCard: boolean}>({kind:null,byCard:false});
   const shownProblemRef = useRef<ListeningProblemKind | null>(null);
   shownProblemRef.current = shownProblem;
   const retryingRef = useRef(false);
@@ -467,13 +468,10 @@ export function ListeningScreen() {
     announceTimerRef.current = setTimeout(() => {
       announceTimerRef.current = null;
       const kind = shownProblemRef.current;
-      if (kind === "f") {
-        // The primary status announces the microphone title on the transition from reconnecting.
-        return;
-      }
       if (kind) {
-        const words = tRef.current.listening.v4;
-        setAnnouncement(kind === "d" && problemSourceRef.current === "check" ? words.notChecking : words.notListening);
+        // A failed check leaves the primary title unchanged during a warning.
+        // Session retries and calm-card failures use the primary status transition.
+        if (retryKindRef.current === "check" && !announcedProblemRef.current.byCard) setAnnouncement(tRef.current.problems[kind].title);
       } else if (fallback) setAnnouncement(fallback);
     }, 150);
   }, []);
@@ -487,9 +485,9 @@ export function ListeningScreen() {
       retryTimerRef.current = null;
       setRetrying(false);
       if (failed) {
-        if (retryKindRef.current === "mic") setRetryFailed(true);
+        setRetryFailed(true);
         reannounce();
-      } else if (retryKindRef.current === "mic") {
+      } else {
         setRetryFailed(false);
       }
     },
@@ -1500,6 +1498,10 @@ export function ListeningScreen() {
       (retrying && retryKindRef.current !== "check") || (connectRetrying && (restoredWarning || everConnectedRef.current)) || restarting);
     const connectFailedOn = !callEnded && connectPhase === "failed" && !connectRetrying;
     const problemOn = callEnded ? null : shownProblem;
+    if (announcedProblemRef.current.kind !== problemOn) {
+      announcedProblemRef.current = {kind:problemOn, byCard:!!problemOn && levelState.level === "ok"};
+    }
+    const problemTitleAlreadySpoken = announcedProblemRef.current.byCard && !retryFailed;
     const notCheckingOn = !callEnded && notChecking;
     const announcementOn = callEnded ? "" : announcement;
     // Issue 382: while reconnecting or after a failed reconnect with a restored warning, the
@@ -1512,7 +1514,7 @@ export function ListeningScreen() {
         !!bar.notChecking !== notCheckingOn ||
         !!bar.notHearing !== notHearingOn ||
         (bar.problemAnnouncement ?? "") !== announcementOn ||
-        !!bar.micProblemInCard !== (problemOn === "f" && levelState.level === "ok" && !retryFailed) ||
+        !!bar.problemTitleAlreadySpoken !== problemTitleAlreadySpoken ||
         !!bar.stopped !== stoppedOn ||
         !!bar.ended !== callEnded ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
@@ -1529,7 +1531,7 @@ export function ListeningScreen() {
         notChecking: notCheckingOn,
         notHearing: notHearingOn,
         problemAnnouncement: announcementOn,
-        micProblemInCard: problemOn === "f" && levelState.level === "ok" && !retryFailed,
+        problemTitleAlreadySpoken,
         stopped: stoppedOn,
         ended: callEnded,
         stoppedElapsedMs,
@@ -1831,13 +1833,13 @@ export function ListeningScreen() {
   }, [afterCall, router, pendingExit, endSettled, stopEmailSending]);
 
   // Issue 424: a warning is never off screen. The card and the notes can share one scroll, so
-  // when the level changes to Be careful or STOP, or a problem card comes (issue 432), go back
-  // to the top at once. Only then: a person who scrolls down again to read the notes is left alone.
+  // when the level changes to Be careful or STOP, go back to the top at once.
+  // A listening problem preserves the person's reading position.
   const bodyRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
       el?.scrollTo({ top: 0, behavior: "instant" });
-  }, [levelState.level, problemShowing, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+  }, [levelState.level, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
 
   // A new card gets one cue. Scrolling dismisses it for that card, even
   // if more words arrive or its layout changes while the person is reading.
@@ -1863,7 +1865,7 @@ export function ListeningScreen() {
       const currentRow = moreBelowRow.current;
       const rowHeight = currentRow?.dataset.mode === "row" ? currentRow.offsetHeight : 0;
       const edge = bounds.bottom + rowHeight;
-      const headingBlocked = [...body.querySelectorAll("h2,h3,[data-v5-card=stop],[data-v5-card=careful],.v4-stop-head,[data-v5-warning-note]")].some(node => {
+      const headingBlocked = [...body.querySelectorAll("h2,h3,[data-v5-card],.v4-stop-head,[data-v5-warning-note]")].some(node => {
         const rect = node.getBoundingClientRect();
         const notePanel = node.closest("[data-testid='note-scroll']")?.getBoundingClientRect();
         const top = Math.max(rect.top, notePanel?.top ?? rect.top);

@@ -59,12 +59,12 @@ for (const b of BOARDS) {
     fs.writeFileSync(path.join(OUT, `${b.name}.json`), JSON.stringify(m));
     // #437: a warning never gives up a word, at any size.
     expect(m.drops, `${b.name} uses no drop or short step`).toEqual([]);
-    for (const words of [".reason-quote", ".reason-why", ".v4-careful-todo"])
+    for (const words of [".reason-quote", ".reason-why", "p"])
       await expect(page.locator(`[data-testid="status-careful"] ${words}`).first()).toBeVisible();
     // The quote and the icon, as drawn.
     await expect(page.getByTestId("reason")).toContainText("They said: “It'll be cut off today.”");
-    await expect(page.locator('[data-testid="status-careful"] h2 svg')).toHaveAttribute("aria-hidden", "true");
-    const hot = page.locator(".note-hot");
+    await expect(page.getByTestId("status-careful").getByRole("heading",{name:"Be careful"})).toBeVisible();
+    const hot = page.getByTestId("note").filter({hasText:"Says my account will be cut off today"});
     await expect(hot).toContainText("Says my account will be cut off today");
     await expect(hot).toHaveCSS("font-weight", "700");
   });

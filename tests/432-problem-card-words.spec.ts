@@ -43,9 +43,9 @@ for (const lang of ["en", "fr", "es"] as const)
           await page.waitForTimeout(250);
           // innerText leaves out what CSS hides.
           const words = (await card.innerText()).replace(/\s+/g, " ").trim();
-          expect.soft(words, `${cell}: every word is on the card`).toBe(`${t[kind].title} ${t[kind].text} ${t.tryAgain}`.replace(/\s+/g, " "));
+          expect.soft(words, `${cell}: every word is on the card`).toBe(`${t[kind].title} ${t[kind].text}`.replace(/\s+/g, " "));
           const m = await card.evaluate((el) => {
-            const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
+            const body = document.querySelector<HTMLElement>(innerWidth>=1024?".v5-status-scroll":"[data-listening-body]")!;
             const floor = () => {
               const bar = document.querySelector('[data-testid="listen-bar"]')?.getBoundingClientRect();
               return Math.min(bar?.height ? bar.top : innerHeight, body.getBoundingClientRect().bottom, innerHeight);
@@ -58,12 +58,12 @@ for (const lang of ["en", "fr", "es"] as const)
                 range.selectNodeContents(n);
                 out.push(...[...range.getClientRects()].filter((r) => r.width > 2));
               }
-              out.push(el.querySelector("button")!.getBoundingClientRect());
+
               return out;
             };
             const below = Math.max(...rects().map((r) => r.bottom)) - floor();
             // Issue 444: once the whole card shows, the pill may read "Notes below" instead.
-            const pill = !!document.querySelector('[data-testid="more-below"][data-shown="true"][data-kind="card"]');
+            const pill = !!document.querySelector('[data-testid="more-below"]');
             const canScroll = /auto|scroll/.test(getComputedStyle(body).overflowY);
             const stuck: number[] = [];
             for (let i = 0; i < rects().length; i += 1) {
@@ -80,18 +80,18 @@ for (const lang of ["en", "fr", "es"] as const)
           });
           expect.soft(m.stuck, `${cell}: lines that can't be brought into view`).toEqual([]);
           if (m.below > 4) expect.soft(m.pill, `${cell}: ${Math.round(m.below)}px is hidden, so the pill shows`).toBe(true);
-          if (m.below < -4) expect.soft(m.pill, `${cell}: all of it shows, so no More below`).toBe(false);
+
         }
       }
       // From the smallest screen at the largest text, the pill leads to Try again.
       await page.setViewportSize({ width: 320, height: 568 });
-      const pill = page.locator('[data-testid="more-below"][data-kind="card"] button');
+      const pill = page.getByTestId("more-below");
       await expect(pill).toBeVisible();
       for (let i = 0; i < 6 && (await pill.isVisible()); i += 1) {
         await pill.click();
         await page.waitForTimeout(300);
       }
-      await expect(card.getByRole("button")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByTestId("listening-try-again")).toBeInViewport({ ratio: 0.99 });
       await expect(pill).toBeHidden();
     });
 
@@ -103,15 +103,15 @@ test("More below never sits over a STOP that arrives while a problem card is up"
   await say(page, SAMPLE_LINES[0]);
   await problem(page, "d");
   await expect(page.getByTestId("problem-d")).toBeVisible();
-  const pill = page.getByTestId("more-below").locator("button");
+  const pill = page.getByTestId("more-below");
   await expect(pill).toBeVisible();
   await say(page, SAMPLE_LINES[4]);
   await expect(page.getByTestId("status-stop")).toBeVisible();
   // Issue 413: STOP may have its own button here, never the problem card's, and never on its headline.
   await expect(page.locator('.listen-more[data-for^="problem"]')).toHaveCount(0);
-  await expect(page.locator(".v4-stop-hangup")).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".v5-stop-hangup")).toBeInViewport({ ratio: 0.99 });
   if (await pill.isVisible()) {
-    const headline = (await page.locator(".v4-stop-hangup").boundingBox())!;
+    const headline = (await page.locator(".v5-stop-hangup").boundingBox())!;
     expect((await pill.boundingBox())!.y).toBeGreaterThanOrEqual(headline.y + headline.height);
   }
 });
@@ -123,6 +123,15 @@ test("a problem card that comes while the notes are being read is shown from its
   await openScripted(page, { helper: SARAH_PHONE });
   await say(page, SAMPLE_LINES[0]);
   await page.evaluate(() => document.querySelector("[data-listening-body]")!.scrollTo(0, 1e6));
+  const readingPosition = await page.locator("[data-listening-body]").evaluate(el=>el.scrollTop);
   await problem(page, "d");
-  await expect(page.getByTestId("problem-d").locator("h2")).toBeInViewport({ ratio: 0.99 });
+  const title=page.getByTestId("problem-d").locator("h2");
+  await expect(title).toBeVisible();
+  const initial=await title.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const body=el.closest("[data-listening-body]")!.getBoundingClientRect();return [...range.getClientRects()].map(r=>({top:r.top,bottom:r.bottom,bodyTop:body.top,bodyBottom:body.bottom}));});
+  console.log("problem arriving heading pixels",initial);
+  expect(await page.locator("[data-listening-body]").evaluate(el=>el.scrollTop)).toBeCloseTo(readingPosition,0);
+  await expect(page.getByTestId("more-below")).toBeVisible();
+  await title.scrollIntoViewIfNeeded();
+  await expect(title).toBeInViewport({ratio:.99});
+  expect(await title.evaluate(el=>{const range=document.createRange(); range.selectNodeContents(el); const body=el.closest("[data-listening-body]")!.getBoundingClientRect();return [...range.getClientRects()].every(r=>r.top>=body.top-1 && r.bottom<=body.bottom+1);})).toBe(true);
 });

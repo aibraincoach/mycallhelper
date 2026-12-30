@@ -58,7 +58,7 @@ export type ListeningBar = {
    * "Try again" fails; empty otherwise.
    */
   problemAnnouncement?: string;
-  micProblemInCard?: boolean;
+  problemTitleAlreadySpoken?: boolean;
   /**
    * Slice 37 Part B (issue 225): listening stopped itself (45 minutes, 10 quiet minutes, or the
    * session closed). The pill is white with an ink edge, a still pause mark, "Stopped · 45:00",

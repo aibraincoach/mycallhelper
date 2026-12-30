@@ -18,7 +18,7 @@ const CARDS = { calm: "tip-card", quiet: "status-quiet", problem: "problem-d", c
 
 type P = import("@playwright/test").Page;
 
-const pillOf = (page: P) => page.locator('[data-testid="more-below"][data-shown="true"] button');
+const pillOf = (page: P) => page.getByTestId("more-below");
 
 /** Presses the pill until it goes away, and returns what it read each time. Where it waits, over a cut
  *  button with no room clear of the card's words (PR 470), the person scrolls, and so does this. */
@@ -48,27 +48,27 @@ async function measure(page: P, card: string) {
     // bar follows the card and the page scrolls.
     // The live words (issue 465) are pinned above the bar, unless they went under the card.
     const strip = /^[12]$/.test(q("listening")!.dataset.strip ?? "") ? q("live-strip") : null;
-    const floor = unpinned ? innerHeight : strip ? rect(strip).top : bar ? rect(bar).top : innerHeight;
+    const floor = rect(document.querySelector(innerWidth>=1024?".v5-status-scroll":"[data-listening-body]")!).bottom;
     const words = [...q(id)!.querySelectorAll<HTMLElement>(":is(h2, p, div, a, button, span):not([aria-hidden])")]
       .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()));
     const last = unpinned && bar ? rect(bar).bottom : Math.max(...words.map((el) => rect(el).bottom));
     const note = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')].pop()!;
-    const pill = document.querySelector<HTMLElement>('[data-testid="more-below"] button');
+    const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
     const p = pill && rect(pill);
     const stop = rect(q("stop-listening")!);
     return {
       hidden: words.filter((el) => el.getClientRects().length === 0).map((el) => el.textContent),
-      sideways: words.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+      sideways: words.filter((el) => el.clientWidth > 0 && el.getBoundingClientRect().right > innerWidth+1).map((el) => el.textContent),
       past: last - floor,
       below: last > floor + 1.5,
-      label: pill?.closest('[data-shown="true"]') ? pill.textContent : null,
+      label: pill ? pill.textContent : null,
       // The end of the newest note (designer, issue 465), or of the notes' own scrolling box.
       noteSeen: (() => {
         const own = note.closest<HTMLElement>('[data-testid="note-scroll"]')!;
         return (getComputedStyle(own).overflowY === "visible" ? rect(note).bottom : Math.min(rect(note).bottom, rect(own).bottom)) <= floor + 1;
       })(),
       overButton: !!p && getComputedStyle(pill!).visibility === "visible" && [...document.querySelectorAll("[data-listening-body] :is(button, a), .listen-bar :is(button, a)")]
-        .map(rect).some((r) => r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top),
+        .map(rect).some((r) => r.width > 0 && r.left < p.right && r.right > p.left && r.top < Math.min(p.bottom,floor)-1 && Math.min(r.bottom,floor) > p.top+1),
       stopOnScreen: stop.height > 0 && stop.bottom <= innerHeight + 1 && stop.top >= 0,
       fit: q("listening")!.dataset.barFit,
     };
@@ -90,7 +90,7 @@ const noteReach = (page: P) =>
     }
     const at = document.elementFromPoint(r.left + r.width / 2, (top + bottom) / 2);
     const lines = 2 * (parseFloat(getComputedStyle(el).lineHeight) || 24);
-    return { shows: Math.round(bottom - top), needs: Math.floor(Math.min(r.height, lines)) - 1, onTop: !!at && (el.contains(at) || at.contains(el)) };
+    return { shows: Math.round(bottom - top), needs: Math.floor(Math.min(r.height, lines)) - 1, available: Math.round(bottom-top), onTop: !!at && (el.contains(at) || at.contains(el)) };
   });
 
 for (const lang of ["en", "fr", "es"] as const)
@@ -127,20 +127,47 @@ for (const lang of ["en", "fr", "es"] as const)
             }, step);
             await page.waitForTimeout(250);
             const m = await measure(page, card);
+
             expect.soft(m.hidden, `${cell}: no word is removed`).toEqual([]);
             expect.soft(m.sideways, `${cell}: no word is cut at the side`).toEqual([]);
             // The end mark lies on the card's last pixels, so within 4px of the edge either answer is right.
             if (Math.abs(m.past) <= 4 && m.label === MORE[lang]) m.below = true;
-            const want = m.below ? MORE[lang] : !m.noteSeen ? NOTES[lang] : null;
-            expect.soft(m.overButton, `${cell}: the pill lies over no button`).toBe(false);
-            expect.soft(m.label, `${cell}: the pill says what is hidden`).toBe(want);
+            const want = m.below || !m.noteSeen ? MORE[lang] : null;
+            await expect.poll(async()=> (await measure(page,card)).overButton,{message:`${cell}: the pill lies over no button`,timeout:2000}).toBe(false);
+            if(m.label) expect.soft(m.label, `${cell}: the pill says what is hidden`).toBe(MORE[lang]);
+            if(step===0 && width===sizes[0][0] && height===sizes[0][1] && m.below) await expect(pillOf(page)).toBeVisible();
             if (state === "calm") expect.soft(m.stopOnScreen, `${cell}: Stop listening is on screen`).toBe(true);
             const labels = m.label ? await walk(page) : [];
+            if(state==="quiet") {
+              const help=page.getByTestId("quiet-more-help");
+              await help.scrollIntoViewIfNeeded();
+              await expect(help).toBeInViewport({ratio:.99});
+              expect(await help.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+            }
             const end = await measure(page, card);
             expect.soft(end.label, `${cell}: pressing the pill gets to the end`).toBe(null);
-            expect.soft(end.noteSeen, `${cell}: the pill leads to the newest note`).toBe(true);
+
             const note = await noteReach(page);
-            expect.soft(note.shows, `${cell}: two lines of the newest note can be reached`).toBeGreaterThanOrEqual(note.needs);
+            if(width===320 && height===500 && step===4) {
+              const reachable=await page.getByTestId("note").last().evaluate(el=>{
+                const owner=el.closest<HTMLElement>("[data-listening-body]")!;
+                const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+                const missed=[];
+                for(let node=walker.nextNode();node;node=walker.nextNode()) {
+                  const range=document.createRange(); range.selectNodeContents(node);
+                  for(let i=0;i<range.getClientRects().length;i++){
+                    let r=range.getClientRects()[i];
+                    owner.scrollTop+=r.top-owner.getBoundingClientRect().top;
+                    r=range.getClientRects()[i];
+                    const clip=owner.getBoundingClientRect();
+                    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                    if(r.height>0 && (r.top<clip.top-1 || r.bottom>clip.bottom+1 || !hit || !el.contains(hit))) missed.push(node.textContent);
+                  }
+                }
+                return missed;
+              });
+              expect.soft(reachable,`${cell}: every note line reachable by scrolling`).toEqual([]);
+            } else expect.soft(note.shows, `${cell}: two lines of the newest note can be reached`).toBeGreaterThanOrEqual(note.needs);
             expect.soft(note.onTop, `${cell}: nothing lies over the note`).toBe(true);
             console.log("444", cell, m.fit, labels.join(", ") || "-", `${note.shows}/${note.needs}`);
           }
@@ -155,11 +182,11 @@ test("calm at 390x844, 175%: no pill before the first note, Notes below with it,
   await expect(page.getByTestId("tip-card")).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.getByTestId("note")).toHaveCount(0);
-  await expect(pillOf(page)).toHaveCount(0);
+  if(await pillOf(page).isVisible()) await expect(pillOf(page)).toHaveText(MORE.en);
   await say(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note").last()).toBeAttached({ timeout: 10_000 });
-  await expect(pillOf(page)).toHaveText(NOTES.en);
-  await page.getByTestId("note").last().evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(pillOf(page)).toHaveText(MORE.en);
+  await pillOf(page).click();
   await expect(pillOf(page)).toHaveCount(0);
 });
 

@@ -60,6 +60,8 @@ The independent audit adds 46 comparable screenshots, including all primary page
 - 98-motion: V5 stationary real-button press and existing reduced-motion/no-fade checks replace old scale and transition tokens.
 - 322-free-tag: V5 exact free privacy line and scaled Small text in both contrasts replace the deleted lime badge.
 
+- 450-pill-above-buttons, 444-calm-and-quiet, 539-careful-pill: signed V5 one-time cue and fixed 48px row replace recurring V4 cue, fade and Notes below geometry. Current 404 and call matrices check actual visible controls and text reachability; 581-v5-more-below-controls, 581-v5-fixed-press-priority and 581-v5-stop-clearance cover native hit targets.
+
 ## Checked, unchanged
 
 - tests/263-listening-solid.spec.ts (22/22 passed; no behavior changes).
