@@ -51,6 +51,12 @@ async function measure(page: P, card: string) {
     const floor = rect(document.querySelector(innerWidth>=1024?".v5-status-scroll":"[data-listening-body]")!).bottom;
     const words = [...q(id)!.querySelectorAll<HTMLElement>(":is(h2, p, div, a, button, span):not([aria-hidden])")]
       .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()));
+    const glyphs = words.flatMap(el => [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent!.trim()).flatMap(n => {
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      return [...range.getClientRects()].map(r => ({ text: n.textContent, r }));
+    }));
+    const cardRect = rect(q(id)!);
     const last = unpinned && bar ? rect(bar).bottom : Math.max(...words.map((el) => rect(el).bottom));
     const note = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')].pop()!;
     const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
@@ -58,7 +64,7 @@ async function measure(page: P, card: string) {
     const stop = rect(q("stop-listening")!);
     return {
       hidden: words.filter((el) => el.getClientRects().length === 0).map((el) => el.textContent),
-      sideways: words.filter((el) => el.clientWidth > 0 && el.getBoundingClientRect().right > innerWidth+1).map((el) => el.textContent),
+      sideways: glyphs.filter(({r}) => r.width > 0 && (r.left < cardRect.left-1 || r.right > cardRect.right+1)).map(({text}) => text),
       past: last - floor,
       below: last > floor + 1.5,
       label: pill ? pill.textContent : null,
@@ -67,8 +73,19 @@ async function measure(page: P, card: string) {
         const own = note.closest<HTMLElement>('[data-testid="note-scroll"]')!;
         return (getComputedStyle(own).overflowY === "visible" ? rect(note).bottom : Math.min(rect(note).bottom, rect(own).bottom)) <= floor + 1;
       })(),
-      overButton: !!p && getComputedStyle(pill!).visibility === "visible" && [...document.querySelectorAll("[data-listening-body] :is(button, a), .listen-bar :is(button, a)")]
-        .map(rect).some((r) => r.width > 0 && r.left < p.right && r.right > p.left && r.top < Math.min(p.bottom,floor)-1 && Math.min(r.bottom,floor) > p.top+1),
+      overButton: !!p && getComputedStyle(pill!).visibility === "visible" && [...document.querySelectorAll("[data-listening-body] :is(button, a), [data-testid=listen-bar] :is(button, a)")]
+        .some(el => {
+          if (el === pill || el.contains(pill)) return false;
+          const r = rect(el);
+          let top = r.top, bottom = r.bottom;
+          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+            if (!/^(auto|scroll|hidden|clip)$/.test(getComputedStyle(parent).overflowY)) continue;
+            const clip = rect(parent);
+            top = Math.max(top, clip.top);
+            bottom = Math.min(bottom, clip.bottom);
+          }
+          return r.width > 0 && bottom > top && r.left < p.right && r.right > p.left && top < p.bottom-1 && bottom > p.top+1;
+        }),
       stopOnScreen: stop.height > 0 && stop.bottom <= innerHeight + 1 && stop.top >= 0,
       fit: q("listening")!.dataset.barFit,
     };
@@ -132,10 +149,10 @@ for (const lang of ["en", "fr", "es"] as const)
             expect.soft(m.sideways, `${cell}: no word is cut at the side`).toEqual([]);
             // The end mark lies on the card's last pixels, so within 4px of the edge either answer is right.
             if (Math.abs(m.past) <= 4 && m.label === MORE[lang]) m.below = true;
-            const want = m.below || !m.noteSeen ? MORE[lang] : null;
+            const want = m.below ? MORE[lang] : null;
             await expect.poll(async()=> (await measure(page,card)).overButton,{message:`${cell}: the pill lies over no button`,timeout:2000}).toBe(false);
             if(m.label) expect.soft(m.label, `${cell}: the pill says what is hidden`).toBe(MORE[lang]);
-            if(step===0 && width===sizes[0][0] && height===sizes[0][1] && m.below) await expect(pillOf(page)).toBeVisible();
+            if(step===0 && width===sizes[0][0] && height===sizes[0][1] && want) await expect(pillOf(page)).toHaveText(want);
             if (state === "calm") expect.soft(m.stopOnScreen, `${cell}: Stop listening is on screen`).toBe(true);
             const labels = m.label ? await walk(page) : [];
             if(state==="quiet") {
@@ -200,3 +217,45 @@ test("STOP never says Notes below", async ({ page }) => {
   await expect(pillOf(page)).toHaveText(MORE.en);
   await expect(page.getByText("Notes below")).toHaveCount(0);
 });
+
+for(const lang of ["en","fr","es"] as const) for(const state of ["calm","quiet","problem","careful"] as const) for(const step of [0,1,2,3,4] as const) test(`V5 fresh card cue ${state} ${lang} 320x568 ${100+step*25}%`,async({page})=>{
+  await page.setViewportSize({width:320,height:568});await seedSettings(page,{textStep:step,contrast:"normal"});await previewLang(page,lang);await routeChecks(page,sampleReply);await openScripted(page,{helper:SARAH});await say(page,SAMPLE_LINES[0]);await expect(page.getByTestId("note").first()).toBeAttached();
+  if(state==="careful")await say(page,SAMPLE_LINES[1]);
+  if(state==="quiet"||state==="problem")await page.evaluate(s=>{const script=window.__myCallHelperScript!;if(s==="quiet")script.hearing("quiet");else script.problem("d");},state);
+  const card=CARDS[state];await expect(page.getByTestId(card)).toBeVisible();await page.evaluate(()=>document.fonts.ready);
+  const m=await measure(page,card);if(m.below)await expect(pillOf(page)).toHaveText(MORE[lang]);
+  if(await pillOf(page).count()){await pillOf(page).click();await expect(pillOf(page)).toHaveCount(0);}
+  const note=await noteReach(page);expect(note.shows).toBeGreaterThanOrEqual(note.needs);expect(note.onTop).toBe(true);
+});
+
+for (const [lang,height] of [["en",500],["es",500],["fr",568]] as const)
+  test(`V5 quiet cue glyph and press ${lang} 320x${height}`, async ({page}) => {
+    await page.setViewportSize({width:320,height});
+    await seedSettings(page,{textStep:0,contrast:"normal"});
+    await previewLang(page,lang);
+    await routeChecks(page,sampleReply);
+    await openScripted(page,{helper:SARAH});
+    await say(page,SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note").first()).toBeAttached();
+    await page.evaluate(()=>window.__myCallHelperScript!.hearing("quiet"));
+    await expect(page.getByTestId("status-quiet")).toBeVisible();
+    await page.evaluate(()=>document.fonts.ready);
+    await page.waitForTimeout(400);
+    const details=await page.evaluate(()=>{
+      const help=document.querySelector<HTMLElement>('[data-testid="quiet-more-help"]')!;
+      const cue=document.querySelector<HTMLElement>('[data-testid="more-below"]');
+      const body=document.querySelector<HTMLElement>('[data-listening-body]')!;
+      const range=document.createRange(); range.selectNodeContents(help);
+      const glyphs=[...range.getClientRects()].map(r=>r.toJSON());
+      const hit=glyphs.map(r=>document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,160));
+      return {glyphs,hit,help:help.getBoundingClientRect().toJSON(),body:body.getBoundingClientRect().toJSON(),cue:cue?.getBoundingClientRect().toJSON(),mode:cue?.parentElement?.dataset.mode,card:help.closest('[data-v5-card]')?.getBoundingClientRect().toJSON()};
+    });
+    console.log("QUIET PROBE",lang,JSON.stringify(details));
+    await page.screenshot({path:`/tmp/mch-b-quiet-${lang}-${height}.png`});
+    const m=await measure(page,"status-quiet");
+    expect(m.sideways).toEqual([]);
+    expect(m.overButton).toBe(false);
+    await page.getByTestId("quiet-more-help").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("quiet-more-help")).toBeInViewport({ratio:.99});
+    expect(await page.getByTestId("quiet-more-help").evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+  });
