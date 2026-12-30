@@ -86,6 +86,7 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/i18n/en:if-they-ask-for-a-code", note: "Signed V5 wording" },
   { rule: "no-please", id: "lib/i18n/en:please-turn-up-your-phone-s", note: "Signed V5 wording" },
   { rule: "no-please", id: "lib/i18n/en:don-t-give-out-any-information", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-have-no-notes-for-this", note: "Signed V5 summary line 1c86702b4, owner rule #252" },
   { rule: "no-filler-words", id: "lib/i18n/en:said-just-now-2", note: "Signed V5 wording" },
   { rule: "serial-comma", id: "lib/i18n/en:if-they-ask-for-a-code", note: "Signed V5 wording" },
 ];
