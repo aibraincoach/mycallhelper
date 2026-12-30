@@ -11,6 +11,7 @@ import { searchCalls } from "@/lib/calls/search";
 import { callIsStillRunning, deleteAllCalls, deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
 import { SAVE_FAILED } from "@/lib/summary/display";
 import { askBrowserToKeepCalls, hasFinishedRealCall } from "@/lib/keep-calls";
+import { privacyMemoryOnly } from "@/lib/privacy/visit";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
@@ -300,7 +301,7 @@ export function MyCallsScreen() {
     mq.addEventListener("change", apply);
     window.addEventListener("resize", apply);
     const text = new MutationObserver(apply);
-    text.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    text.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-privacy-panel"] });
     return () => {
       mq.removeEventListener("change", apply);
       window.removeEventListener("resize", apply);
@@ -324,9 +325,11 @@ export function MyCallsScreen() {
     let cancelled = false;
     // A saved call is enough to enter My calls even if this visit has no
     // persisted onboarding flag (including visitors whose notice is memory-only).
-    void getAllCalls().then(all => {
+    void getAllCalls().then(async all => {
       if (cancelled) return;
-      if (all.length > 0) setGate("home");
+      const returning = all.length > 0 || (privacyMemoryOnly() && await getHelper().then(Boolean).catch(() => true));
+      if (cancelled) return;
+      if (returning) setGate("home");
       else { setGate("welcome"); router.replace("/"); }
     }).catch(() => { if (!cancelled) setGate("home"); });
     return () => { cancelled = true; };

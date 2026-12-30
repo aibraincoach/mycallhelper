@@ -105,7 +105,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     observer.observe(dock);
     window.addEventListener("resize", measure);
     const settings = new MutationObserver(measure);
-    settings.observe(root, { attributes: true, attributeFilter: ["data-text-step"] });
+    settings.observe(root, { attributes: true, attributeFilter: ["data-text-step", "data-privacy-panel"] });
     return () => {
       observer.disconnect();
       settings.disconnect();

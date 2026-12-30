@@ -4,6 +4,8 @@
 :root {
   --text-scale: 1;
   --v5-sheet-scrim-opacity: .5;
+  --privacy-notice-shadow-desktop: 0 8px 32px rgba(28,27,24,.12);
+  --privacy-notice-shadow-phone: 0 -8px 24px rgba(28,27,24,.08);
 
   /* Colour: one accent, three warnings */
   --c-page: #F6F4EF;
@@ -170,3 +172,12 @@ body {
     position: static; flex-direction: column; margin-inline: 0; padding: 0; border: 0; background: none;
   }
 }
+
+/* The initial SSR notice replaces phone docks without disabling their actions. */
+@media (max-width: 599.98px) {
+  html:not([data-privacy-acknowledged]):has([data-privacy-notice]) main [data-v5-page-dock] {
+    position: static; flex-direction: column; margin-inline: 0; padding: 0; border: 0; background: none; gap: var(--s-2);
+  }
+}
+html[data-privacy-panel] main.page { padding-bottom: calc(var(--privacy-panel-height, 0px) + var(--s-3)); }
+html[data-privacy-expanded] main.page { display: none; }

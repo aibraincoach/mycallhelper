@@ -3,6 +3,7 @@
 import { type MouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { cleanPath } from "@/lib/route-path";
 import { usePathname } from "next/navigation";
 import { NotHearingMark } from "@/components/TopBar";
 import { TextControls } from "@/components/TextControls";
@@ -14,7 +15,7 @@ import styles from "./top-bar.module.css";
 
 export function TopBar() {
   const t = useT();
-  const pathname = usePathname();
+  const pathname = cleanPath(usePathname());
   const helperVisitor = pathname === "/helper/confirm";
   const currentListening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
   const listening = helperVisitor ? null : currentListening;

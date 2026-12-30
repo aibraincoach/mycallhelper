@@ -101,6 +101,7 @@ export function HelpScreen() {
         q.recorded.p1, n.who, n.why, n.improve, q.recorded.p3,
         `${q.recorded.sayThisIntro}${t.format.quote(t.listening.advice.recordingLine)} ${t.welcome.sayThisNote}`,
       ],
+      cta: { href: "/privacy", label: h.moreAboutPrivacy },
     },
     {
       id: "person",

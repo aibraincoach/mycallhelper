@@ -19,6 +19,7 @@ import { CallNotFound } from "./CallNotFound";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { markFirstVisitDone } from "@/lib/firstVisit";
+import { usePrivacyLanguage } from "@/components/PrivacyEntry";
 import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import {
@@ -144,7 +145,9 @@ export function CallScreen() {
   const summaryEndRef = useRef<HTMLSpanElement>(null);
   const [sampleDockHeight, setSampleDockHeight] = useState(0);
   const shortSaved = usePhoneBigText("(max-width: 1023.98px) and (max-height: 599.98px)");
-  const practiceInline = wideLayout || shortSaved;
+  const [titleIsPhone, setTitleIsPhone] = useState(false);
+  const { showing: privacyShowing } = usePrivacyLanguage();
+  const practiceInline = wideLayout || shortSaved || (privacyShowing && titleIsPhone);
 
   const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
   // Establish the viewport layout before the first saved-call frame. A
@@ -190,7 +193,6 @@ export function CallScreen() {
   const titleInputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   // Issue 180 (designer, PR 187): on a phone the name box is a textarea that grows to fit the
   // whole name, so its start is never hidden. iPad and wider keep the one-line input.
-  const [titleIsPhone, setTitleIsPhone] = useState(false);
   useLayoutEffect(() => {
     const narrow = window.matchMedia("(max-width: 599.98px)");
     const sync = () => setTitleIsPhone(narrow.matches);
@@ -720,7 +722,7 @@ export function CallScreen() {
       root.style.removeProperty("--v5-sample-dock");
       root.style.removeProperty("scroll-padding-bottom");
     };
-  }, [call?.demo, helperReady, wideLayout, shortSaved]);
+  }, [call?.demo, helperReady, wideLayout, shortSaved, privacyShowing]);
 
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
   if (!id) return <CallNotFound />;

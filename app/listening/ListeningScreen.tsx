@@ -1,5 +1,7 @@
 "use client";
 
+import { claimWakeTip } from "@/lib/privacy/visit";
+
 import { trackEndingSave } from "@/lib/listening/finish-call";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -47,7 +49,7 @@ import "./v5-listening.css";
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
 const SAMPLE_TAIL_MS = 800;
 const SAMPLE_FINISH_WAIT_MS = 10_000;
-const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
+
 const SIGNS_KEY = (id: string) => `mch.signs.${id}`; // sessionStorage: every reason of the warning on screen (issue 477)
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
 /**
@@ -1413,10 +1415,7 @@ export function ListeningScreen() {
     if (!ready || stopped) return;
     const wakeLock = (navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<WakeLockSentinelLike> } }).wakeLock;
     if (!wakeLock) {
-      if (!localStorage.getItem(WAKE_TIP_KEY)) {
-        localStorage.setItem(WAKE_TIP_KEY, "1");
-        setWakeTip(true);
-      }
+      if (claimWakeTip()) setWakeTip(true);
       return;
     }
     let active = true;

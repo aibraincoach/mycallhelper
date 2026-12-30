@@ -5,6 +5,7 @@
 //   contrast (mch.settings, field `lang`).
 // - Otherwise the first offered browser language, otherwise English.
 
+import { cleanPath } from "@/lib/route-path";
 import { SETTINGS_STORAGE_KEY } from "@/lib/settings";
 import { DEFAULT_LANG, isLang, pickLang, type Lang } from "./index";
 import { previewLangFrom } from "./preview";
@@ -46,7 +47,7 @@ function readPreview(): string | null {
       window.sessionStorage.removeItem(LANG_PREVIEW_KEY);
       return null;
     }
-    const fromUrl = new URLSearchParams(window.location.search).get("lang");
+    const fromUrl = cleanPath(window.location.pathname) === "/privacy" ? null : new URLSearchParams(window.location.search).get("lang");
     if (isLang(fromUrl)) {
       if (fromUrl === DEFAULT_LANG) window.sessionStorage.removeItem(LANG_PREVIEW_KEY);
       else window.sessionStorage.setItem(LANG_PREVIEW_KEY, fromUrl);
