@@ -20,6 +20,8 @@ const NAMES = [
 ] as const;
 const SIZES = [
   { key: "360x700", width: 360, height: 700 },
+  { key: "390x844", width: 390, height: 844 },
+  { key: "412x915", width: 412, height: 915 },
   { key: "360x640", width: 360, height: 640 },
   { key: "320x568", width: 320, height: 568 },
   // Slice 63 (issue 119): the smallest phone.
@@ -29,6 +31,7 @@ const SIZES = [
 const STEPS = [
   { pct: 100, textStep: 0 },
   { pct: 150, textStep: 2 },
+  { pct: 175, textStep: 3 },
   { pct: 200, textStep: 4 },
 ] as const;
 const CONTRASTS = ["normal", "high"] as const;
@@ -36,8 +39,8 @@ const PHONE = "416-555-0123";
 
 for (const who of NAMES) {
   for (const contrast of CONTRASTS) {
-    test(`V5 STOP long name ${who.key} ${contrast}`, async ({ page }) => {
-      await page.setViewportSize(SIZES[0]);
+    for (const size of SIZES) test(`V5 STOP long name ${who.key} ${contrast} ${size.key}`, async ({ page }) => {
+      await page.setViewportSize(size);
       await seedSettings(page, { textStep: 0, contrast });
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: { name: who.name, email: "helper@example.com", phone: PHONE } });
@@ -46,15 +49,49 @@ for (const who of NAMES) {
       await expect(card).toBeVisible();
       const email = page.getByTestId("stop-email-status");
       await expect(email).toContainText(who.name);
-      for (const size of SIZES) {
-        await page.setViewportSize(size);
         for (const step of STEPS) {
           await test.step(`${size.key} ${step.pct}%`, async () => {
             await page.evaluate(value => document.documentElement.setAttribute("data-text-step", String(value)), step.textStep);
             await expect(card.locator(".v5-stop-word")).toHaveText("STOP");
             await expect(card.locator(".v5-stop-hangup")).toHaveText("Hang up now.");
             const call = page.getByTestId("stop-call");
+            await page.evaluate(() => {
+              for (const el of document.querySelectorAll<HTMLElement>(".v5-listening-body,.v5-status-scroll")) el.scrollTop=0;
+            });
+            const inCard = size.width < 600 && (size.height <= 640 && step.textStep >= 3 || await page.getByTestId("status-stop").getByTestId("stop-call").count() === 1);
+            for (const target of [card.locator(".v5-stop-word"), card.locator(".v5-stop-hangup"), page.getByTestId("i-hung-up"), ...(!inCard?[call]:[])]) {
+              if(size.width===320 && size.height===500 && step.textStep===4 && await target.evaluate(el=>el.classList.contains("v5-stop-hangup"))) {
+                await page.screenshot({path:proofPath(`v5/step-6/stop-ink-${who.key}-${contrast}-320x500-200.png`)});
+                const m=await target.evaluate(el=>{
+                  const r=el.getBoundingClientRect();
+                  const cue=document.querySelector('[data-testid="more-below"]')!.getBoundingClientRect();
+                  const canvas=document.createElement("canvas");
+                  const ctx=canvas.getContext("2d")!;
+                  const style=getComputedStyle(el);
+                  ctx.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+                  const metrics=ctx.measureText("now.");
+                  return {bottom:r.bottom,cueTop:cue.top,lineHeight:parseFloat(style.lineHeight),fontSize:parseFloat(style.fontSize),ascent:metrics.actualBoundingBoxAscent,descent:metrics.actualBoundingBoxDescent,fontAscent:metrics.fontBoundingBoxAscent,fontDescent:metrics.fontBoundingBoxDescent};
+                });
+                console.log("STOP INK",JSON.stringify(m));
+                const inkBottom=m.bottom-(m.lineHeight-m.fontAscent-m.fontDescent)/2-m.fontDescent+m.descent;
+                expect(m.cueTop-inkBottom,"last line ink clears the cue").toBeGreaterThanOrEqual(1);
+              } else await expect(target).toBeInViewport({ratio:0.99});
+            }
+            if (inCard) {
+              await expect(card.getByTestId("stop-call")).toHaveCount(1);
+              await expect(page.getByTestId("more-below")).toBeVisible();
+            }
             await expect(call).toContainText(splitFirstName(who.name).first);
+            const cardContainment = await card.evaluate(el => {
+              const parent=el.getBoundingClientRect();
+              return [...el.querySelectorAll("[data-testid=stop-email-status], .v5-stop-word, .v5-stop-hangup, [data-testid=false-alarm]")].every(child => {
+                const r=child.getBoundingClientRect();
+                return r.left >= parent.left-1 && r.right <= parent.right+1 && r.top >= parent.top-1 && r.bottom <= parent.bottom+1;
+              });
+            });
+            expect(cardContainment).toBe(true);
+            const emailLines = await email.evaluate(el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+            if (step.textStep === 0) expect(emailLines, `${who.name} ${size.key} 100% email lines`).toBeLessThanOrEqual(who.key === "dr" ? 3 : 2);
             for (const target of [card.locator(".v5-stop-word"), card.locator(".v5-stop-hangup"), page.getByTestId("i-hung-up"), call, email, page.getByTestId("false-alarm")]) {
               await target.scrollIntoViewIfNeeded();
               await expect(target).toBeInViewport();
@@ -71,7 +108,6 @@ for (const who of NAMES) {
             }
           });
         }
-      }
     });
   }
 }
@@ -114,11 +150,16 @@ test("V5 STOP bar: Call shows the first name; STOP, Hang up now., I hung up and 
   expect((await page.getByTestId("stop-call").innerText()).replace(/\s+/g, " ").trim()).toBe("Call Christopher");
   await page.screenshot({ path: proofPath("07c-matrix/long/stop-christopher-320x530-200-off.png") });
   const vh = 530;
-  for (const loc of [page.locator(".v5-stop-word"), page.locator(".v5-stop-hangup").first(), page.getByTestId("i-hung-up"), page.getByTestId("stop-call")]) {
-    await loc.scrollIntoViewIfNeeded();
+  for (const loc of [page.locator(".v5-stop-word"), page.locator(".v5-stop-hangup").first(), page.getByTestId("i-hung-up")]) {
     const box = (await loc.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(vh + 0.5);
   }
+  await expect(page.getByTestId("status-stop").getByTestId("stop-call")).toHaveCount(1);
+  const cue = page.getByTestId("more-below");
+  await expect(cue).toBeVisible();
+  await cue.click();
+  await page.getByTestId("stop-call").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("stop-call")).toBeInViewport({ratio:0.99});
   // The false alarm link stays reachable: on screen, or by scrolling the call body.
   const fa = page.getByTestId("false-alarm");
   await fa.scrollIntoViewIfNeeded();
@@ -157,4 +198,28 @@ test("V5 STOP on a tiny screen scrolls: This is a false alarm is reachable by ke
     return el.scrollHeight > el.clientHeight;
   });
   expect(scrolls, "the words scroll on a tiny screen").toBe(true);
+});
+
+test("STOP keeps reading position and action slots through browser chrome height changes", async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,sampleReply);
+  await openScripted(page,{helper:{name:"Sarah",email:"helper@example.com",phone:PHONE}});
+  for(const line of SAMPLE_LINES.slice(0,5)) await say(page,line);
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await page.locator(".v5-listening-body").evaluate(el=>el.scrollTop=120);
+  const read=()=>page.evaluate(()=>{
+    const body=document.querySelector(".v5-listening-body")!;
+    const root=document.querySelector(".v5-listening")!;
+    const call=document.querySelector('[data-testid="stop-call"]')!;
+    const hung=document.querySelector('[data-testid="i-hung-up"]')!;
+    const box=hung.getBoundingClientRect();
+    return {scroll:body.scrollTop,inCard:root.getAttribute("data-short-stop"),callInCard:!!call.closest('[data-testid="status-stop"]'),hungBottom:innerHeight-box.bottom,hungX:box.x};
+  });
+  const before=await read();
+  expect(before.scroll).toBeGreaterThan(0);
+  for(const height of [780,844]){
+    await page.setViewportSize({width:390,height});
+    await expect.poll(read).toEqual(before);
+  }
 });

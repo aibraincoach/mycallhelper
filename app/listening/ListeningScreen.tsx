@@ -265,6 +265,7 @@ export function ListeningScreen() {
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
   const [phoneLayout, setPhoneLayout] = useState(false);
   const [callViewport, setCallViewport] = useState("");
+  const [stopFit, setStopFit] = useState<{ width: number; height: number; step: number; inCard: boolean } | null>(null);
   const [lateSummaryFit, setLateSummaryFit] = useState<{ viewport: string; inCard: boolean } | null>(null);
   const [wideCall, setWideCall] = useState(false);
   const [sideRail, setSideRail] = useState(false);
@@ -1997,6 +1998,27 @@ export function ListeningScreen() {
     setLateSummaryFit({ viewport: callViewport, inCard: prescribedLink || instruction.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom });
   }, [afterStop, phoneLayout, callablePerson, callViewport, lateSummaryFit, moreBelow]);
 
+  // Decide the large-text STOP layout before paint, once per viewport and warning.
+  useLayoutEffect(() => {
+    if (levelState.level !== "stop" || !phoneLayout || afterStop || afterCall) {
+      if (stopFit) setStopFit(null);
+      return;
+    }
+    const width=window.innerWidth, height=window.innerHeight;
+    const step=Number(document.documentElement.dataset.textStep ?? 0);
+    if (stopFit && stopFit.width===width && stopFit.step===step && Math.abs(stopFit.height-height)<120) return;
+    const body=bodyRef.current;
+    const instruction=body?.querySelector<HTMLElement>(".stop-line");
+    if (!body || !instruction) return;
+    const cardCall=body.querySelector<HTMLElement>('[data-testid="stop-call"]');
+    const pinnedCall=rootRef.current?.querySelector<HTMLElement>(':scope > .v5-call-actions [data-testid="stop-call"]');
+    // When remeasuring from the short state, subtract the space the second
+    // pinned control would take. Reading position itself never changes.
+    const additionalDock=cardCall && !pinnedCall ? cardCall.getBoundingClientRect().height + 16 : 0;
+    const edge=body.getBoundingClientRect().bottom - additionalDock - (moreBelowRow.current?.dataset.mode === "row" ? 0 : 56);
+    setStopFit({width,height,step,inCard:shortLargePhone || instruction.getBoundingClientRect().bottom + body.scrollTop > edge});
+  }, [levelState.level, phoneLayout, afterStop, afterCall, callViewport, shortLargePhone, stopFit]);
+
   if (!cleared) return null;
 
   const a = words.advice;
@@ -2006,7 +2028,7 @@ export function ListeningScreen() {
   const connectFailed = connectPhase === "failed";
   const reminderShowing = showReminder && !problemShowing && !quietCard;
   const showStatus = connected || restoredWarning || callEnded;
-  const shortStop = !sideRail && (shortLargePhone || shortLargeLaptop) && stopShowing && showStatus && !afterCall && !afterStop;
+  const shortStop = !sideRail && (shortLargeLaptop || (phoneLayout ? stopFit?.inCard ?? shortLargePhone : false)) && stopShowing && showStatus && !afterCall && !afterStop;
   const shortLateStop = shortLargePhone && afterStop;
   const liveShown = connected && !afterCall && !afterStop && (wideCall || sideRail || !stopShowing);
   const stopListening = <Button kind="plain" data-call-action="end" data-end-alt={a.stop.hungUp} onClick={() => void endListening(false)} busyLabel={saving ? <span className="v5-end-label">{t.topBar.saving}</span> : undefined} data-testid="stop-listening"><span className="v5-end-label">{t.topBar.stopListening}</span></Button>;
