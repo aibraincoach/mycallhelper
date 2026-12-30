@@ -122,6 +122,7 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page).toHaveTitle("Your call · My Call Helper");
     await expect(page.getByText("Listening", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading",{level:1,name:"Call ended"})).toHaveCount(1);
     await expect(page.getByTestId("buzz-indicator")).toHaveCount(0);
     await expect(page.getByTestId("stop-listening")).toHaveCount(0);
     await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");

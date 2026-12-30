@@ -2073,7 +2073,7 @@ export function ListeningScreen() {
       data-quiet-card={quietCard ? "on" : "off"} data-mic={micStopped ? "stopped" : "on"} data-stopped={stopped ? "on" : "off"}
       data-connecting={connecting ? "true" : undefined} data-connect-failed={connectFailed ? "true" : undefined}
       data-just-connected={justConnected ? "true" : undefined} data-testid="listening">
-      <h1 className="visually-hidden">{notHearing ? t.listening.v4.notListening : t.topBar.spokenListening}</h1>
+      <h1 className="visually-hidden">{callEnded ? t.listening.v5.callEnded : notHearing ? t.listening.v4.notListening : t.topBar.spokenListening}</h1>
       <div className="listening-body v5-listening-body" data-listening-body ref={bodyRef}>
         <div className="v5-status-column">
           <div className="v5-status-scroll" ref={statusScrollRef}>
