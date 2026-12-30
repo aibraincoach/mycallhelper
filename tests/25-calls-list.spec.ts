@@ -37,6 +37,10 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
         falseAlarm: false,
         hungUp: false,
       });
+      for (let i=0;i<4;i++) await db.putCall({
+        id:`list-extra-${i}`,startTime:new Date(Date.parse(yesterdayIso)-86400000*(i+1)).toISOString(),
+        length:120,title:`Appointment ${i}`,notes:[],about:[],fullText:"Other words",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:false
+      });
     },
     { todayIso: today, yesterdayIso: yesterday },
   );
@@ -44,7 +48,7 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
   await waitForHydration(page);
   await expect(page.getByTestId("call-day-group").filter({ hasText: "Today" })).toBeVisible();
   await expect(page.getByTestId("call-day-group").filter({ hasText: "Yesterday" })).toBeVisible();
-  await expect(page.getByTestId("call-row-label").filter({ hasText: "Scam warning" })).toBeVisible();
+  await expect(page.getByTestId("call-row-label").filter({ hasText: "STOP" })).toBeVisible();
   const rowTimeStyle = await page
     .getByTestId("call-row")
     .first()
@@ -62,7 +66,7 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
   await page.getByTestId("call-search-input").fill("Thursday");
   await expect(page.getByTestId("call-row")).toHaveCount(1);
   await page.getByTestId("call-search-clear").click();
-  await expect(page.getByTestId("call-row")).toHaveCount(2);
+  await expect(page.getByTestId("call-row")).toHaveCount(6);
   await page.getByTestId("call-search-input").fill("zzzznotfound");
   await expect(page.getByTestId("call-search-no-results")).toHaveText('No calls match "zzzznotfound".');
   await page.screenshot({ path: proofPath("calls-list-seeded-1180.png"), fullPage: true });
@@ -93,7 +97,7 @@ test("empty state when no calls stored", async ({ page }) => {
   await waitForHydration(page);
   const empty = page.getByTestId("call-list-empty");
   await expect(empty).toBeVisible();
-  await expect(empty).not.toContainText("No calls yet");
+  await expect(empty).toContainText("No calls yet");
   await expect(empty).toContainText("Phone on speaker");
   await expect(empty).toContainText("I write the call down");
   await expect(empty).toContainText("Hang up on STOP");
@@ -137,7 +141,14 @@ for (const vp of [
       });
       await page.reload();
       await waitForHydration(page);
-      await expect(page.getByTestId("call-search")).toHaveCount(0);
+      await expect(page.getByTestId("search-button")).toHaveCount(0);
+      await page.evaluate(async()=>{
+        const db=(window as any).__myCallHelperDb;
+        for(let i=0;i<5;i++) await db.putCall({id:`search-extra-${i}`,startTime:new Date().toISOString(),length:120,title:`Other call ${i}`,about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:false});
+      });
+      await page.reload();
+      await waitForHydration(page);
+      await expect(page.getByTestId("call-search-input")).toHaveCount(0);
       await page.getByTestId("search-button").click();
       const input = page.getByTestId("call-search-input");
       await expect(input).toBeVisible();
