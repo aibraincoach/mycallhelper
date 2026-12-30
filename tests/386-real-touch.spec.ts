@@ -385,7 +385,9 @@ test.describe("warning interrupts native momentum", () => {
       }
       await owner.evaluate((el, warning) => {
         let fingerUp = false;
-        el.addEventListener("touchend", () => { fingerUp = true; }, { once: true });
+        el.addEventListener("touchstart", () => { fingerUp = false; });
+        el.addEventListener("touchend", () => { fingerUp = true; });
+        el.addEventListener("wheel", () => { fingerUp = false; });
         const onScroll = () => {
           if (!fingerUp || el.scrollHeight - el.clientHeight - el.scrollTop > 4) return;
           el.removeEventListener("scroll", onScroll);
@@ -396,7 +398,19 @@ test.describe("warning interrupts native momentum", () => {
         el.addEventListener("scroll", onScroll);
       }, warning);
       const cdp = (await context.newCDPSession(page)) as unknown as Cdp;
-      await drag(page, cdp, x, Math.round(box.y + box.height - 12), -100, 5, 8);
+      // A real fling's travel varies with browser frame cadence. If it falls
+      // short of the last 4px, repeat the setup until it genuinely reaches them.
+      let remaining = 135;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await drag(page, cdp, x, Math.round(box.y + box.height - 12), -100, 5, 8);
+        await page.waitForTimeout(500);
+        if (await page.evaluate(() => Boolean((window as any).__warning386At))) break;
+        remaining -= Math.min(20, Math.max(5, await gap()));
+        await page.mouse.move(x, box.y + box.height / 2);
+        await page.mouse.wheel(0, (await gap()) - remaining);
+        await page.waitForTimeout(500);
+      }
+      expect(await page.evaluate(() => Boolean((window as any).__warning386At)), "the native fling reached its warning trigger").toBe(true);
       const card = page.getByTestId(warning === "problem" ? "problem-d" : `status-${warning}`);
       await expect(card).toBeVisible();
       await page.waitForTimeout(500);
