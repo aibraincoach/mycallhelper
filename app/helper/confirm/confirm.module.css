@@ -32,7 +32,11 @@
   .screen h1, :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen h1 { font-size: min(var(--t-display-phone), 44px); }
 }
 
-@media (min-width: 600px) { .screen { width: 100%; margin-inline: auto; } }
+@media (min-width: 600px) {
+  .screen { width: 100%; margin-inline: auto; }
+  .actions { flex-direction: row; flex-wrap: nowrap; gap: var(--s-2); }
+  .actions > .answer { flex: 0 1 280px; min-width: 0; }
+}
 
 @media (max-width: 599.98px) {
   .actions { reading-flow: flex-visual; }

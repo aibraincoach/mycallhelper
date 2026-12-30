@@ -25,6 +25,8 @@
 .emailedChip svg { flex: none; align-self: center; }
 .failedCard { display: flex; flex-direction: column; gap: var(--s-1); align-items: flex-start; color: var(--c-ink); }
 .failedCard > [data-v5-button] { margin-top: var(--s-1); }
+.failedCard > .textLink { margin-top: var(--s-1); }
+.summary [data-v5-card]:not(.failedCard) > .textLink, .heldMeasureLink { display: block; margin-top: var(--s-2); }
 .failedText { font-weight: 700; }
 .saveStatus { display: grid; }
 .saveStatus::before { content: attr(data-placeholder); visibility: hidden; grid-area: 1 / 1; }

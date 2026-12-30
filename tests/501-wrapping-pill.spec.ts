@@ -46,6 +46,8 @@ for (const [width, height, step, contrast] of [[320, 568, 4, "normal"], [390, 84
       };
     });
     expect(fit.outside).toBe(false);
+    const gap=await button.evaluate(el=>el.getBoundingClientRect().top-el.previousElementSibling!.getBoundingClientRect().bottom);
+    expect(gap).toBeCloseTo(16,0);
     await expect(button).toHaveCSS("text-decoration-line","underline");
     await expect(button).toHaveCSS("color","rgb(31, 92, 70)");
     if (contrast === "high") {

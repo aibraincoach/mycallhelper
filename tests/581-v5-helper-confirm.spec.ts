@@ -121,6 +121,13 @@ for (const size of [{ width: 390, height: 844 }, { width: 1366, height: 768 }, {
       await shot("not-saved-retry");
       return;
     }
+    if(size.width>=600){
+      const yes=(await page.getByTestId("helper-confirm-yes").boundingBox())!;
+      const no=(await page.getByTestId("helper-confirm-no").boundingBox())!;
+      expect(yes.width).toBe(280);expect(no.width).toBe(280);
+      expect(no.x-yes.x-yes.width).toBeCloseTo(16,0);expect(no.y).toBeCloseTo(yes.y,0);
+      await page.screenshot({path:"proof/v5/step-6/final-helper-agree-1366x768.png"});
+    }
     await shot("question");
     await page.getByTestId("helper-confirm-yes").click();
     await expect(page.getByTestId("helper-confirm-done")).toHaveText("Thank you");
