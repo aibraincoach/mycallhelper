@@ -1,3 +1,5 @@
+import { previewLang } from "./i18n-helpers";
+import { midWordBreaks } from "./helpers";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
@@ -89,4 +91,17 @@ test("a real call has no practice action",async({page})=>{
   await expect(page.getByTestId("call-summary")).toBeVisible();
   await expect(page.getByRole("button",{name:"Start a real call"})).toHaveCount(0);
   await expect(page.getByTestId("practice-bar")).toHaveCount(0);
+});
+
+for (const lang of ["en","fr","es"] as const) for(const contrast of ["normal","high"] as const) test(`V5 standalone problem words and controls ${lang} ${contrast} 320x568 200%`,async({page})=>{
+  await page.setViewportSize({width:320,height:568}); await seedSettings(page,{textStep:4,contrast}); await previewLang(page,lang);
+  for(const kind of ["a","b","c","d","e"]){
+    await page.goto(`/problem?kind=${kind}`); await waitForHydration(page);
+    await expect(page.getByTestId("problem-page")).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
+    expect(await midWordBreaks(page)).toEqual([]);
+    const retry=page.getByTestId("problem-try-again");
+    if(kind==="e") await expect(retry).toHaveCount(0); else {await retry.scrollIntoViewIfNeeded();await expect(retry).toBeInViewport({ratio:1});}
+    const home=page.getByTestId("problem-go-to-my-calls"); await home.scrollIntoViewIfNeeded();await expect(home).toBeInViewport({ratio:1});
+  }
 });

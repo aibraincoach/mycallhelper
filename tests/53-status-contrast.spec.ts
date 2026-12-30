@@ -80,7 +80,7 @@ for (const contrast of ["normal", "high"] as const) {
     for (const r of await ratios(page, '[data-testid="my-calls-screen"] a[href*="call?id="] span')) rows.push({ where: "My calls row", ...r });
     console.log(rows.map((r) => `${contrast} | ${r.where} | ${r.text} | ${r.ratio}:1`).join("\n"));
     expect(rows.length).toBeGreaterThan(8);
-    expect(rows.filter((r) => r.ratio < 4.5)).toEqual([]);
+    expect(rows.filter((r) => r.ratio < (contrast === "high" ? 7 : 4.5))).toEqual([]);
   });
 }
 
