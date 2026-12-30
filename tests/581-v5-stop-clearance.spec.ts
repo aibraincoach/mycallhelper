@@ -15,9 +15,9 @@ for (const [width,height] of [[1366,654],[1366,630],[1000,630],[320,568]]) for (
     const body=page.locator('[data-listening-body]');
     const link=page.getByTestId('false-alarm');
     await page.waitForTimeout(650);
+    await waitForWarningScrollHold(page);
     const max=await body.evaluate(el=>el.scrollHeight-el.clientHeight);
     for(let scroll=0;scroll<=max;scroll+=8) {
-      await waitForWarningScrollHold(page);
       await body.evaluate((el,y)=>el.scrollTop=y,scroll);
       await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       const bounds=await link.boundingBox();

@@ -169,8 +169,8 @@ for (const [step, contrast, w, h] of [[0, "normal", 390, 844], [4, "normal", 390
     const line = page.getByTestId("note-said");
     await expect(line).toHaveCount(1, { timeout: 15_000 });
     await page.waitForTimeout(4000);
-    await page.getByTestId("note-scroll").dispatchEvent("pointerdown");
     await waitForWarningScrollHold(page);
+    await page.getByTestId("note-scroll").dispatchEvent("pointerdown");
     await line.evaluate((el) => el.closest('[data-testid="note"]')!.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(700);
     await expect(line).toBeInViewport({ ratio: 0.3 });
