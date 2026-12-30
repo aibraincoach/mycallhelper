@@ -241,3 +241,40 @@ export async function midWordBreaks(page: Page): Promise<string[]> {
 export async function waitForHydration(page: Page): Promise<void> {
   await page.locator('[data-testid="top-bar"][data-hydrated="true"]').waitFor();
 }
+
+/** Wait for the warning's native-input scroll hold to finish before scripted reading. */
+export async function waitForWarningScrollHold(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const root = document.querySelector<HTMLElement>('[data-testid="listening"]');
+    if (!root) return;
+    const owners = [root, root.querySelector<HTMLElement>("[data-listening-body]"),
+      root.querySelector<HTMLElement>(".v5-status-scroll"), document.scrollingElement]
+      .filter((el): el is HTMLElement => el instanceof HTMLElement);
+    const read = () => JSON.stringify({
+      positions: owners.map(el => el.scrollTop),
+      level: root.dataset.level,
+      problem: root.dataset.problem,
+      card: root.querySelector(".v5-warning-space")?.textContent,
+    });
+    let prior = read();
+    let unchangedSince = performance.now();
+    const deadline = unchangedSince + 5000;
+    while (performance.now() - unchangedSince < 250) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      if (performance.now() > deadline) throw new Error("Warning scroll state did not settle");
+      const current = read();
+      if (current !== prior) { prior = current; unchangedSince = performance.now(); }
+    }
+    const owner = owners.find(el => el.scrollHeight > el.clientHeight + 4 && getComputedStyle(el).overflowY !== "visible");
+    if (!owner) return;
+    const original = owner.scrollTop;
+    const target = original > 4 ? original - 4 : original + 4;
+    owner.scrollTop = target;
+    try {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (Math.abs(owner.scrollTop - target) > 1) throw new Error("Script scroll did not stay after the warning hold");
+    } finally {
+      owner.scrollTop = original;
+    }
+  });
+}
