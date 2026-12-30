@@ -190,6 +190,7 @@ test.describe("live transcript strip", () => {
       expect(m.innerScrolls, "the words scroll above the strip").toBe(true);
       expect(m.stopOnScreen, "Stop is always on screen").toBe(true);
       expect(m.stopCount).toBe(1);
+      if (await page.evaluate(()=>innerWidth>=1024 || (innerHeight>=780 && document.documentElement.dataset.textStep==="0"))) expect(m.stripOnScreen).toBe(true);
       await page.getByTestId("live-strip").scrollIntoViewIfNeeded();
       await expect(page.getByTestId("live-strip")).toBeInViewport();
     });

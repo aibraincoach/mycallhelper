@@ -83,6 +83,9 @@ for (const lang of ["en", "fr", "es"] as const)
         await cellPage.waitForTimeout(250);
         const cell = `${lang} ${width}x${height} ${100 + step * 25}%`;
         const hidden = (await under()) > 1;
+        const hint=cellPage.locator('[data-testid="demo-start-screen"] > p:last-of-type');
+        await expect(hint).toHaveCSS("font-size",`${17*(1+step*.25)}px`);
+        expect(await hint.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
         await expect.soft(pill, `${cell}: the pill shows exactly when words are hidden`).toHaveCount(hidden ? 1 : 0);
         if (!hidden || !(await pill.count())) { await cellPage.close(); continue; }
         shown.push(`${width}@${100 + step * 25}`);
@@ -101,7 +104,7 @@ for (const lang of ["en", "fr", "es"] as const)
         expect.soft(clear.clear, `${cell}: the pill is not on the button ${JSON.stringify(clear)}`).toBe(true);
         for (let i = 0; i < 6 && (await pill.count()); i++) {
           await pill.click();
-          await cellPage.waitForTimeout(500);
+          await expect.poll(()=>cellPage.evaluate(()=>scrollY)).toBeGreaterThan(0);
         }
         await start.scrollIntoViewIfNeeded();
         await expect(start).toBeInViewport({ratio:1});

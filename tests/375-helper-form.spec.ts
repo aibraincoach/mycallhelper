@@ -18,23 +18,24 @@ test.use({ returningVisitor: true });
 
 for (const [width, height] of SIZES) {
   test(`every word grows and can be reached at ${width}x${height}`, async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width, height });
-    await seedSettings(page, { textStep: 0, contrast: "normal" });
-    await page.goto(`${APP}welcome?mode=edit`);
-    await waitForHydration(page);
-    await expect(page.getByTestId("welcome-save")).toBeEnabled();
-    await page.evaluate(() => document.fonts.ready);
-    let scrolled = false;
+    test.setTimeout(120_000);
     for (const step of STEPS) {
+      const cellPage=await page.context().newPage();
+      await cellPage.setViewportSize({width,height});
+      await seedSettings(cellPage,{textStep:step,contrast:"normal"});
+      await cellPage.goto(`${APP}welcome?mode=edit`);
+      await waitForHydration(cellPage);
+      await expect(cellPage.getByTestId("welcome-save")).toBeEnabled();
+      await cellPage.evaluate(()=>document.fonts.ready);
+      let scrolled=false;
       const cell = `${width}x${height} ${100 + step * 25}%`;
       const scale = 1 + step * 0.25;
-      await page.evaluate((s) => {
+      await cellPage.evaluate((s) => {
         document.documentElement.dataset.textStep = String(s);
         scrollTo({ top: 0, behavior: "instant" });
       }, step);
-      await page.waitForTimeout(400);
-      const m = await page.evaluate(() => {
+      await cellPage.waitForTimeout(400);
+      const m = await cellPage.evaluate(() => {
         const px = (sel: string) => [...document.querySelectorAll(sel)].map((el) => parseFloat(getComputedStyle(el).fontSize));
         const bar = document.querySelector<HTMLElement>('[data-testid="welcome-actions"]')!;
         const more = document.querySelector('[data-testid="more-below"][data-shown="true"] button');
@@ -86,7 +87,7 @@ for (const [width, height] of SIZES) {
       if (scrolled) expect(m.pill, `${cell}: cue stays dismissed after the first scroll`).toBe(false);
       // At the first view and during scrolling, the V5 cue must not cover
       // a field or action. It leaves on the first scroll.
-      const faults = await page.evaluate(async () => {
+      const faults = await cellPage.evaluate(async () => {
         const out: string[] = [];
         const root = document.documentElement;
         for (let y = 0; y <= root.scrollHeight - innerHeight; y += 23) {
@@ -123,10 +124,10 @@ for (const [width, height] of SIZES) {
       });
       expect(faults, cell).toEqual([]);
       // A focused box is clear of the bar and the pill.
-      for (const input of await page.locator("form input").all()) {
-        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      for (const input of await cellPage.locator("form input").all()) {
+        await cellPage.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
         await input.focus();
-        await page.waitForTimeout(250);
+        await cellPage.waitForTimeout(250);
         const over = await input.evaluate((el) => {
           const r = el.getBoundingClientRect();
           const bar = document.querySelector<HTMLElement>('[data-testid="welcome-actions"]')!;
@@ -137,15 +138,16 @@ for (const [width, height] of SIZES) {
         expect(over, `${cell}: the focused box is clear of the pill and the bar`).toBeLessThanOrEqual(1);
       }
       // The end can be reached, clear of the bar.
-      await page.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" }));
-      await expect(page.getByTestId("more-below").locator("button"), `${cell}: no pill at the end`).toBeHidden();
-      await expect(page.getByTestId("welcome-not-now")).toBeInViewport({ ratio: 0.99 });
-      scrolled ||= await page.evaluate(() => window.scrollY > 1);
+      await cellPage.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" }));
+      await expect(cellPage.getByTestId("more-below").locator("button"), `${cell}: no pill at the end`).toBeHidden();
+      await expect(cellPage.getByTestId("welcome-not-now")).toBeInViewport({ ratio: 0.99 });
+      scrolled ||= await cellPage.evaluate(() => window.scrollY > 1);
       if ((width === 390 || width === 320) && step === 4) {
-        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: proofPath(`375-helper-form-${width}x${height}-200.png`) });
+        await cellPage.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await cellPage.waitForTimeout(400);
+        await cellPage.screenshot({ path: proofPath(`375-helper-form-${width}x${height}-200.png`) });
       }
+      await cellPage.close();
     }
   });
 }

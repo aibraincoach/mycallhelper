@@ -59,7 +59,9 @@ const releaseSaves = (page: Page) => page.evaluate(() => (window as unknown as {
 async function expectNoProblemShown(page: Page) {
   await expect(page.getByTestId("problem-d")).toHaveCount(0);
   await expect(page.getByTestId("problem-c")).toHaveCount(0);
-  await expect(page.locator('[data-testid="listening-pill"][data-problem]')).toHaveCount(0);
+  await expect(page.getByTestId("top-bar-brand")).toBeVisible();
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await expect(page.getByTestId("listening-timer")).toHaveCount(0);
 }
 
 async function scriptProblem(page: Page, kind: "c" | "d") {
@@ -115,6 +117,7 @@ async function expectWorkingSession(page: Page) {
   expect(await openSessions(page), "exactly one open session").toBe(1);
   await expect(page.getByTestId("problem-d")).toHaveCount(0);
   await expect(page.getByTestId("problem-c")).toHaveCount(0);
+  await expect(page.getByTestId("listening-pill")).toBeVisible();
   await expect(page.locator('[data-testid="listening-pill"][data-problem]')).toHaveCount(0);
   // Every line is written once, and its note shows once.
   await say(page, SAMPLE_LINES[0]);
@@ -267,7 +270,7 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
     await expect(page.getByTestId("after-card")).toBeVisible();
     await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page).toHaveURL(/\/listening/);
-    await page.evaluate(()=> (window as any).__myCallHelperScript?.problem("d"));
+    expect(await page.evaluate(()=>!!(window as any).__myCallHelperScript)).toBe(false);
     await page.waitForTimeout(1_000);
     await expectNoProblemShown(page);
     await expect(page.getByTestId("after-card")).toBeVisible();
@@ -332,7 +335,8 @@ test.describe("issue 144: a recovery ends only the current session's own c retry
     // The real success: the current attempt opens.
     await release(page, true);
     await expect(page.getByTestId("problem-c")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator('[data-testid="listening-pill"][data-problem]')).toHaveCount(0);
+    await expect(page.getByTestId("listening-pill")).toBeVisible();
+  await expect(page.locator('[data-testid="listening-pill"][data-problem]')).toHaveCount(0);
   });
 });
 
