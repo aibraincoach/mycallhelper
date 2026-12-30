@@ -212,6 +212,8 @@ test("upward wheel after reaching the end is never pulled back",async({page})=>{
   const body=page.locator(".v5-listening-body");
   await waitForWarningScrollHold(page);
   await body.evaluate(el=>el.scrollTop=el.scrollHeight);
+  await expect(page.getByTestId("more-below")).toHaveCount(0);
+  await expect.poll(()=>body.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThanOrEqual(1);
   const end=await body.evaluate(el=>el.scrollTop);
   const bounds=(await body.boundingBox())!;
   await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);

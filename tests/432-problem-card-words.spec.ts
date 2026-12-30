@@ -2,6 +2,11 @@ import { waitForWarningScrollHold } from "./helpers";
 import type { Page } from "@playwright/test";
 import { messages } from "@/lib/i18n";
 import { expect, test } from "./fixtures";
+
+if (process.env.MCH_TEST_CPU_SLOW) test.beforeEach(async ({page,context}) => {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+});
 import { seedSettings } from "./helpers";
 import { previewLang, SARAH_PHONE } from "./i18n-helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, say } from "./listening-script";
@@ -148,8 +153,22 @@ for (const [width,height] of [[360,640],[800,720],[1366,768]]) {
     expect(initial.at(-1)!.inkBottom).toBeLessThanOrEqual(initial.at(-1)!.ownerBottom-1);
     await waitForWarningScrollHold(page);
     await body.evaluate(el=>el.scrollTop=el.scrollHeight);
-    const position=await body.evaluate(el=>el.scrollTop);
+    const endpoint = await body.evaluate(async el => {
+      let previous = "", stable = 0;
+      const deadline = performance.now() + 4000;
+      while (stable < 10) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        if (performance.now() > deadline) throw new Error("Scroll end did not settle");
+        const state = `${el.clientHeight}:${el.scrollHeight}`;
+        const atEnd = Math.abs(el.scrollTop + el.clientHeight - el.scrollHeight) <= 1;
+        stable = !document.querySelector('[data-testid="more-below"]') && atEnd && state === previous ? stable + 1 : 0;
+        previous = state;
+      }
+      return el.scrollTop;
+    });
+    if (process.env.MCH_SCROLL_SABOTAGE) await body.evaluate(el => setTimeout(() => el.scrollTo(0, 0), 200));
     await page.waitForTimeout(500);
-    expect(await body.evaluate(el=>el.scrollTop)).toBe(position);
+    expect(await body.evaluate(el=>el.scrollTop)).toBe(endpoint);
+    expect(await body.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThanOrEqual(1);
   });
 }
