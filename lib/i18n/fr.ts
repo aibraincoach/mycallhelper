@@ -397,9 +397,10 @@ export const fr: Messages = {
       heading: "Je n'ai pas pu vérifier tout cet appel",
       line: "J’ai vérifié une partie de cet appel pour repérer les signes d’arnaque, mais je n’ai pas pu tout vérifier. Veuillez lire Tout ce qui a été dit. Si quelque chose vous a inquiété, veuillez appeler l’entreprise à un numéro auquel vous faites confiance.",
     },
+    carefulSeeBelow: "Voir plus bas.",
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },
-      careful: { heading: "Attention", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
+      careful: { heading: "Attention", body: "Certaines choses dans cet appel étaient des signes d'alerte." },
       stop: { heading: "Alerte à la fraude", body: "Cet appel ressemblait à une fraude.", hungUpExtra: "Vous avez raccroché. Bravo — merci de m'avoir fait confiance pour cet appel." },
     },
     hungUpMeta: "Vous avez raccroché",

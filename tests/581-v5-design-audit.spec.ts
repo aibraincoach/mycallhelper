@@ -88,6 +88,20 @@ async function audit(page: Page, state: string, info: TestInfo) {
       if(group.length>1)out.push({rule:"main button count",element:"screen",actual:group.map(name).join(", ")});
     }
     if(document.documentElement.scrollWidth>innerWidth+1)out.push({rule:"horizontal scroll",element:"document",actual:String(document.documentElement.scrollWidth-innerWidth)});
+    const footer=document.querySelector('[data-testid="privacy-footer"]');
+    const heading=document.querySelector("main h1") ?? document.querySelector("main h2");
+    if(footer && heading && shown(heading) && shown(footer)){
+      const gap=Math.abs(footer.getBoundingClientRect().left-heading.getBoundingClientRect().left);
+      if(gap>1)out.push({rule:"Privacy footer alignment",element:"footer",actual:String(gap)});
+    }
+    if(innerWidth>=600){
+      const reading=document.querySelector('[data-testid="allow-microphone-screen"],[data-testid="demo-start-screen"],[data-testid="helper-confirm"],[data-testid="help-screen"],[data-testid="privacy-page"],[data-testid="problem-page"],[data-testid="call-not-found"],[data-testid="not-found"],[class*="editWrap"]');
+      if(reading && shown(reading)){
+        const box=reading.getBoundingClientRect();
+        if(Math.abs((box.left+box.right)/2-innerWidth/2)>1 || box.width>640.5)
+          out.push({rule:"centered reading column",element:name(reading),actual:`${box.left}/${box.width}`});
+      }
+    }
     if(innerWidth>=1024){
       const left=document.querySelector(".v5-status-column") ?? document.querySelector('[data-testid="call-summary"] [class*="_sections_"]');
       const right=document.querySelector(".v5-notes-column") ?? document.querySelector('[data-testid="call-summary"] [class*="_transcript_"]');
@@ -122,6 +136,7 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
   test(`V5 design audit ${cell.width}x${cell.height} ${100+25*cell.step}%`,async({page},info)=>{
     test.setTimeout(180_000);
     await page.setViewportSize(cell);
+    // The live call uses real time, with its real elapsed timer.
     await page.clock.setFixedTime(new Date("2026-12-29T12:00:00Z"));
     await page.addInitScript(()=>{
       const Original = window.AudioContext;
@@ -149,8 +164,8 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
       const db=(window as any).__myCallHelperDb;
       const base={title:"A call from the bank",startTime:"2026-12-29T12:00:00Z",length:120,about:["They asked about the account."],fullText:"They asked about the account.",notes:["They asked about the account."],checked:true,summaryFailed:false,reasons:[],todoStates:{},falseAlarm:false,hungUp:true};
       const records=[
-        {id:"stop",verdict:"stop"},
-        {id:"careful",verdict:"careful"},
+        {id:"stop",verdict:"stop",reasons:[{quote:"They asked about the account.",why:"A real bank never asks you for a code."}]},
+        {id:"careful",verdict:"careful",reasons:[{quote:"They asked about the account.",why:"Real companies do not rush you."}]},
         {id:"ok",verdict:"ok"},
         {id:"unchecked",verdict:"ok",checked:false,checkedUpTo:0,summaryFailed:true,about:[]},
         {id:"partly",verdict:"ok",checked:true,checkedUpTo:10,summaryFailed:true,about:[]},
@@ -175,6 +190,8 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
       const card=page.getByTestId("verdict-card");
       await expect(card).toHaveAttribute("data-verdict",verdict);
       await expect(card.getByRole("heading")).toHaveText(heading);
+      if(id==="careful")await expect(card).toContainText(en.summary.carefulSeeBelow);
+      if(id==="false-alarm")await expect(card).not.toContainText(en.summary.carefulSeeBelow);
       await capture(`saved-${id}`);
     }
     await visit("/help","help","help-screen");
@@ -193,10 +210,14 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
     await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
     await visit(APP,"privacy-panel","privacy-notice");
     await page.setExtraHTTPHeaders({});
+    await page.clock.setFixedTime(new Date());
     await routeChecks(page,sampleReply);
     await openScripted(page,{helper:null,reminder:true});
     await capture("listening-reminder");
     await page.waitForTimeout(650); await page.getByTestId("said-it").click();
+    await say(page,SAMPLE_LINES[0]);
+    await expect(page.getByTestId("tip-card")).toContainText("No warning signs yet");
+    await page.waitForTimeout(1100);
     await capture("listening-calm");
     await say(page,SAMPLE_LINES[1]);
     await expect(page.getByTestId("status-careful")).toBeVisible();
@@ -208,3 +229,33 @@ for(const cell of [{width:390,height:844,step:0},{width:1366,height:768,step:0},
     expect(findings,"V5 design findings").toEqual([]);
   });
 }
+
+test("loading My calls and sample start keeps the new page background and stable header",async({page})=>{
+  await page.setViewportSize({width:1366,height:768});
+  await page.addInitScript(()=>{
+    const Original=window.AudioContext;
+    window.AudioContext=class extends Original{
+      constructor(options?:AudioContextOptions){super(options);void super.suspend();}
+      get state():AudioContextState{return "suspended";}
+      resume():Promise<void>{return new Promise(()=>{});}
+    } as typeof AudioContext;
+    const frames:Array<{background:string;headerHeight:number;headerY:number}>=[];
+    (window as any).__layoutFrames=frames;
+    const frame=()=>{
+      const header=document.querySelector("[data-v5-header]");
+      if(header){
+        const box=header.getBoundingClientRect();
+        frames.push({background:getComputedStyle(document.body).backgroundColor,headerHeight:box.height,headerY:box.y});
+      }
+      if(frames.length<180)requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  for(const [url,ready] of [["/my-calls","call-list-empty"],["/demo","demo-start-screen"]]){
+    await page.goto(url);
+    await expect(page.getByTestId(ready)).toBeVisible();
+    const frames=await page.evaluate(()=>(window as any).__layoutFrames) as Array<{background:string;headerHeight:number;headerY:number}>;
+    expect(frames.length).toBeGreaterThan(0);
+    expect(frames.every(frame=>frame.background==="rgb(246, 244, 239)"&&frame.headerHeight===72&&frame.headerY===0)).toBe(true);
+  }
+});

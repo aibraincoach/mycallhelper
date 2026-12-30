@@ -434,9 +434,10 @@ export const en = {
       heading: "I couldn't check all of this call",
       line: "I checked some of this call for warning signs, but I couldn't check all of it. Please read Everything said. If anything worried you, please call the company on a number you trust.",
     },
+    carefulSeeBelow: "See below.",
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },
-      careful: { heading: "Be careful", body: "Some things in this call were warning signs. See below." },
+      careful: { heading: "Be careful", body: "Some things in this call were warning signs." },
       stop: { heading: "Scam warning", body: "This call sounded like a scam.", hungUpExtra: "You hung up. Well done — thank you for trusting me with this call." },
     },
     /** Hit list item 5: the meta line's last fact when the person hung up on the call. */

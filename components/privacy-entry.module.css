@@ -26,3 +26,9 @@
   .notice[data-expanded="true"] .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; }
   .notice[data-expanded="true"] .actions { flex: none; border-top: 1px solid var(--c-line); padding: var(--s-2) var(--s-3); align-self: stretch; display: flex; justify-content: center; }
 }
+
+@media (min-width: 600px) {
+  .footer { width: 100%; max-width: 640px; margin-inline: auto; }
+  :global(.page-content:has([data-testid="my-calls-screen"])) .footer { max-width: 840px; }
+  :global(.page-content:has([data-testid="front-page"], [data-testid="call-summary"])) .footer { max-width: var(--container); }
+}

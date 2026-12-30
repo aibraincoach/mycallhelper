@@ -15,10 +15,11 @@ const surfaces=[
   {width:800,heights:[720]},
   {width:390,heights:[844]},
   {width:1151,heights:[691]},
+  {width:1000,heights:[630]},
   {width:844,heights:[390]},
 ] as const;
 
-for(const {width,heights} of surfaces) for(const height of heights) for(const textStep of (width<600?[0,2,3,4] as const:[0,4] as const)) for(const contrast of ["normal","high"] as const){
+for(const {width,heights} of surfaces) for(const height of heights) for(const textStep of (width<600?[0,2,3,4] as const:[0,2,4] as const)) for(const contrast of ["normal","high"] as const){
   test(`V5 listening matrix ${width}x${height} ${100+25*textStep}% ${contrast}`,async({page},info)=>{
     await page.setViewportSize({width,height});
     await seedSettings(page,{textStep,contrast});
@@ -50,6 +51,17 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     await expect(stop).toHaveCount(0);
     const hungUp=page.getByTestId("i-hung-up");
     await expect(hungUp).toBeInViewport({ratio:1});
+    const hungSlot=await hungUp.boundingBox();
+    expect(hungSlot!.x).toBeCloseTo(endSlot!.x,0);
+    expect(hungSlot!.y+hungSlot!.height).toBeCloseTo(endSlot!.y+endSlot!.height,0);
+    expect(hungSlot!.width).toBeCloseTo(endSlot!.width,0);
+    const helper=page.getByTestId("stop-call");
+    await helper.scrollIntoViewIfNeeded();
+    await expect(helper).toHaveText("Call Sarah");
+    await expect(helper).toBeInViewport({ratio:1});
+    const newest=page.getByTestId("note").last();
+    await newest.scrollIntoViewIfNeeded();
+    await expect(newest).toBeInViewport();
     await expect(page.getByTestId("stop-quote")).toBeVisible();
     const warning=page.getByTestId("status-stop");
     await expect(warning.getByText("Hang up now.",{exact:true})).toBeVisible();

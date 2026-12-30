@@ -271,6 +271,7 @@ export const esReviewed: ReviewedFlags = {
   "summary.unchecked.line": true,
   "summary.uncheckedPartly.heading": true,
   "summary.uncheckedPartly.line": false,
+  "summary.carefulSeeBelow": true,
   "summary.verdict.ok.heading": true,
   "summary.verdict.ok.body": true,
   "summary.verdict.careful.heading": true,

@@ -96,7 +96,7 @@ test("under reduced motion every computed duration is ~0 and colour-only feedbac
 test("problem screens never fade in (reviewer 09:26Z)", async ({ page }) => {
   await page.goto(`${APP}problem?kind=d`);
   await waitForHydration(page);
-  const anim = await page.locator(".page-enter").evaluate((el) => getComputedStyle(el).animationName);
+  const anim = await page.getByTestId("problem-page").evaluate((el) => getComputedStyle(el).animationName);
   expect(anim).toBe("none");
 });
 

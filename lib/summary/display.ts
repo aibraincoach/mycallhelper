@@ -111,9 +111,15 @@ export function partlyChecked(
 }
 
 /** The verdict card copy for the shown verdict, with the false-alarm heading swapped in. */
-export function verdictCopy(call: ShownCall, t: Messages = en): VerdictCopy {
-  const copy: VerdictCopy = t.summary.verdict[shownVerdict(call)];
-  return call.falseAlarm && call.verdict !== "ok" ? { ...copy, heading: t.summary.falseAlarmHeading } : copy;
+export function verdictCopy(
+  call: ShownCall & { reasons?: CallRecord["reasons"] },
+  t: Messages = en,
+  hasListedReasons = !!call.reasons?.length,
+): VerdictCopy {
+  const shown = shownVerdict(call);
+  const copy: VerdictCopy = t.summary.verdict[shown];
+  const body = shown === "careful" && hasListedReasons ? `${copy.body} ${t.summary.carefulSeeBelow}` : copy.body;
+  return { ...copy, body, heading: call.falseAlarm && call.verdict !== "ok" ? t.summary.falseAlarmHeading : copy.heading };
 }
 
 /**

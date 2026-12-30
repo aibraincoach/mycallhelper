@@ -17,7 +17,8 @@ for(const width of [390,1366]) for(const textStep of [0,4] as const) test(`V5 pr
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
   }
-  await page.goto("/missing-page-for-v5");
+  const response=await page.goto("/missing-page-for-v5");
+  expect(response?.status()).toBe(404);
   await expect(page.getByTestId("not-found")).toBeVisible();
   await page.getByTestId("not-found-go").click();
   await expect(page).toHaveURL(/\/my-calls$/);

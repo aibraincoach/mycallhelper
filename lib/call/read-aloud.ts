@@ -29,7 +29,7 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
     parts.push(t.summary.uncheckedPartly.heading, t.summary.uncheckedPartly.line);
     return parts.join(". ");
   }
-  const verdict = verdictCopy(call, t);
+  const verdict = verdictCopy(call, t, call.reasons.some(reason => !!reason.why.trim()));
   parts.push(verdict.heading, verdict.body);
   if (shown === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);
   for (const line of call.about) if (line.trim()) parts.push(line.trim());

@@ -394,9 +394,10 @@ export const es: Messages = {
       heading: "No pude verificar toda esta llamada",
       line: "Comprobé parte de esta llamada en busca de señales de alerta, pero no pude comprobarla por completo. Por favor, lea Todo lo que se dijo. Si algo le preocupó, llame a la empresa a un número de confianza.",
     },
+    carefulSeeBelow: "Vea abajo.",
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
-      careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
+      careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta." },
       stop: { heading: "Alerta de estafa", body: "Esta llamada parecía una estafa.", hungUpExtra: "Colgó. ¡Bien hecho! Gracias por confiar en mí en esta llamada." },
     },
     hungUpMeta: "Colgó",

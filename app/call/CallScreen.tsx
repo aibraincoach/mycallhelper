@@ -751,7 +751,7 @@ export function CallScreen() {
   const normalPending = pendingWords && !writingParam && !slowSaveFailed && saveRetryId !== id;
   if (normalPending && call === null) {
     const shown = shownVerdict(endingSave.outcome);
-    const warning = verdictCopy(endingSave.outcome, t);
+    const warning = verdictCopy(endingSave.outcome, t, false);
     return <div className={styles.summary} data-v5-screen="" data-testid="call-summary">
       <Link className={styles.backLink} href="/my-calls" data-call-action="top-bar-back" data-testid="top-bar-back">‹ {t.topBar.myCalls}</Link>
       {shown !== "ok" ? <Card tone={shown} data-testid="verdict-card" data-verdict={shown}><h2>{warning.heading}</h2><p>{warning.body}</p></Card> : holdCard(checkingCard)}
@@ -773,7 +773,7 @@ export function CallScreen() {
   </div>;
   if (liveWordsFailed && !call) {
     const shown = shownVerdict(endingSave.outcome);
-    const warning = verdictCopy(endingSave.outcome, t);
+    const warning = verdictCopy(endingSave.outcome, t, false);
     return <div className={styles.summary} data-v5-screen="" data-testid="call-summary">
       {shown !== "ok" ? <Card tone={shown} data-testid="verdict-card" data-verdict={shown}><h2>{warning.heading}</h2><p>{warning.body}</p></Card> : holdCard(wordsFailureResult(endingSave.outcome.checked === true))}
       {wordsFailureAnnouncement}
@@ -817,8 +817,8 @@ export function CallScreen() {
     // The button goes away with the tab change: put keyboard focus on the tab it opened.
     fullTabRef.current?.focus({ preventScroll: true });
   };
-  const verdict = verdictCopy(call, t);
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
+  const verdict = verdictCopy(call, t, showWarnings && !summaryBusy && !silent && (wideLayout || tab === "summary"));
   const todos = todoItems(call, t);
   const helperName = helper?.name?.trim() || s.yourHelper;
   const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());

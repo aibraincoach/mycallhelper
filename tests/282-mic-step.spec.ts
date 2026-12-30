@@ -12,7 +12,12 @@ for(const {width,height} of [{width:320,height:568},{width:360,height:640},{widt
       await seedSettings(page,{textStep,contrast:"normal"});
       if(lang!=="en")await previewLang(page,lang);
       await page.addInitScript(()=>{
-        Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test blocked microphone","NotAllowedError");},configurable:true});
+        let requests=0;
+        (window as any).__micProbe={ stopped:0, requests:()=>requests };
+        Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{
+          if(++requests===1)throw new DOMException("Test blocked microphone","NotAllowedError");
+          return {getTracks:()=>[{stop:()=>{(window as any).__micProbe.stopped++;}}]};
+        },configurable:true});
       });
       await page.goto("/allow-microphone");
       await waitForHydration(page);
@@ -43,10 +48,23 @@ for(const {width,height} of [{width:320,height:568},{width:360,height:640},{widt
       await expect(blocked).toHaveText(t.allowMicrophone.blocked);
       await expect(blocked).toBeFocused();
       await expect(blocked).toHaveAttribute("role","alert");
+      await blocked.scrollIntoViewIfNeeded();
+      await expect(blocked).toBeInViewport({ratio:1});
       await expect(blocked).toHaveAttribute("tabindex","-1");
       await expect(allow).toHaveText(t.problems.tryAgain);
       await allow.scrollIntoViewIfNeeded();
       await expect(allow).toBeInViewport({ratio:1});
+      let requested=false;
+      let release!:()=>void;
+      const held=new Promise<void>(resolve=>{release=resolve;});
+      await page.route("**/listening**",async route=>{requested=true;await held;await route.continue().catch(()=>{});});
+      try{
+        await allow.click({noWaitAfter:true});
+        await expect.poll(()=>requested).toBe(true);
+        expect(await page.evaluate(()=>(window as any).__micProbe.requests())).toBe(2);
+        expect(await page.evaluate(()=>(window as any).__micProbe.stopped)).toBe(1);
+        expect(await page.evaluate(()=>sessionStorage.getItem("mch.startIntent"))).not.toBeNull();
+      }finally{await page.close();release();}
     });
   }
 }

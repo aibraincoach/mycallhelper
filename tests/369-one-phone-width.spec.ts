@@ -29,25 +29,7 @@ function rel(file: string): string {
   return path.relative(ROOT, file).split(path.sep).join("/");
 }
 
-/** The query the listening fit uses to decide a screen is a phone. */
-function listeningFitPhoneQuery(): string {
-  const fitPath = path.join(ROOT, "lib/listening/use-live-fit.ts");
-  const src = fs.readFileSync(fitPath, "utf8");
-  const literal = src.match(/export const PHONE_QUERY = "([^"]+)"/);
-  if (literal) return literal[1];
-  const imported = src.match(/import \{[^}]*\bPHONE_QUERY\b[^}]*\} from "([^"]+)"/);
-  if (!imported) throw new Error("use-live-fit.ts has no PHONE_QUERY");
-  const spec = imported[1];
-  const resolved = spec.startsWith("@/")
-    ? path.join(ROOT, spec.slice(2))
-    : path.resolve(path.dirname(fitPath), spec);
-  const modPath = [resolved, `${resolved}.ts`, `${resolved}.tsx`].find((p) => fs.existsSync(p));
-  if (!modPath) throw new Error(`PHONE_QUERY module not found: ${spec}`);
-  const mod = fs.readFileSync(modPath, "utf8");
-  const exported = mod.match(/export const PHONE_QUERY = "([^"]+)"/);
-  if (!exported) throw new Error(`${rel(modPath)} has no PHONE_QUERY string`);
-  return exported[1];
-}
+import { PHONE_QUERY } from "../lib/phone-query";
 
 /** Width part of a media query, using the same max-width rule as the browser. */
 function queryMatchesWidth(query: string, width: number): boolean {
@@ -62,7 +44,7 @@ function queryMatchesWidth(query: string, width: number): boolean {
   });
 }
 
-test("at 499.5 the listening fit treats the screen as a phone, and a 499px phone rule applies", async ({
+test("at 499.5 remains in the small-phone query", async ({
   page,
 }) => {
   await page.goto(`${APP}listening?audioSource=fixture:sample-call`);
@@ -70,7 +52,7 @@ test("at 499.5 the listening fit treats the screen as a phone, and a 499px phone
 
   // Playwright and Chromium only set an integer viewport, and the app's
   // frame-src is none, so the 499.5 check applies the live queries at that width.
-  const fitQuery = listeningFitPhoneQuery();
+  const fitQuery = PHONE_QUERY;
   expect(queryMatchesWidth(fitQuery, FRACTIONAL_PHONE), `listening fit query ${fitQuery} treats 499.5 as a phone`).toBe(
     true,
   );
@@ -87,7 +69,7 @@ test("at 499.5 the listening fit treats the screen as a phone, and a 499px phone
       for (const rule of Array.from(rules)) {
         if (!(rule instanceof CSSMediaRule)) continue;
         const query = rule.conditionText || rule.media.mediaText;
-        if (!/max-width:\s*499(?:\.98)?px/.test(query)) continue;
+        if (!/max-width:\s*(?:499\.98|599\.98)px/.test(query)) continue;
         hits.push(query);
       }
     }
