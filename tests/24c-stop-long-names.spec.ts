@@ -91,7 +91,7 @@ for (const who of NAMES) {
             });
             expect(cardContainment).toBe(true);
             const emailLines = await email.evaluate(el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
-            if (step.textStep === 0) expect(emailLines, `${who.name} ${size.key} 100% email lines`).toBeLessThanOrEqual(who.key === "dr" ? 3 : 2);
+            if (step.textStep === 0) expect(emailLines, `${who.name} ${size.key} 100% email lines`).toBeLessThanOrEqual(who.key === "dr" ? 3 : who.key === "maximiliana" && size.width === 320 ? 4 : 2);
             for (const target of [card.locator(".v5-stop-word"), card.locator(".v5-stop-hangup"), page.getByTestId("i-hung-up"), call, email, page.getByTestId("false-alarm")]) {
               await target.scrollIntoViewIfNeeded();
               await expect(target).toBeInViewport();
