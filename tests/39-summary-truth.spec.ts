@@ -327,3 +327,26 @@ test("an unchecked saved call never reassures in the summary, list or read aloud
   expect(speech).toContain("I couldn't check this call");
   expect(speech).not.toMatch(/No warning signs/i);
 });
+
+for(const width of [390,1366]) test(`empty unchecked summary gives transcript direction at ${width}`,async({page})=>{
+  await page.setViewportSize({width,height:width===390?844:768});
+  await putCall(page,record("empty-unchecked",{verdict:"ok",reasons:[],about:[],checked:undefined,checkedUpTo:undefined,summaryFailed:true}));
+  await openSummary(page,"empty-unchecked");
+  const line=page.getByTestId("summary-no-notes");
+  await expect(line).toHaveText("I have no notes for this call. Please read Everything said.");
+  await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict","unchecked");
+  if(process.env.MCH_DESIGNER_PICS&&width===390){
+    await page.screenshot({path:"proof/v5/step-6/final-saved-unchecked-390x844.png"});
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await page.waitForTimeout(150);
+    await page.screenshot({path:"proof/v5/step-6/final-saved-unchecked-390x844-end.png"});
+  }
+  await putCall(page,record("with-points",{verdict:"ok",reasons:[],about:["A point from the call."],summaryFailed:false}));
+  await openSummary(page,"with-points");
+  await expect(line).toHaveCount(0);
+  await putCall(page,record("writing-empty",{verdict:"ok",reasons:[],about:[],title:"",summaryFailed:undefined}));
+  await page.route("**/api/summary",()=>new Promise(()=>{}));
+  await openSummary(page,"writing-empty",true);
+  await expect(page.getByTestId("call-writing")).toBeVisible();
+  await expect(line).toHaveCount(0);
+});

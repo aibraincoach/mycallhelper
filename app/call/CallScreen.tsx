@@ -1120,6 +1120,7 @@ export function CallScreen() {
       {(wideLayout || tab === "summary") && (inlineWriting ? writingView : <>{ordinaryFailure}{secondaryFailure}</>)}
 
         {!summaryBusy && !silent && (wideLayout || tab === "summary") && <>
+          {!showWarnings && !todos.length && !call.about.length && !wordsFailed && !incompleteWords && !ordinaryFailure && !slowSaveFailed && !normalPending && !inlineWriting && <p className={styles.metaLine} data-testid="summary-no-notes">{s.noNotes}</p>}
           {showWarnings ? (
             <section className={styles.section}>
               <h2>{s.v5.warningsTitle}</h2>

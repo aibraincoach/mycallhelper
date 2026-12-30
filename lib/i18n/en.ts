@@ -454,6 +454,7 @@ export const en = {
     stopReading: "Stop reading",
     tabsLabel: "What to show",
     tabSummary: "Summary",
+    noNotes: "I have no notes for this call. Please read Everything said.",
     tabEverything: "Everything said",
     aboutTitle: "What the call was about",
     warningsTitle: "Warning signs I heard",

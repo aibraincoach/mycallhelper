@@ -413,6 +413,7 @@ export const fr: Messages = {
     stopReading: "Arrêter la lecture",
     tabsLabel: "Que voulez-vous afficher?",
     tabSummary: "Résumé",
+    noNotes: "Je n’ai pas de notes pour cet appel. Veuillez lire Tout ce qui s’est dit.",
     tabEverything: "Tout ce qui s'est dit",
     aboutTitle: "De quoi parlait l'appel",
     warningsTitle: "Signes d'alerte que j'ai entendus",

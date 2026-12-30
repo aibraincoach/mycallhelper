@@ -410,6 +410,7 @@ export const es: Messages = {
     stopReading: "Dejar de leer",
     tabsLabel: "Qué mostrar",
     tabSummary: "Resumen",
+    noNotes: "No tengo notas de esta llamada. Por favor, lea Todo lo dicho.",
     tabEverything: "Todo lo dicho",
     aboutTitle: "De qué se trató la llamada",
     warningsTitle: "Señales de alerta que escuché",
