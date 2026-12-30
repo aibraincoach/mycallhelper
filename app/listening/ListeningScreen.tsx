@@ -1871,7 +1871,8 @@ export function ListeningScreen() {
       if (moreBelowDismissed.current) return;
       const bounds = body.getBoundingClientRect();
       const currentRow = moreBelowRow.current;
-      const rowHeight = currentRow?.dataset.mode === "row" ? currentRow.offsetHeight : 0;
+      const rowStyle=currentRow?.dataset.mode === "row" ? getComputedStyle(currentRow) : null;
+      const rowHeight = rowStyle && currentRow ? currentRow.offsetHeight + (parseFloat(rowStyle.marginTop)||0) + (parseFloat(rowStyle.marginBottom)||0) : 0;
       const edge = bounds.bottom + rowHeight;
       const headingBlocked = [...body.querySelectorAll("h2,h3,[data-v5-card],.v4-stop-head,[data-v5-warning-note]")].some(node => {
         const rect = node.getBoundingClientRect();
@@ -1890,7 +1891,8 @@ export function ListeningScreen() {
       const position = { left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge };
       setMoreBelowPosition(previous => previous.left === position.left && previous.width === position.width && previous.bottom === position.bottom ? previous : position);
       const reservation = moreBelowReserved.current ? 72 : 0;
-      const overflow = body.scrollTop + body.clientHeight + rowHeight < body.scrollHeight - reservation - 2;
+      const atEnd = body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
+      const overflow = !atEnd && body.scrollTop + body.clientHeight + rowHeight < body.scrollHeight - reservation - 2;
       setMoreBelow(overflow);
       // A row already takes its own space above the bar. Keeping the former
       // pill reserve would push the fixed end slot outside a short viewport.
@@ -1910,7 +1912,7 @@ export function ListeningScreen() {
       const top = body.scrollTop;
       if (Math.abs(top - before) < 1) return;
       before = top;
-      if (top <= 0 || performance.now() - inputAt > 1000) return;
+      if (top <= 0 || performance.now() - inputAt > 1000) { update(); return; }
       moreBelowDismissed.current = true;
       setMoreBelow(false);
     };

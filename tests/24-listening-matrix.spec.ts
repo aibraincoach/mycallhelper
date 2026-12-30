@@ -145,3 +145,72 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     expect(await hungUp.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe("none");
   });
 }
+
+test("programmatic scroll updates cue and a real scroll dismisses it",async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,sampleReply);
+  await openScripted(page,{helper:SARAH});
+  for(const line of SAMPLE_LINES.slice(0,5))await say(page,line);
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await expect(page.getByTestId("note")).toHaveCount(5);
+  await expect(page.getByTestId("stop-email-status")).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  await expect.poll(async()=>{const first=await page.locator(".v5-listening-body").evaluate(el=>el.scrollHeight);await page.waitForTimeout(100);return (await page.locator(".v5-listening-body").evaluate(el=>el.scrollHeight))===first;}).toBe(true);
+  const cue=page.getByTestId("more-below");
+  const body=page.locator(".v5-listening-body");
+  await expect(cue).toBeVisible();
+  await body.evaluate(el=>el.scrollTop=el.scrollHeight);
+  await expect(cue).toHaveCount(0);
+  const frames=await page.evaluate(async()=>{
+    const result:boolean[]=[];
+    for(let i=0;i<20;i++){await new Promise(resolve=>requestAnimationFrame(resolve));result.push(!!document.querySelector('[data-testid="more-below"]'));}
+    return result;
+  });
+  expect(frames).toEqual(Array(20).fill(false));
+  await body.evaluate(el=>el.scrollTop=0);
+  await expect(cue).toBeVisible();
+  const bounds=(await body.boundingBox())!;
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  await page.mouse.wheel(0,160);
+  await expect(cue).toHaveCount(0);
+  await body.evaluate(el=>el.scrollTop=0);
+  await expect(cue).toHaveCount(0);
+});
+
+for (const delay of [0,1]) test(`new STOP wins over cue end scroll after ${delay} frames`,async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,sampleReply);
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await say(page,SAMPLE_LINES[1]);
+  await expect(page.getByTestId("status-careful")).toBeVisible();
+  await expect(page.getByTestId("more-below")).toBeVisible();
+  await page.evaluate(async delay=>{
+    const body=document.querySelector(".v5-listening-body")!;
+    body.scrollTop=body.scrollHeight;
+    if(delay)await new Promise(resolve=>requestAnimationFrame(resolve));
+    window.__myCallHelperScript!.completed("Read me the code.");
+  },delay);
+  await expect(page.getByTestId("status-stop").locator(".v5-stop-word")).toBeInViewport({ratio:0.99});
+  await expect.poll(()=>page.locator(".v5-listening-body").evaluate(el=>el.scrollTop)).toBe(0);
+});
+test("upward wheel after reaching the end is never pulled back",async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,sampleReply);
+  await openScripted(page,{helper:SARAH});
+  for(const line of SAMPLE_LINES.slice(0,5))await say(page,line);
+  await expect(page.getByTestId("note")).toHaveCount(5);
+  const body=page.locator(".v5-listening-body");
+  await body.evaluate(el=>el.scrollTop=el.scrollHeight);
+  const end=await body.evaluate(el=>el.scrollTop);
+  const bounds=(await body.boundingBox())!;
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  await page.mouse.wheel(0,-150);
+  await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeLessThan(end-20);
+  const top=await body.evaluate(el=>el.scrollTop);
+  await page.waitForTimeout(350);
+  expect(await body.evaluate(el=>el.scrollTop)).toBeLessThanOrEqual(top+1);
+});
