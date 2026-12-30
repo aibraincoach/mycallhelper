@@ -8,7 +8,7 @@ for (const how of ["touch", "wheel"] as const)
     test.setTimeout(180_000);
     let count = 8;
     const replyFor: ReplyFor = () => ({ level: "ok", notes: Array.from({ length: count }, (_, i) => `Short note ${i + 1}: they asked about the bill.`), reasons: [], highlight: null });
-    await page.setViewportSize({ width: 360, height: 640 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await routeChecks(page, replyFor);
     await openScripted(page, { helper: SARAH });

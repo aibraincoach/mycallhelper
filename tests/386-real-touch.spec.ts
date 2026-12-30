@@ -32,7 +32,7 @@ test("386 real touch: slow drag up and quick flick up stay put on the next note;
   test.setTimeout(180_000);
   let count = 8;
   const replyFor: ReplyFor = () => ({ level: "ok", notes: Array.from({ length: count }, (_, i) => SHORT(i)), reasons: [], highlight: null });
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, replyFor);
   await openScripted(page, { helper: SARAH });
@@ -51,7 +51,7 @@ test("386 real touch: slow drag up and quick flick up stay put on the next note;
     }
     return last;
   };
-  const pill = page.locator('[data-testid="more-below"][data-shown="true"]');
+  const pill = page.getByTestId("more-below");
   await expect.poll(atEnd).toBe(true);
   const end = await top();
   expect(end).toBeGreaterThan(100);
@@ -70,7 +70,7 @@ test("386 real touch: slow drag up and quick flick up stay put on the next note;
   await expect(page.getByTestId("note")).toHaveCount(9, { timeout: 15_000 });
   await page.waitForTimeout(600);
   expect(Math.abs((await stable()) - afterSlow), "the notes stay where the finger left them").toBeLessThanOrEqual(2);
-  await expect(pill).toHaveCount(1);
+  await expect(pill).toHaveCount(0);
 
   // Back at the end (finger moves up the screen from the top of the box, clear of the pill
   // that sits over the bottom of it), following resumes on the next note.
@@ -99,14 +99,14 @@ test("386 real touch: slow drag up and quick flick up stay put on the next note;
   await expect(page.getByTestId("note")).toHaveCount(11, { timeout: 15_000 });
   await page.waitForTimeout(600);
   expect(Math.abs((await stable()) - afterFlick), "after a flick the next note does not pull the notes back").toBeLessThanOrEqual(2);
-  await expect(pill).toHaveCount(1);
+  await expect(pill).toHaveCount(0);
 });
 
 test("386 real touch: finger down on the newest note, a new note arrives, then the finger drags up slowly: the notes follow the finger", async ({ page, context }) => {
   test.setTimeout(120_000);
   let count = 8;
   const replyFor: ReplyFor = () => ({ level: "ok", notes: Array.from({ length: count }, (_, i) => SHORT(i)), reasons: [], highlight: null });
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, replyFor);
   await openScripted(page, { helper: SARAH });

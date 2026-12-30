@@ -42,6 +42,22 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
 
+  useLayoutEffect(() => {
+    const panel = listRef.current;
+    const newest = panel?.querySelector<HTMLElement>('[data-newest="true"]');
+    if (!panel || !newest) return;
+    const update = () => {
+      panel.closest<HTMLElement>(".notes")?.style.setProperty("--v5-newest-note-height", `${newest.offsetHeight}px`);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(newest);
+    update();
+    return () => {
+      observer.disconnect();
+      panel.closest<HTMLElement>(".notes")?.style.removeProperty("--v5-newest-note-height");
+    };
+  }, [notes.length, state.level, view]);
+
   // Start each view at its own resting position, so the first scroll event is never
   // misread as a move up from an earlier view.
   useLayoutEffect(() => {

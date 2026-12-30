@@ -75,10 +75,10 @@ main.page:has(.v5-listening) { padding: 0; }
 .v5-call-actions [data-v5-button="stop-plain"] { background: var(--c-card); color: var(--c-ink); border: 1.5px solid var(--c-control); }
 .v5-notes-column { display: flex; flex-direction: column; gap: var(--s-2); flex: 1 1 180px; min-height: 140px; }
 .v5-notes-column > h2 { flex: none; }
-.v5-listening .notes { display: flex; flex-direction: column; min-height: 0; min-width: 0; flex: 1; }
+.v5-listening .notes { display: flex; flex-direction: column; min-height: var(--v5-newest-note-height, 0px); min-width: 0; flex: 1; }
 .v5-listening .note-scroll {
   flex: 1;
-  min-height: 0;
+  min-height: var(--v5-newest-note-height, 0px);
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -125,6 +125,7 @@ main.page:has(.v5-listening) { padding: 0; }
   .v5-listening > .v5-stop-actions p { font-size: var(--t-body); }
   .v5-listening .note-list li { padding-inline: var(--s-1); }
   html:is([data-text-step="3"], [data-text-step="4"]) .v5-notes-column { flex: none; }
+  .v5-notes-column { min-height: calc(var(--v5-newest-note-height, 0px) + var(--t-title) * 1.31 + var(--s-2)); }
   html:is([data-text-step="3"], [data-text-step="4"]) .v5-listening .note-scroll { overflow: visible; mask-image: none; }
 }
 
