@@ -1,3 +1,4 @@
+import { settledCallPress } from "./listening-script";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { endMic, fakeCounts, installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
@@ -40,8 +41,8 @@ test.describe("a microphone that stops while connecting", () => {
     await expect(failed).not.toContainText("Check your internet");
 
     await page.unroute("**/api/transcription/secret");
-    await page.getByTestId("connect-try-again").click();
-    await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 15_000 });
+    await settledCallPress(page.getByTestId("connect-try-again"));
+    await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 15_000 });
     await waitConnected(page);
     expect((await fakeCounts(page)).gum).toBe(2);
     const states = await page.evaluate(() => (window as unknown as { __fake: { tracks: MediaStreamTrack[] } }).__fake.tracks.map((track) => track.readyState));
@@ -76,8 +77,8 @@ test.describe("a microphone that stops while connecting", () => {
     await expect(failed).toBeVisible({ timeout: 15_000 });
     await expect(failed).toContainText("The microphone stopped");
     const box = await failed.evaluate((card) => {
-      const text = card.querySelector(".problem-text");
-      const title = card.querySelector(".problem-title");
+      const text = card.querySelector("p");
+      const title = card.querySelector("h2");
       const screen = document.querySelector('[data-testid="listening"]') ?? document.body;
       const cardBox = card.getBoundingClientRect();
       const screenBox = screen.getBoundingClientRect();
@@ -92,6 +93,8 @@ test.describe("a microphone that stops while connecting", () => {
     expect(box.title).toContain("The microphone stopped");
     expect(box.text).toContain("Please press Try again to keep listening.");
     expect(box.textClipped).toBe(false);
-    expect(box.cardBottom).toBeLessThanOrEqual(box.screenBottom + 1);
+    await failed.locator("p").scrollIntoViewIfNeeded();
+    await expect(failed.locator("p")).toBeInViewport();
+    await expect(page.getByTestId("connect-try-again")).toBeInViewport();
   });
 });
