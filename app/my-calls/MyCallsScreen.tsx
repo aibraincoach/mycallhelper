@@ -485,8 +485,7 @@ export function MyCallsScreen() {
         </div>
       </div>
       {searchOpen && <div className={styles.searchHeader} data-testid="search-open">
-        <CallSearch value={search} onChange={setSearch} />
-        <button type="button" className={styles.textLink} onClick={() => { returnSearchFocus.current = true; setSearchOpen(false); setSearch(""); }}>{m.v5.close}</button>
+        <CallSearch value={search} onChange={setSearch} onClose={() => { returnSearchFocus.current = true; setSearchOpen(false); setSearch(""); }} />
       </div>}
       <div className={styles.scrollArea} data-testid="call-list" ref={listRef} tabIndex={-1}>
         {callsReadFailed && <Card tone="plain" className={styles.readFailed} data-testid="calls-read-failed" role="alert">

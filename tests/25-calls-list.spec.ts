@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
+import { previewLang } from "./i18n-helpers";
 
 test("My calls list: groups, search, clear, empty search message", async ({ page }) => {
   await page.goto(MY_CALLS);
@@ -197,3 +198,54 @@ test("How to use this is gone from My calls (390x844 with three calls)", async (
   await expect(page.getByTestId("call-row")).toHaveCount(3);
   await expect(page.getByTestId("how-to-use")).toHaveCount(0);
 });
+
+for (const lang of ["en", "fr", "es"] as const) for (const contrast of ["normal", "high"] as const) {
+  test(`V5 search field has room and stable typing at 320x568 200% ${lang} ${contrast}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast });
+    if (lang !== "en") await previewLang(page, lang);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async () => {
+      const db = window.__myCallHelperDb!;
+      for(let i=0;i<6;i++) await db.putCall({id:`search-layout-${i}`, title:`Call ${i}`, startTime:new Date().toISOString(), length:60, about:[], notes:[], fullText:"", verdict:"ok", reasons:[], todoStates:{}, falseAlarm:false, hungUp:true});
+    });
+    await page.reload();
+    await waitForHydration(page);
+    await page.getByTestId("search-button").click();
+    const input=page.getByTestId("call-search-input");
+    await expect(input).toBeFocused();
+    const before=(await input.boundingBox())!;
+    await input.pressSequentially("Call");
+    await expect(input).toBeFocused();
+    const after=(await input.boundingBox())!;
+    const header=(await page.getByTestId("search-open").boundingBox())!;
+    const clear=page.getByTestId("call-search-clear");
+    const close=page.getByTestId("search-open").getByRole("button").last();
+    const clearBox=(await clear.boundingBox())!, closeBox=(await close.boundingBox())!;
+    console.log("SEARCH",lang,contrast,{before,after,header,clearBox,closeBox});
+    expect(after.width).toBeGreaterThanOrEqual(200);
+    expect(Math.abs(before.width-after.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(before.y-after.y)).toBeLessThanOrEqual(1);
+    expect(after.width).toBeCloseTo(header.width,0);
+    expect(clearBox.y).toBeGreaterThanOrEqual(after.y+after.height+7);
+    expect(Math.abs(closeBox.y-clearBox.y)).toBeLessThanOrEqual(1);
+    expect(closeBox.x-clearBox.x-clearBox.width).toBeGreaterThanOrEqual(7);
+    for(const button of [clear,close]) {
+      await expect(button).toBeVisible();
+      expect(await button.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return [[r.x+r.width/2,r.y+r.height/2-23.5],[r.x+r.width/2,r.y+r.height/2+23.5],[r.x+r.width/2-23.5,r.y+r.height/2],[r.x+r.width/2+23.5,r.y+r.height/2]].every(([x,y])=>el.contains(document.elementFromPoint(x,y)));
+      })).toBe(true);
+    }
+    await page.keyboard.press("Tab");
+    await expect(clear).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(clear).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(input).toHaveValue("");
+    expect((await input.boundingBox())!.width).toBeCloseTo(before.width,0);
+  });
+}
