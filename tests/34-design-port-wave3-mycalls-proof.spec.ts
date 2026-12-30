@@ -62,7 +62,7 @@ test.describe("design port wave 3 proof", () => {
     await seedCanvasDemoCalls(page);
     await page.reload();
     await waitForHydration(page);
-    await expect(page.getByTestId("call-row-label").filter({ hasText: "Scam warning" })).toBeVisible();
+    await expect(page.getByTestId("call-row-label").filter({ hasText: "STOP" })).toBeVisible();
     await expect(page.getByTestId("call-row-label").filter({ hasText: "No warning signs" })).toBeVisible();
     for (const cell of MATRIX) {
       await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });

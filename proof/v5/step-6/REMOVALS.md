@@ -55,6 +55,11 @@ The independent audit adds 46 comparable screenshots, including all primary page
 
 - 377-person-row: V5 person row matrix retains name, accessible link, saved/empty helper, email on/off, all languages and contrasts, wrapping and reachability. V5 My calls and saved call (581-v5-calls) covers the page-flow list, search and initial cue; 581-v5-more-below-controls covers cue edge presses; 581-v5-step5 covers unreadable old helper. Removed former circle, brown row, nested list and main-position pixel comparisons because the signed V5 design replaces those surfaces.
 
+- 318-item9-proof: obsolete white card geometry and screenshots replaced by 581-v5-step5 "V5 Help, Text size, form and error screens fit", 263-error-404-sample "V5 problem and 404 actions are reachable", 581-v5-call "V5 connection states" and "V5 same-call recovery and reading help keep the warning visible", 95-mic-stopped "f at calm: the card", and 59-session-length "B1: a 44-minute call is untouched" (stopped card and restart).
+- 417-card-room: signed V5 scrolling replaces the old fixed card room and per-cell movement caps; the original fact and note progression stays in the same matrix, with the fact, quote, newest note and Stop reachable.
+- 98-motion: V5 stationary real-button press and existing reduced-motion/no-fade checks replace old scale and transition tokens.
+- 322-free-tag: V5 exact free privacy line and scaled Small text in both contrasts replace the deleted lime badge.
+
 ## Checked, unchanged
 
 - tests/263-listening-solid.spec.ts (22/22 passed; no behavior changes).

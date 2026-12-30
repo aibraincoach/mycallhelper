@@ -39,6 +39,7 @@ async function seedCalls(page: Page, withCalls: boolean) {
       const base = { notes: [], reasons: [], todoStates: {}, falseAlarm: false };
       await db.putCall({ ...base, id: "sharp-ok", startTime: todayIso, length: 360, title: 'Call from "Doctor office"', about: ["Thursday appointment confirmed"], fullText: "", verdict: "ok" });
       await db.putCall({ ...base, id: "sharp-careful", startTime: todayIso, length: 240, title: "Phone company billing call", about: ["Asked for a verification code"], fullText: "", verdict: "careful" });
+      for(let i=0;i<3;i++) await db.putCall({...base,id:`extra-${i}`,startTime:yesterdayIso,length:60,title:`Extra call ${i}`,about:[],fullText:"",verdict:"ok"});
       await db.putCall({ ...base, id: "sharp-stop", startTime: yesterdayIso, length: 180, title: "Bank fraud line", about: [], fullText: "They wanted gift cards immediately.", verdict: "stop" });
     },
     { todayIso: new Date(now).toISOString(), yesterdayIso: new Date(now - 86_400_000).toISOString(), withCalls },
@@ -94,9 +95,10 @@ async function measure(page: Page) {
       .filter((el) => el.getClientRects().length)
       .map((el) => {
         const r = el.getBoundingClientRect();
-        return { name: (el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) };
+        const pseudo=getComputedStyle(el,"::after");
+        return { name: (el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().slice(0, 30), w: Math.round(Math.max(r.width,parseFloat(pseudo.width)||0)), h: Math.round(Math.max(r.height,parseFloat(pseudo.height)||0)) };
       });
-    const heading = document.querySelector<HTMLElement>("[data-testid='call-day-group'] h3");
+    const heading = document.querySelector<HTMLElement>("[data-testid='call-day-group'] h2");
     const rowLi = document.querySelector<HTMLElement>("[data-testid='call-day-group'] li + li");
     const chip = document.querySelector<HTMLElement>("[data-testid='call-row-label']");
     const input = document.querySelector<HTMLElement>("[data-testid='call-search-input']");
@@ -151,7 +153,7 @@ for (const vp of VIEWPORTS)
         await seedCalls(page, true);
         await page.reload();
         await waitForHydration(page);
-        await expect(page.getByTestId("call-row")).toHaveCount(3);
+        await expect(page.getByTestId("call-row")).toHaveCount(6);
         await shot("list");
 
         // Designer 19:22Z: on phones the search box opens from the round header button.
