@@ -61,7 +61,7 @@ async function sweep(page: P, scroller: string) {
     // below." only.
     const kept = () => {
       const card = document.querySelector('[data-testid="status-stop"]');
-      const els = card ? [...card.querySelectorAll('.v5-stop-word, .v4-stop-hangup, .v4-stop-quote, [data-testid="stop-why"] > span')] : [];
+      const els = card ? [...card.querySelectorAll('.v5-stop-word, .v5-stop-hangup, [data-testid="stop-quote"], [data-testid="stop-why"]')] : [];
       return els.flatMap((el) => [...el.getClientRects()]);
     };
     // A plain text link is its words: the touch area around them is empty.
@@ -93,8 +93,8 @@ async function sweep(page: P, scroller: string) {
         if (row) {
           const intersection = {left:Math.max(r.left,p.left),right:Math.min(r.right,p.right),top:Math.max(r.top,p.top),bottom:Math.min(r.bottom,p.bottom)};
           if (intersection.right > intersection.left && intersection.bottom > intersection.top) {
-            const hits = document.elementsFromPoint((intersection.left+intersection.right)/2,(intersection.top+intersection.bottom)/2);
-            if (hits.some(hit => el.contains(hit))) faults.add(`row exposes "${name}" under its press area`);
+            const points = [intersection.left + 0.5, (intersection.left + intersection.right) / 2, intersection.right - 0.5].flatMap(x => [intersection.top + 0.5, (intersection.top + intersection.bottom) / 2, intersection.bottom - 0.5].map(y => [x, y]));
+            if (points.some(([x,y]) => el.contains(document.elementFromPoint(x,y)))) faults.add(`row exposes "${name}" under its press area`);
           }
           continue;
         }
@@ -249,15 +249,21 @@ for (const lang of ["en", "fr", "es"] as const)
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
           await waitPillAndCardSettled(page, '[data-testid="advice"]');
           const covered = await page.evaluate(() => {
-            const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]:is(button,[data-shown="true"])[data-kind="notes"][data-place="above"]');
+            const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]:is(button,[data-shown="true"])');
             if (!frame) return [];
-            const p = frame.querySelector("button")!.getBoundingClientRect();
+            const p = (frame.matches("button") ? frame : frame.querySelector("button")!).getBoundingClientRect();
             const walk = document.createTreeWalker(document.querySelector('[data-testid="advice"]')!, NodeFilter.SHOW_TEXT);
             const range = document.createRange();
             const hit: string[] = [];
             for (let n = walk.nextNode(); n; n = walk.nextNode()) {
               range.selectNodeContents(n);
-              if ([...range.getClientRects()].some((r) => r.width > 2 && r.top < p.bottom - 1 && r.bottom > p.top + 1 && r.left < p.right && r.right > p.left)) hit.push(n.textContent!.trim());
+              const owner=n.parentElement?.closest(".v5-status-scroll,[data-listening-body]");
+              const bounds=owner?.getBoundingClientRect();
+              if ([...range.getClientRects()].some(r => {
+                const top=Math.max(r.top,p.top,bounds?.top??0),bottom=Math.min(r.bottom,p.bottom,bounds?.bottom??innerHeight);
+                const left=Math.max(r.left,p.left),right=Math.min(r.right,p.right);
+                return right-left>1 && bottom-top>1 && document.elementsFromPoint((left+right)/2,(top+bottom)/2).some(el=>el===n.parentElement||n.parentElement?.contains(el));
+              })) hit.push(n.textContent!.trim());
             }
             return hit;
           });

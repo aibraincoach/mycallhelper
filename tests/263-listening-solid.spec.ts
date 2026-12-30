@@ -637,7 +637,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
 
   for (const lang of ["en", "fr", "es"] as const)
     test(`issue 466: "please tell them" shows whole while connecting, with Cancel, at every size (${lang})`, async ({ page }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(240_000);
       await page.setViewportSize({ width: 390, height: 844 });
       await installFakeCall(page);
       await routeFakeCall(page, growingReply);
@@ -648,11 +648,14 @@ test.describe("connecting state (designer 4:02Z)", () => {
       const line = page.getByTestId("connecting-tell-them");
       await expect(line).toBeVisible();
       if (lang === "en") await expect(line).toHaveText("When it starts, please tell them the call is being recorded.");
-      let scrolled = false;
       for (const [width, height] of [[320, 568], [360, 640], [390, 844], [844, 390], [1366, 768]])
         for (const step of [0, 2, 4]) {
+          let scrolled = false;
           await page.setViewportSize({ width, height });
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          await gotoListening(page);
+          await expect(line).toBeVisible();
+          await page.evaluate(s=>document.documentElement.dataset.textStep=String(s), step);
           await page.waitForTimeout(200);
           const cell = `${width}x${height} ${100 + step * 25}%`;
           const cancel = page.getByTestId("cancel-connecting");
@@ -670,7 +673,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
           });
           const before = await scrollPosition();
           scrolled ||= before > 1;
-          if (covered && step === 4 && !scrolled) await expect.soft(page.getByTestId("more-below"), `${cell}: scroll cue`).toBeVisible();
+          if (covered && !scrolled) await expect.soft(page.getByTestId("more-below"), `${cell}: scroll cue`).toBeVisible();
           const cueWasVisible = await page.getByTestId("more-below").isVisible();
           if (cueWasVisible && covered) {
             await page.getByTestId("more-below").click();
