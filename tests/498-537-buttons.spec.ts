@@ -74,11 +74,12 @@ test("real-call button keeps main dimensions regardless of CSS order", async ({ 
     }
     for (const [width, buttonWidth] of baseline) {
       await page.setViewportSize({ width, height: 768 });
-      const dimensions = await button.evaluate(el => {
+      await expect.poll(async () => button.evaluate(el => {
+        if (!el.isConnected) return null;
         const css = getComputedStyle(el);
+        if (!css.width) return null;
         return { width: css.width, padding: css.padding, height: css.height, fontSize: css.fontSize };
-      });
-      expect.soft(dimensions, `width ${width}, reversed order ${reversed}`).toEqual({
+      }), { message: `width ${width}, reversed order ${reversed}` }).toEqual({
         width: `${buttonWidth}px`, padding: "8px 16px", height: "56px", fontSize: "20px",
       });
     }
