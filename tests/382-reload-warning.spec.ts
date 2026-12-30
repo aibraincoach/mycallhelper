@@ -59,6 +59,31 @@ async function openRealToLevel(page: import("@playwright/test").Page, level: "ca
   await page.waitForTimeout(500);
 }
 
+test.describe("restored retry title", () => {
+  test.use({allowedConsoleErrors: [/502/]});
+for (const level of ["careful", "stop"] as const) {
+  test(`restored ${level} retry title matches the bar`, async ({page}) => {
+    await openRealToLevel(page, level);
+    let release: (() => void) | undefined;
+    let attempts = 0;
+    await page.route("**/api/transcription/secret", async route => {
+      if (++attempts > 1) await new Promise<void>(resolve => { release = resolve; });
+      await route.fulfill({status: 502, body: ""});
+    });
+    await page.reload();
+    await expect(page.getByTestId("not-hearing-try-again")).toBeVisible();
+    await page.waitForTimeout(650);
+    await page.getByTestId("not-hearing-try-again").click();
+    await expect(page.getByTestId("listening-pill")).toHaveText("Reconnecting…");
+    await expect(page).toHaveTitle("Reconnecting…");
+    await expect(page.getByTestId(`status-${level}`)).toBeVisible();
+    await expect.poll(()=>!!release).toBe(true);
+    release!();
+  });
+}
+
+});
+
 test.describe("382 reload during a warning", () => {
   test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/] });
 

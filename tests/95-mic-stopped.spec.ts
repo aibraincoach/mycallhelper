@@ -89,6 +89,13 @@ async function toCalmF(page: Page, v: (typeof VIEWPORTS)[number], contrast: "nor
   return id;
 }
 
+test("calm mic stop title is announced by the card alone", async ({page}) => {
+  await toCalmF(page, VIEWPORTS[0], "normal", true);
+  const live = page.locator('[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"]');
+  await expect(live.filter({hasText: "The microphone stopped"})).toHaveCount(1);
+  await expect(page.getByTestId("advice")).toContainText("The microphone stopped");
+});
+
 test.describe("f at calm: the card", () => {
   for (const v of VIEWPORTS)
     for (const contrast of ["normal", "high"] as const) {

@@ -147,7 +147,7 @@ export function PressAreas() {
           const bounds = extra.map(region => region.area).reduce(unionPressRects);
           const fixed = [...document.querySelectorAll<HTMLElement>('.v5-listening > .v5-call-actions [data-v5-button], .v5-listening > .v5-more-wrap button, .v5-status-column > .v5-more-wrap button')]
             .map(button => button.getBoundingClientRect())
-            .filter(rect => rect.right > bounds.left && rect.left < bounds.right && rect.top > origin.top);
+            .filter(rect => rect.right > bounds.left && rect.left < bounds.right && rect.bottom > bounds.top - 24);
           const limit = Math.min(Infinity, ...fixed.map(rect => rect.top - 24));
           if (bounds.bottom > limit) {
             // Preserve the visible text and underline. The native invisible

@@ -246,17 +246,6 @@ export function ListeningScreen() {
       if (document.title === title) document.title = before;
     };
   }, [callEnded, t.listening.v4.after.realTitle, t.meta.title]);
-  // Designer on PR 529: after a failed connect the browser tab says the same words as the bar.
-  // Try again puts the usual listening title back until the next failure.
-  useLayoutEffect(() => {
-    if (callEnded || connectPhase !== "failed") return;
-    const before = document.title;
-    const title = connectRetrying ? t.listening.connecting.line : t.listening.v4.notListening;
-    document.title = title;
-    return () => {
-      if (document.title === title) document.title = before;
-    };
-  }, [callEnded, connectPhase, connectRetrying, t.listening.v4.notListening, t.listening.connecting.line]);
   const hungUpAtEndRef = useRef(false);
   const [endSettled, setEndSettled] = useState(false);
   const [pendingExit, setPendingExit] = useState<string | null>(null);
@@ -452,6 +441,17 @@ export function ListeningScreen() {
   // Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same warning
   // at once, before reconnecting; the pill says "Not listening" while it reconnects.
   const restoredWarning = connectPhase !== "connected" && levelState.level !== "ok";
+  // Designer on PR 529: after a failed connect the browser tab says the same words as the bar.
+  // Try again puts the usual listening title back until the next failure.
+  useLayoutEffect(() => {
+    if (callEnded || connectPhase !== "failed") return;
+    const before = document.title;
+    const title = connectRetrying ? (!everConnectedRef.current && !restoredWarning ? t.listening.connecting.line : t.listening.v5.reconnecting) : t.listening.v4.notListening;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [callEnded, connectPhase, connectRetrying, restoredWarning, t.listening.v5.reconnecting, t.listening.v4.notListening, t.listening.connecting.line]);
   const shownProblemRef = useRef<ListeningProblemKind | null>(null);
   shownProblemRef.current = shownProblem;
   const retryingRef = useRef(false);
@@ -1512,6 +1512,7 @@ export function ListeningScreen() {
         !!bar.notChecking !== notCheckingOn ||
         !!bar.notHearing !== notHearingOn ||
         (bar.problemAnnouncement ?? "") !== announcementOn ||
+        !!bar.micProblemInCard !== (problemOn === "f" && levelState.level === "ok" && !retryFailed) ||
         !!bar.stopped !== stoppedOn ||
         !!bar.ended !== callEnded ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
@@ -1528,6 +1529,7 @@ export function ListeningScreen() {
         notChecking: notCheckingOn,
         notHearing: notHearingOn,
         problemAnnouncement: announcementOn,
+        micProblemInCard: problemOn === "f" && levelState.level === "ok" && !retryFailed,
         stopped: stoppedOn,
         ended: callEnded,
         stoppedElapsedMs,
@@ -1538,7 +1540,7 @@ export function ListeningScreen() {
         level: levelState.level,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded, retrying, connectRetrying, restarting]);
+  }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded, retrying, retryFailed, connectRetrying, restarting]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
