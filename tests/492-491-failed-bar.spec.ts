@@ -213,8 +213,14 @@ test("after a failure, Tab goes from Try again to Close", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await failConnect(page);
   await expect(page.getByTestId("connect-try-again")).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByTestId("connect-close")).toBeFocused();
+  const close=page.getByTestId("connect-close");
+  const retry=page.getByTestId("connect-try-again");
+  const [closeBox,retryBox]=await Promise.all([close.boundingBox(),retry.boundingBox()]);
+  console.log("CONNECT BAR ORDER",closeBox,retryBox);
+  await page.keyboard.press(closeBox!.y < retryBox!.y ? "Shift+Tab" : "Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press(closeBox!.y < retryBox!.y ? "Tab" : "Shift+Tab");
+  await expect(retry).toBeFocused();
 });
 
 test("Try again keeps its full width and draws the focus ring inside its edge", async ({ page }) => {

@@ -134,6 +134,7 @@ for (const screen of SCREENS) {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await save.scrollIntoViewIfNeeded();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const before = await saveBox(page);
     expect(before.h).toBeGreaterThanOrEqual(44);
 
