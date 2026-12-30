@@ -653,6 +653,7 @@ test.describe("advice above the bar", () => {
           await say(page, "Hi, this is Kevin from Public Mobile billing. Install AnyDesk so I can fix it. Read me the code.");
           await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15000 });
           const advice = page.locator("[data-testid=\"status-careful\"] > p");
+          await expect(page.getByTestId("status-careful").getByRole("heading")).toBeInViewport({ratio:0.99});
           await expect(advice).toBeVisible();
           const pos = await page.evaluate(() => {
             const el = document.querySelector("[data-testid=\"status-careful\"] > p")!;
@@ -667,11 +668,28 @@ test.describe("advice above the bar", () => {
             return { bottom: r.bottom, limit, adviceTop: r.top, reasonTop: rr.top, height:r.height, room:limit-view.top };
           });
           // SPEC 439/443: an overflowing call card scrolls; first view keeps its heading.
-          if (pos.bottom > pos.limit + 1) {
-            await expect(page.getByTestId("more-below")).toBeVisible();
-            await advice.scrollIntoViewIfNeeded();
-            await expect(advice).toBeInViewport();
-          } else await expect(advice).toBeInViewport({ratio:1});
+          const scrollAllowed = await page.evaluate(() => {
+            const step=Number(document.documentElement.dataset.textStep);
+            return (innerWidth===360 && innerHeight===640 && step===4) ||
+              (innerWidth===320 && innerHeight===568 && step>=3);
+          });
+          if (scrollAllowed) {
+            const cue=page.getByTestId("more-below");
+            await expect(cue).toBeVisible();
+            await cue.click();
+            const fit=await advice.evaluate(el=>{
+              const body=document.querySelector('[data-listening-body]')!;
+              const r=el.getBoundingClientRect(), b=body.getBoundingClientRect();
+              return {height:r.height, room:b.height, top:r.top, edge:b.top, line:parseFloat(getComputedStyle(el).lineHeight)};
+            });
+            expect(fit.top).toBeGreaterThanOrEqual(fit.edge-1);
+            expect(fit.top+fit.line).toBeLessThanOrEqual(fit.edge+fit.room+1);
+            if(fit.height<=fit.room) await expect(advice).toBeInViewport({ratio:0.99});
+            else { await advice.scrollIntoViewIfNeeded(); await expect(advice).toBeInViewport(); }
+          } else {
+            expect(pos.bottom, "advice in first view").toBeLessThanOrEqual(pos.limit + 1);
+            await expect(advice).toBeInViewport({ratio:0.99});
+          }
           expect(pos.adviceTop, "the advice starts above the first reason").toBeLessThanOrEqual(
             pos.reasonTop + 1,
           );
