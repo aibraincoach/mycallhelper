@@ -11,7 +11,7 @@ for (const how of ["touch", "wheel"] as const)
     const replyFor: ReplyFor = () => ({ level: "ok", notes: Array.from({ length: count }, (_, i) => `Short note ${i + 1}: they asked about the bill.`), reasons: [], highlight: null });
     await page.setViewportSize({ width: view.width, height: view.height });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
-    await routeChecks(page, replyFor);
+    const checks = await routeChecks(page, replyFor);
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
     await expect(page.getByTestId("note")).toHaveCount(count, { timeout: 15_000 });
@@ -46,7 +46,7 @@ for (const how of ["touch", "wheel"] as const)
       await page.waitForTimeout(250);
       count += 1;
       let on = true;
-      const talk = (async () => { while (on) { said += 1; await say(page, `Line ${t} ${said} about the bill and the account.`); } })();
+      const talk = (async () => { while (on) { said += 1; await say(page, `Fact ${said}.`); } })();
       try {
         if (how === "touch") {
           await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0, id: 1 }] });
@@ -69,6 +69,8 @@ for (const how of ["touch", "wheel"] as const)
       if (g < 20) pulled += 1;
     }
     console.log(`386 busy ${how}: pulled back ${pulled} of ${attempts}, lines said ${said}, px above the end: ${gaps.join(" ")}`);
+    // This mock returns cumulative notes for one segment only.
+    expect(Math.max(...checks.map(check => check.text.length))).toBeLessThanOrEqual(12_000);
     expect(pulled, "no attempt pulls the person back to the end").toBe(0);
     if (how === "wheel") expect(Math.min(...gaps), "all three wheel notches scroll at least 90px").toBeGreaterThanOrEqual(90);
   });
