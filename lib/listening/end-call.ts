@@ -1,6 +1,6 @@
 // End-of-listening orchestration (#22): teardown, persist hungUp, navigate to summary.
 
-import { setCallLength, setHungUp } from "@/lib/db";
+import { finishEndingCall, setHungUp } from "@/lib/db";
 import { createPendingWrites, finishCall, type PendingWrites } from "@/lib/listening/finish-call";
 
 export type EndCallRouter = { push: (url: string) => void };
@@ -13,11 +13,13 @@ export function summaryUrl(callId: string): string {
 export type EndCallListen = {
   callId: string;
   startedAt: number;
+  endedAt?: number;
   finish: () => Promise<void>;
   close: () => void;
   stopSource: () => void;
   clearBar: () => void;
   pending: PendingWrites;
+  outcome: () => Parameters<typeof finishEndingCall>[2];
 };
 
 /**
@@ -46,7 +48,7 @@ export async function endCall(input: {
     },
     pending: listen.pending,
     setLength: async () => {
-      await setCallLength(listen.callId, (Date.now() - listen.startedAt) / 1000);
+      await finishEndingCall(listen.callId, ((listen.endedAt ?? Date.now()) - listen.startedAt) / 1000, listen.outcome());
     },
   });
   clearActiveSession();

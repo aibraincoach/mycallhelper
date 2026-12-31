@@ -18,7 +18,7 @@ export function CallRow({ call }: { call: CallRecord }) {
   const ending = useSyncExternalStore(subscribeEndingSaves, () => getEndingSave(call.id), () => getEndingSave(null));
   const failedWords = ending.status === "words-failed" || lostCallWords(call);
   const pending = ending.status === "pending";
-  const shown = shownVerdict(ending.status !== "saved" ? ending.outcome : call);
+  const shown = shownVerdict(ending.status !== "saved" ? ending.outcome : ending.outcome ?? call);
   const silent = !pending && !failedWords && shown === "ok" && heardNothing(call);
   const unchecked = shown === "ok" && (failedWords || uncheckedCall(call) || partlyChecked(call));
   const label = silent ? t.myCalls.verdict.none : unchecked ? t.myCalls.verdict.notChecked

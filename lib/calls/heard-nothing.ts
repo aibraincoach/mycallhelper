@@ -5,8 +5,8 @@ import type { CallRecord } from "@/lib/db";
  * notes). Worked out when shown, so old calls change too — including ones left
  * by Cancel, Go back, or the browser's Back button while connecting.
  */
-export function heardNothing(call: Pick<CallRecord, "fullText" | "notes">): boolean {
-  return !(call.fullText ?? "").trim() && (call.notes ?? []).length === 0;
+export function heardNothing(call: Pick<CallRecord, "fullText" | "notes" | "endingHeardWords">): boolean {
+  return !call.endingHeardWords && !(call.fullText ?? "").trim() && (call.notes ?? []).length === 0;
 }
 
 /** Only a failed transcript write records this exact triple. Missing checked

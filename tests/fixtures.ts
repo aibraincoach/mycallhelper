@@ -55,6 +55,14 @@ export const test = base.extend<{
     },
     { scope: "test" },
   ],
+  page: async ({ page, context }, use) => {
+    const rate = Number(process.env.MCH_TEST_CPU_RATE ?? 1);
+    if (rate > 1) {
+      const session = await context.newCDPSession(page);
+      await session.send("Emulation.setCPUThrottlingRate", { rate });
+    }
+    await use(page);
+  },
   context: async ({ context, returningVisitor, helperEmailLive, allowedConsoleErrors, pageErrors, fakeTranscription, fakeSummary }, use) => {
     if (fakeSummary) {
       await context.route("**/api/summary", (route) =>

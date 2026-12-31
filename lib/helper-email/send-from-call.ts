@@ -7,6 +7,7 @@ import { heardNothing, lostCallWords } from "@/lib/calls/heard-nothing";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import {
   getCall,
+  getHelper,
   markHelperEmailFailed,
   markHelperEmailed,
   type CallReason,
@@ -14,6 +15,7 @@ import {
   type HelperRecord,
   type Verdict,
 } from "@/lib/db";
+import { wasCallDeleted, wasCallSaved } from "@/lib/db";
 import { postHelperEmail } from "./client";
 
 export type HelperEmailSendResult = "sent" | "failed" | "skipped";
@@ -65,7 +67,7 @@ const stopSentHere = new Map<string, HelperEmailSendDetail>();
 
 const STOP_STORAGE_TIMEOUT_MS = 1000;
 
-async function stopStorage<T>(operation: Promise<T>): Promise<T | undefined> {
+export async function stopStorage<T>(operation: Promise<T>): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -84,12 +86,13 @@ export function sendHelperEmailForCallDetailed(
   helper: HelperRecord,
   trigger: "stop" | "summary",
   outcome?: HelperEmailOutcome,
+  checkRecipient = false,
 ): Promise<HelperEmailSendDetail> {
   const running = inFlight.get(call.id);
   if (running) return running;
   const sent = stopSentHere.get(call.id);
   if (sent) return Promise.resolve(sent);
-  const send = sendOnce(call, helper, trigger, outcome)
+  const send = sendOnce(call, helper, trigger, outcome, checkRecipient)
     .then((detail) => {
       if (trigger === "stop" && detail.result === "sent") stopSentHere.set(call.id, detail);
       return detail;
@@ -113,11 +116,16 @@ async function sendOnce(
   helper: HelperRecord,
   trigger: "stop" | "summary",
   outcome?: HelperEmailOutcome,
+  checkRecipient = false,
 ): Promise<HelperEmailSendDetail> {
   const skipped: HelperEmailSendDetail = { result: "skipped" };
   if (!helperEmailLive()) return skipped;
   if (!canEmail(helper)) return skipped;
   if (call.demo) return skipped;
+  if (checkRecipient) {
+    const current = await stopStorage(getHelper().then(helper => helper ?? null));
+    if (current === null || (current && current.email.trim().toLowerCase() !== helper.email.trim().toLowerCase())) return skipped;
+  }
   if (trigger === "summary" && lostCallWords(call)) return skipped;
   // Issue 420: a summary email for a call with no words would say "no warning
   // signs", which is untrue. The menu hides the item; this guards other paths. A saved
@@ -135,8 +143,11 @@ async function sendOnce(
   // Issue 334: a STOP is urgent. Use a fresh record when it answers promptly
   // (including a saved send); otherwise send once from the in-memory call.
   // A late read cannot start another send: this race settles only once.
-  const read = getCall(call.id);
-  const fresh = (await (trigger === "stop" ? stopStorage(read) : read)) ?? call;
+  const read = getCall(call.id).then(record => record ?? null);
+  const stored = await (trigger === "stop" ? stopStorage(read) : read);
+  // Missing storage alone must not suppress an urgent live STOP.
+  if (wasCallDeleted(call.id) || ((trigger === "summary" || (checkRecipient && wasCallSaved(call.id))) && stored === null)) return skipped;
+  const fresh = stored ?? call;
   if (fresh.helperEmailedAt) return { ...skipped, sentAt: fresh.helperEmailedAt };
   // Recheck the stored failure marker after the fresh read. A stale page
   // must not send a partial summary; live STOP delivery still takes priority.
