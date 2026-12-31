@@ -1,4 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { POST as startRoute } from "../app/api/transcription/start/route";
 import { resetBreakersForTests, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
@@ -142,5 +144,36 @@ test("the guard is a no-op in production and without MCH_TEST", () => {
     const uninstall = installTestFetchGuard({ env: off as NodeJS.ProcessEnv });
     expect(globalThis.fetch).toBe(before);
     uninstall();
+  }
+});
+
+test("the session usage measurement connection guard blocks provider sockets", () => {
+  const original = globalThis.WebSocket;
+  const reached: string[] = [];
+  class FakeSocket {
+    constructor(url: string | URL) { reached.push(String(url)); }
+  }
+  const fake = FakeSocket as unknown as typeof WebSocket;
+  const directory = mkdtempSync(join(tmpdir(), "mch-guard-socket-"));
+  const blockedLog = join(directory, "blocked.log");
+  globalThis.WebSocket = fake;
+  const uninstall = installTestFetchGuard({env: TEST_ENV, blockedLog});
+  try {
+    expect(() => new WebSocket("wss://api.openai.com/v1/realtime?private=value")).toThrow(GUARD_MESSAGE);
+    expect(reached).toEqual([]);
+    const log = readFileSync(blockedLog, "utf8");
+    expect(log).toContain("wss://api.openai.com/v1/realtime");
+    expect(log).not.toContain("private=value");
+    new WebSocket("ws://127.0.0.1:1234");
+    expect(reached).toEqual(["ws://127.0.0.1:1234"]);
+    uninstall();
+    expect(globalThis.WebSocket).toBe(fake);
+    const off = installTestFetchGuard({env:{MCH_TEST:"1",NODE_ENV:"production"}});
+    expect(globalThis.WebSocket).toBe(fake);
+    off();
+  } finally {
+    uninstall();
+    globalThis.WebSocket = original;
+    rmSync(directory,{recursive:true,force:true});
   }
 });
