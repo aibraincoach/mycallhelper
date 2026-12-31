@@ -1922,7 +1922,7 @@ export function ListeningScreen() {
       oldKeys.delete(event.key);
       keepTop();
     }, options);
-    const releaseKeys = () => { keysLost = true; keepTop(); };
+    const releaseKeys = () => { if (keysLost) return; keysLost = true; keepTop(); };
     window.addEventListener("blur", releaseKeys, { signal: controller.signal });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") releaseKeys();
