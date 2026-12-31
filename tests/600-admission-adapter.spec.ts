@@ -1,3 +1,4 @@
+import { AdmissionContext } from "../lib/server/deploy-gate/admission-context";
 import { expect, test } from "@playwright/test";
 import { SqlAdmissionStore, type AdmissionSqlClient, type SqlStatement } from "../lib/server/deploy-gate/sql-admission-store";
 import { AdmissionBusyError, type AdmissionPolicy } from "../lib/server/deploy-gate/admission-store";
@@ -50,7 +51,7 @@ for(const [index,outcome] of [{rollbackCode:"57014"},{rollbackCode:"08006"},new 
 }
 test("shared admission adapter honors the remaining budget after pause",async()=>{
   const {store,batches}=fixture([{rollbackCode:"55P03"},"granted"]);
-  await expect(store.reserve(request,{deadline:349})).rejects.toBeInstanceOf(AdmissionBusyError);
+  await expect(store.reserve(request,{deadline:249})).rejects.toBeInstanceOf(AdmissionBusyError);
   expect(batches).toHaveLength(1);
   const expired=fixture(["granted"]);
   expect(await expired.store.reserve(request,{deadline:50})).toBe("unavailable");
@@ -62,4 +63,46 @@ test("shared admission adapter background settlement stays bounded and reuses ar
   expect(batches).toHaveLength(3);
   expect(batches[0][1]).toEqual(batches[2][1]);
   expect(waits).toEqual([200,200]);
+});
+
+for (const scenario of [
+  {duration:170, alwaysBusy:false, foreground:2, total:2},
+  {duration:350, alwaysBusy:false, foreground:1, total:2},
+  {duration:350, alwaysBusy:true, foreground:1, total:3},
+]) test(`reconnect settlement retry with ${scenario.duration} ms and always busy ${scenario.alwaysBusy}`, async()=>{
+  const previousSecret=process.env.SESSION_SECRET;
+  process.env.SESSION_SECRET="synthetic-adapter-context-test";
+  let time=Date.now();
+  const originalNow=Date.now;
+  Date.now=()=>time;
+  const jobs:Array<()=>Promise<void>>=[];
+  const settles:SqlStatement[]=[];
+  const sequence:string[]=[];
+  const client:AdmissionSqlClient={batch:async statements=>{
+    const query=statements[1];
+    if(query.text.includes(".settle(")){
+      sequence.push("settle"); settles.push(query);
+      if(settles.length===1 || scenario.alwaysBusy){time+=scenario.duration;throw {rollbackCode:"55P03"};}
+      return [[],[{decision:true}]];
+    }
+    sequence.push("reserve");
+    return [[],[{decision:"granted"}]];
+  }};
+  try {
+    const store=new SqlAdmissionStore(policy,client,{now:()=>time,random:()=>0.5,wait:async ms=>{time+=ms;}});
+    const context=new AdmissionContext("on",store,"transcription_secret","ip","token",work=>jobs.push(work));
+    context.resetWaitBudget(500);
+    // A successful second response fits when the first rollback took 170ms.
+    expect(await context.settle(request.operation,1n)).toBe(scenario.foreground===2);
+    expect(settles).toHaveLength(scenario.foreground);
+    expect(await context.reserve("speech","transcription_secret","openai",1n)).toBe("granted");
+    expect(jobs).toHaveLength(scenario.foreground===2?0:1);
+    for(const job of jobs)await job();
+    expect(settles).toHaveLength(scenario.total);
+    expect(settles.every(query=>JSON.stringify(query)===JSON.stringify(settles[0]))).toBe(true);
+    expect(sequence[scenario.foreground]).toBe("reserve");
+  } finally {
+    Date.now=originalNow;
+    if(previousSecret===undefined)delete process.env.SESSION_SECRET;else process.env.SESSION_SECRET=previousSecret;
+  }
 });

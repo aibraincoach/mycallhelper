@@ -72,9 +72,9 @@ export class AdmissionContext {
       } catch (error) {
         if (error instanceof AdmissionBusyError) {
           console.log(JSON.stringify({event:"shared_admission",step,decision:"busy",tries:error.tries,ms:Date.now()-start,mode:this.mode}));
-          if (step === "settle" && !deferred && error.tries === 2) {
-            // The awaited operation gave a definite rollback twice; queue one last attempt.
-            void this.run(step, retry => action({...retry,retryLimit:0}), unavailable, allowed, true);
+          if (step === "settle" && !deferred) {
+            // Keep the remaining attempts after a confirmed rollback in the background.
+            void this.run(step, retry => action({...retry,retryLimit:2-error.tries}), unavailable, allowed, true);
           }
         }
       }

@@ -46,9 +46,9 @@ export class SqlAdmissionStore implements AdmissionStore {
         const code=(error as {rollbackCode?:unknown}|null)?.rollbackCode;
         if(typeof code!=="string"||!retryable.has(code))throw new AdmissionUnknownError();
         const delay=background ? 100+Math.floor(random()*200) : 20+Math.floor(random()*60);
-        if(tries>retryLimit||deadline-now()-delay<300)throw new AdmissionBusyError(tries);
+        if(tries>retryLimit||deadline-now()-delay<200)throw new AdmissionBusyError(tries);
         await wait(delay);
-        if(deadline-now()<300)throw new AdmissionBusyError(tries);
+        if(deadline-now()<200)throw new AdmissionBusyError(tries);
       }
     }
   }

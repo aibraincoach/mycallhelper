@@ -53,12 +53,12 @@ import { summaryWithFallback } from "../lib/server/scam-check/summary-with-fallb
 import type { CallOutcome } from "../lib/server/scam-check/service";
 import type { SummaryResult } from "../lib/server/scam-check/contracts";
 
-for (const mode of ["denied","throw","hang"] as const) test(`STOP email ignores ${mode} shared storage; ordinary send is refused`,async()=>{
+for (const mode of ["denied","throw","hang","busy"] as const) test(`STOP email ignores ${mode} shared storage; ordinary send is refused`,async()=>{
   const restore=withSecret();const oldFlag=process.env.HELPER_EMAIL_ENABLED,oldKey=process.env.RESEND_API_KEY;
   process.env.HELPER_EMAIL_ENABLED="on";process.env.RESEND_API_KEY="synthetic-resend";
   resetPaidRouteBucketsForTests();resetHelperEmailCapsForTests();
   let calls=0,storeCalls=0;
-  const decision=async()=>{storeCalls++;if(mode==="throw")throw Error("unavailable");if(mode==="hang")return new Promise<"denied">(()=>{});return "denied" as const;};
+  const decision=async()=>{storeCalls++;if(mode==="busy"){const {AdmissionBusyError}=await import("../lib/server/deploy-gate/admission-store");throw new AdmissionBusyError(1);}if(mode==="throw")throw Error("unavailable");if(mode==="hang")return new Promise<"denied">(()=>{});return "denied" as const;};
   const store={admit:decision,reserve:decision} as unknown as AdmissionStore;
   const deferred:Array<()=>Promise<void>>=[];
   const makeRequest=(trigger:"stop"|"summary")=>new Request("http://localhost/api/helper-email",{method:"POST",body:JSON.stringify({callId:`call-${Date.now()}-${trigger}`,trigger,demo:false,helper:{name:"Sarah",email:"delivered@resend.dev"},call:{startTime:new Date().toISOString(),verdict:"stop",reasons:[{quote:"gift cards",why:"Scam pattern."}]}})});
