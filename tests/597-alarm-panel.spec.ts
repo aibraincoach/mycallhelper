@@ -90,3 +90,29 @@ test("597 real touch scrolling to the end clears More below", async ({ page }) =
   await expect.poll(remaining).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
 });
+
+test("597 permitted page does not acknowledge a regional privacy notice", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setExtraHTTPHeaders({ "x-vercel-ip-country": "CA", "x-vercel-ip-country-region": "BC" });
+  await page.goto(APP + "ops/alarms?fixture=full");
+  await expect(page.getByRole("heading", { name: "Alarms", exact: true })).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-privacy-panel", "true");
+  await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toBeVisible();
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem("mch.privacyNotice"))).toBeNull();
+  await page.goto(APP + "ops/alarms");
+  await expect(page.getByTestId("privacy-notice")).toBeVisible();
+});
+
+test("597 other receiving aliases and forged forwarded host fail closed", async () => {
+  const { readAlarmPanel } = await import("../lib/server/scam-check/alarm-panel-read");
+  const env = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "ops-alarms", VERCEL_BRANCH_URL: "canonical.vercel.app" };
+  let reads = 0, probes = 0;
+  const store = { async readStart() { reads++; return Date.now(); }, async createStart() { return false; },
+    async read() { return null; }, async compareAndSet() { return false; }, async list() { reads++; return []; } };
+  const fetcher: typeof fetch = async input => { probes++; return new Response(null, { status: 302, headers: { location: "https://vercel.com/sso-api?url=" + encodeURIComponent(String(input)) } }); };
+  expect(await readAlarmPanel(store, { env, fetcher, receivingHost: "other.vercel.app" } as any)).toBeNull();
+  expect(await readAlarmPanel(store, { env, fetcher, receivingHost: "other.vercel.app", forwardedHost: "canonical.vercel.app" } as any)).toBeNull();
+  expect(reads).toBe(0);
+  expect(probes).toBe(0);
+});
