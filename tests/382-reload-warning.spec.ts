@@ -267,10 +267,17 @@ test.describe("382 reload during a warning", () => {
           await expect(page.getByTestId("not-hearing")).toBeVisible();
           await expect(warning).toBeVisible();
           const cue=page.getByTestId("more-below");
-          if(await cue.isVisible()){
-            await cue.click();
+          const body=page.locator("[data-listening-body]");
+          const overflow=await body.evaluate(el=>el.scrollHeight-el.clientHeight);
+          if(overflow>1){
+            await expect(cue).toBeVisible();
+            const before=await body.evaluate(el=>el.scrollTop);
+            const box=(await body.boundingBox())!;
+            await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+            await page.mouse.wheel(0, Math.min(300,overflow));
+            await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(before);
             await expect(cue).toHaveCount(0);
-          }
+          } else await expect(cue).toHaveCount(0);
           for(const item of [page.getByTestId("not-hearing-try-again"),page.getByTestId("not-hearing-help"),...(level==="stop"?[page.getByTestId("stop-call"),page.getByTestId("false-alarm")]:[])]){
             await waitForWarningScrollHold(page);
             await item.scrollIntoViewIfNeeded();
