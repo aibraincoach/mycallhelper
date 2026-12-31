@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { raiseAlarm } from "@/lib/server/scam-check/alarm";
+import { raiseAlarm, type AlarmOperation } from "@/lib/server/scam-check/alarm";
 import { checkSlidingWindow, pruneWindows, type RateLimitConfig, type RateLimitWindow } from "./rate-limit";
 import { clientIp, sameOrigin } from "./origin";
 import { SESSION_HEADER, verifySessionToken } from "./session-token";
@@ -93,12 +93,12 @@ function breakerOpen(route: BreakerKind, now: number): boolean {
  * (with one alarm per process) when the hour's ceiling is reached, and the
  * caller then answers {@link breakerResponse} without calling the provider.
  */
-export function takeProviderCall(route: BreakerKind, now: number = Date.now()): boolean {
+export function takeProviderCall(route: BreakerKind, now: number = Date.now(), operation?: AlarmOperation): boolean {
   const state = breakerState(route, now);
   if (state.count >= PAID_ROUTE_HOURLY_CEILING[route]) {
     breakers.set(route, state);
     console.log(JSON.stringify({ t: new Date(now).toISOString(), route, status: "refused", reason: "hourly_ceiling" }));
-    raiseAlarm({ kind: `breaker_${route}` });
+    raiseAlarm({ kind: `breaker_${route}`, operation, at: now });
     return false;
   }
   breakers.set(route, { hour: state.hour, count: state.count + 1 });
@@ -116,7 +116,7 @@ export function takeHelperEmailProviderCall(trigger: "summary" | "stop", now: nu
     console.log(JSON.stringify({ t: new Date(now).toISOString(), route: "helper_email", status: "refused", reason: "stop_reserve" }));
     return false;
   }
-  return takeProviderCall("helper_email", now);
+  return takeProviderCall("helper_email", now, trigger === "stop" ? "helper_email_stop" : "helper_email_summary");
 }
 
 /** The 503 a route returns while its breaker is open. */
@@ -163,6 +163,7 @@ function bumpBucket(store: BucketStore, key: string, config: RateLimitConfig, no
 }
 
 export type GuardPaidRouteOptions = {
+  alarmOperation?: AlarmOperation;
   now?: () => number;
   maxBodyBytes?: number;
   /** Test-only: replace in-memory bucket stores. */
@@ -171,7 +172,7 @@ export type GuardPaidRouteOptions = {
 
 export type GuardPaidRouteResult =
   | { ok: true; tokenId: string; clientKey: string }
-  | { ok: false; response: Response };
+  | { ok: false; response: Response; breaker?: true };
 
 /**
  * Deploy gate (#2, #26): origin, optional body cap, session token, per-token and per-IP limits.
@@ -232,8 +233,8 @@ export function guardPaidRoute(
   // Already tripped this hour: refuse early. Counting happens at the provider call.
   if (breakerOpen(route, now)) {
     logPaidRouteRefusal(route, "hourly_ceiling", keyedClient);
-    raiseAlarm({ kind: `breaker_${route}` }); // once per process per kind
-    return { ok: false, response: jsonError(503, "busy") };
+    raiseAlarm({ kind: `breaker_${route}`, operation: options.alarmOperation, at: now, logOnly: route === "helper_email" });
+    return { ok: false, response: jsonError(503, "busy"), breaker: true };
   }
 
   return { ok: true, tokenId: verified.id, clientKey: keyedClient };

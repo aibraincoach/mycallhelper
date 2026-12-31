@@ -1,3 +1,4 @@
+import { recordAlarmSuccess } from "./alarm";
 // The /api/check handler, as a function with injectable dependencies so tests
 // can stub the providers (npm test never calls a paid API). The Next route
 // (app/api/check/route.ts) is a thin wrapper.
@@ -114,6 +115,7 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
   });
 
   if (!result.ok) return json({ ok: false, seq, error: "service_unavailable" }, 503);
+  if (result.provider === "astra" || result.provider === "nexus-auto") recordAlarmSuccess("check", result.provider === "astra" ? "astra" : "nexus", now());
   return json({
     ok: true,
     seq: result.seq,

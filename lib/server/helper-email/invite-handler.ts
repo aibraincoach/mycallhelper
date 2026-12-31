@@ -1,3 +1,4 @@
+import { recordAlarmSuccess } from "@/lib/server/scam-check/alarm";
 import { createHmac } from "node:crypto";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
@@ -155,5 +156,6 @@ export async function handleHelperInviteRequest(
   });
 
   if (!result.ok) return json(503, { ok: false, error: "send_failed" });
+  recordAlarmSuccess("helper_invite", "resend");
   return json(200, { ok: true, id: result.id, ticket });
 }

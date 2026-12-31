@@ -194,3 +194,12 @@ html[data-privacy-expanded] main.page { display: none; }
 @media (max-width: 599.98px) {
   .page-content:has([data-testid="privacy-footer"]) :is([data-testid="front-page"],[data-testid="allow-microphone-screen"],[data-testid="demo-start-screen"],[data-testid="helper-confirm"],[data-testid="not-found"],[data-testid="my-calls-screen"],[class*="welcomeScroll"]) { padding-bottom: 0; }
 }
+
+/* The authorized private panel supplies its own unpinned header and no footer. */
+body:has([data-alarm-panel]) [data-privacy-notice],
+body:has([data-alarm-panel]) footer { display: none; }
+body:has([data-alarm-panel]) [data-v5-header] { position: static; }
+body:has([data-alarm-panel]) [data-testid="top-bar-help"],
+body:has([data-alarm-panel]) [data-testid="top-bar-my-calls"] { display: none; }
+body:has([data-alarm-panel]) main.page { padding: 0; }
+body:has([data-alarm-panel]) .page-content { max-width: none; }

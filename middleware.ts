@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { alarmPreviewOrigin } from "./lib/server/scam-check/alarm-access";
 
 /**
  * The app used to live under the /mycallhelper base path. Old links, bookmarks
@@ -8,6 +9,9 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/ops/alarms" && request.nextUrl.searchParams.get("probe") === "1" && alarmPreviewOrigin()) {
+    return new NextResponse(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+  }
   if (pathname !== "/mycallhelper" && !pathname.startsWith("/mycallhelper/")) {
     return NextResponse.next();
   }
@@ -18,5 +22,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/mycallhelper", "/mycallhelper/:path*"],
+  matcher: ["/mycallhelper", "/mycallhelper/:path*", "/ops/alarms"],
 };

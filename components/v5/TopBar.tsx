@@ -13,10 +13,10 @@ import { formatElapsed, listeningBarStore, spokenElapsed, spokenProblemElapsed, 
 import { DEFAULT_SETTINGS, applySettings, readSettings, writeSettings, type Settings } from "@/lib/settings";
 import styles from "./top-bar.module.css";
 
-export function TopBar() {
+export function TopBar({ privatePanel = false }: { privatePanel?: boolean } = {}) {
   const t = useT();
   const pathname = cleanPath(usePathname());
-  const helperVisitor = pathname === "/helper/confirm";
+  const helperVisitor = pathname === "/helper/confirm" || privatePanel;
   const currentListening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
   const listening = helperVisitor ? null : currentListening;
   const [hasCall, setHasCall] = useState(false);

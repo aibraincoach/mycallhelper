@@ -1,3 +1,4 @@
+import { recordAlarmSuccess } from "@/lib/server/scam-check/alarm";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
@@ -39,10 +40,11 @@ export async function handleHelperLinkCheckRequest(request: Request): Promise<Re
   if (typeof token !== "string" || !token || (action !== "agree" && action !== "stop")) {
     return json(400, { ok: false, error: "invalid_body" });
   }
-  if (!takeProviderCall("helper_status")) return breakerResponse();
+  if (!takeProviderCall("helper_status", Date.now(), "helper_link")) return breakerResponse();
   const verified = verifyInviteToken(token);
   if (!verified.ok) return json(403, { ok: false, error: "bad_link" });
   if (verified.expired && action === "agree") return json(410, { ok: false, error: "gone" });
+  recordAlarmSuccess("helper_link", "local");
   return json(200, { ok: true, personFirstName: sanitizePersonFirstName(verified.claims.personFirstName) });
 }
 
@@ -113,5 +115,6 @@ export async function handleHelperConfirmRequest(
     status: wrote ? answer : "write_failed",
   });
   if (!wrote) return json(503, { ok: false, error: "write_failed" });
+  recordAlarmSuccess("helper_confirm", "resend");
   return json(200, { ok: true, answer });
 }

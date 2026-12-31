@@ -1,7 +1,6 @@
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
 import { contactsApiKey } from "@/lib/server/helper-email/consent";
 import { handleHelperStatusRequest, HELPER_STATUS_MAX_BODY_BYTES } from "@/lib/server/helper-email/status-handler";
-import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +9,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!contactsApiKey()) {
     return Response.json({ ok: false, error: "disabled" }, { headers: { "Cache-Control": "no-store" } });
   }
-  finishAlarmsAfterAnswer();
-  const gate = guardPaidRoute(request, "helper_status", { maxBodyBytes: HELPER_STATUS_MAX_BODY_BYTES });
+  const gate = guardPaidRoute(request, "helper_status", { alarmOperation: "helper_status", maxBodyBytes: HELPER_STATUS_MAX_BODY_BYTES });
   if (!gate.ok) return gate.response;
   return handleHelperStatusRequest(request, gate.clientKey);
 }

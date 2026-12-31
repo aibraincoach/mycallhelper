@@ -107,7 +107,7 @@ export async function summaryWithFallback(input: {
   if (nexus.ok) return { ...total(nexus), provider: "nexus-auto", fellBack: false, nexusStatus: "ok" };
 
   const nexusStatus = classify(nexus.error);
-  if (nexusStatus === "rate_limited") raiseAlarm({ kind: "nexus_429" });
-  if (nexusStatus === "usage_cap") raiseAlarm({ kind: "nexus_402" });
+  if (nexusStatus === "rate_limited") raiseAlarm({ kind: "nexus_429", operation: "summary", at: now() });
+  if (nexusStatus === "usage_cap") raiseAlarm({ kind: "nexus_402", operation: "summary", at: now() });
   return astra(true, nexusStatus);
 }

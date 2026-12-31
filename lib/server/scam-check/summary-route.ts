@@ -1,3 +1,4 @@
+import { recordAlarmSuccess } from "./alarm";
 // POST /api/summary — injectable handler for tests (npm test never calls a paid API).
 
 import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
@@ -97,6 +98,7 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
   });
 
   if (!outcome.ok || !outcome.result) return json({ ok: false, error: "service_unavailable" }, 503);
+  if (outcome.provider === "astra" || outcome.provider === "nexus-auto") recordAlarmSuccess("summary", outcome.provider === "astra" ? "astra" : "nexus", now());
   const result = outcome.result;
   return json({
     ok: true,
