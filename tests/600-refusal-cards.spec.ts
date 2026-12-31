@@ -272,3 +272,69 @@ for(const [width,height,step] of [[390,844,0],[320,568,4],[1366,768,0]] as const
     });
   }
 }
+
+for(const path of ["dropped","ended"] as const){
+  for(const mode of ["abort","html","fault"] as const){
+    test(`restart truth ${path} ${mode}`,async({page})=>{
+      await installFakeCall(page);
+      await routeFakeCall(page,()=>({level:"ok",notes:[]}));
+      await page.goto(APP+"allow-microphone");
+      await waitForHydration(page);
+      await page.getByTestId("allow-continue").click();
+      await waitConnected(page);
+      await page.evaluate(path=>{const pc=(window as any).__fake.pcs.at(-1);if(path==="ended"){pc.dc.readyState="closed";pc.dc.onclose?.(new Event("close"));}else pc.setState("failed");},path);
+      const retry=page.getByTestId(path==="ended"?"start-again":"listening-try-again");
+      await expect(retry).toBeVisible();
+      await page.evaluate(online=>Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>online}),mode!=="fault");
+      await page.route("**/api/transcription/start",r=>mode==="abort"?r.abort():mode==="html"?r.fulfill({status:503,contentType:"text/html",body:"<html>Login</html>"}):r.fulfill({status:502,body:""}));
+      await settledCallPress(retry);
+      await expect(page.getByTestId(mode==="fault"?"problem-d":"problem-c")).toBeVisible();
+    });
+  }
+}
+
+test("refused warning sheet skips irrelevant steps and uses 8px spacing",async({page})=>{
+  await installFakeCall(page);
+  await routeFakeCall(page,sampleReply);
+  await page.goto(APP+"allow-microphone");
+  await waitForHydration(page);
+  await page.getByTestId("allow-continue").click();
+  await waitConnected(page);
+  await hear(page,"Please install AnyDesk or read me the code.");
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await page.evaluate(()=>{(window as any).__fake.pcs.at(-1).setState("failed");});
+  await page.route("**/api/transcription/start",r=>r.fulfill({status:503,json:{error:"busy"}}));
+  await settledCallPress(page.getByTestId("not-hearing-try-again"));
+  await expect(page.getByTestId("listening-problem-status")).toHaveText("I can't start listening again right now");
+  await page.getByTestId("not-hearing-help").click();
+  const sheet=page.getByRole("dialog");
+  await expect(sheet.locator("ol")).toHaveCount(0);
+  const heading=await sheet.locator("h2").boundingBox(), body=await sheet.locator("p").first().boundingBox();
+  expect(Math.round(body!.y-heading!.y-heading!.height)).toBe(8);
+  await expect(sheet.getByText("Read all help")).toBeVisible();
+});
+
+test("restored STOP sheet explains refused reconnect and clears on success",async({page})=>{
+  await installFakeCall(page);
+  await routeFakeCall(page,sampleReply);
+  await page.goto(APP+"allow-microphone");
+  await waitForHydration(page);
+  await page.getByTestId("allow-continue").click();
+  await waitConnected(page);
+  await hear(page,"Please install AnyDesk or read me the code.");
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.route("**/api/transcription/start",r=>r.fulfill({status:503,json:{ok:false,error:"busy"}}));
+  await page.reload();
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await expect(page.getByTestId("not-hearing-help")).toBeVisible();
+  await page.getByTestId("not-hearing-help").click();
+  const sheet=page.getByRole("dialog");
+  await expect(sheet).toContainText("A lot of people are using My Call Helper");
+  await expect(sheet.locator("ol")).toHaveCount(0);
+  await page.route("**/api/transcription/start",r=>r.fulfill({json:fakeStartAnswer()}));
+  await settledCallPress(page.getByTestId("help-try-again"));
+  await waitConnected(page,2).catch(async()=>waitConnected(page));
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await expect(page.getByText("A lot of people are using My Call Helper",{exact:false})).toHaveCount(0);
+});

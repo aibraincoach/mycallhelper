@@ -1,6 +1,6 @@
 "use client";
 
-import { TranscriptionStartRefusal, type StartRefusal } from "@/lib/transcription/server-client";
+import { TranscriptionNoAnswer, TranscriptionStartRefusal, type StartRefusal } from "@/lib/transcription/server-client";
 import { startRefusalCopy } from "@/lib/listening/start-refusal-copy";
 import { claimWakeTip } from "@/lib/privacy/visit";
 
@@ -480,7 +480,7 @@ export function ListeningScreen() {
       if (kind) {
         // A failed check leaves the primary title unchanged during a warning.
         // Session retries and calm-card failures use the primary status transition.
-        if (retryKindRef.current === "check" && !announcedProblemRef.current.byCard) setAnnouncement(startRefusalRef.current && kind !== "f" ? startRefusalCopy(startRefusalRef.current, true).title : tRef.current.problems[kind].title);
+        if (retryKindRef.current === "check" && !announcedProblemRef.current.byCard) setAnnouncement(startRefusalRef.current && startRefusalRef.current !== "fault" && kind !== "f" ? startRefusalCopy(startRefusalRef.current, true).title : tRef.current.problems[kind].title);
       } else if (fallback) setAnnouncement(fallback);
     }, 150);
   }, []);
@@ -676,7 +676,7 @@ export function ListeningScreen() {
       return true;
     } catch (error) {
       if (!current() || savingRef.current) return false;
-      setStartRefusal(error instanceof TranscriptionStartRefusal && call.lang !== "fr" && call.lang !== "es" && (error.reason !== "fault" || !everConnectedRef.current) ? error.reason : null);
+      setStartRefusal(error instanceof TranscriptionStartRefusal && call.lang !== "fr" && call.lang !== "es" ? error.reason : null);
       if (!everConnectedRef.current) {
         // The connecting state's own problem card ("I couldn't start listening").
         if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
@@ -689,7 +689,7 @@ export function ListeningScreen() {
       sessionProblemRef.current = true;
       setSessionDown(true);
       problemSourceRef.current = "listen";
-      const kind = navigator.onLine ? "d" : "c";
+      const kind = error instanceof TranscriptionNoAnswer ? "c" : error instanceof TranscriptionStartRefusal ? "d" : navigator.onLine ? "d" : "c";
       problemRef.current = kind;
       setProblem(kind);
       return false;
@@ -1536,7 +1536,7 @@ export function ListeningScreen() {
       (retrying && retryKindRef.current !== "check") || (connectRetrying && (restoredWarning || everConnectedRef.current)) || restarting);
     const connectFailedOn = !callEnded && connectPhase === "failed" && !connectRetrying;
     const problemOn = callEnded ? null : shownProblem;
-    const refusalOn = problemOn && problemOn !== "f" ? startRefusal : null;
+    const refusalOn = problemOn && problemOn !== "f" && startRefusal !== "fault" ? startRefusal : null;
     if (announcedProblemRef.current.kind !== problemOn) {
       announcedProblemRef.current = {kind:problemOn, byCard:!!problemOn && levelState.level === "ok"};
     }
@@ -1701,7 +1701,7 @@ export function ListeningScreen() {
       ? { kind: "stopped", reason: stopped, busy: restarting, onStartAgain: () => void startAgain() }
       : {
         kind: shownProblem!,
-        refusal: shownProblem !== "f" ? startRefusal ?? undefined : undefined,
+        refusal: shownProblem !== "f" && startRefusal !== "fault" ? startRefusal ?? undefined : undefined,
         busy: retrying,
         failed: shownProblem === "f" && retryFailed,
         onTryAgain: () => {
@@ -2285,9 +2285,9 @@ export function ListeningScreen() {
   const endControls = (showStatus && !afterCall && !afterStop) || connectFailed;
   const actionBar = controls ? <div ref={observeDock} className={`v5-call-actions${stopControls ? " v5-stop-actions" : ""}${endControls ? " v5-end-actions" : ""}`} data-testid="listen-bar">{controls}</div> : null;
   const recovery = !callEnded && restoredWarning && connectFailed
-    ? { busy: connectRetrying, onTryAgain: () => void retryConnect() }
+    ? { busy: connectRetrying, onTryAgain: () => void retryConnect(), refusal: startRefusal ?? undefined }
     : notHearing && problemNow
-      ? { busy: !!problemNow.busy, onTryAgain: problemNow.kind === "stopped" ? problemNow.onStartAgain : problemNow.onTryAgain, refusal: problemNow.kind === "stopped" ? undefined : problemNow.refusal }
+      ? { busy: !!problemNow.busy, onTryAgain: problemNow.kind === "stopped" ? problemNow.onStartAgain : problemNow.onTryAgain, refusal: problemNow.kind === "stopped" || shownProblem === "f" ? undefined : startRefusal ?? undefined }
       : null;
 
   return (

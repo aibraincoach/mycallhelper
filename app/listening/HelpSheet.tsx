@@ -47,8 +47,8 @@ export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery
         <div ref={scrollRef} className={styles.scroll} data-testid="help-scroll">
           <div className={styles.content}>
             <h2 id={titleId} ref={titleRef} tabIndex={-1}>{words.title}</h2>
-            {recovery?.refusal && <p>{startRefusalCopy(recovery.refusal, true).text}</p>}
-            <ol role="list">{words.steps.map((step, index) => <li key={step}><span aria-hidden="true">{index + 1}.</span><span>{step}</span></li>)}</ol>
+            {recovery?.refusal && <p className={styles.refusal}>{recovery.refusal === "fault" ? t.problems.d.text : startRefusalCopy(recovery.refusal, true).text}</p>}
+            {!recovery?.refusal && <ol role="list">{words.steps.map((step, index) => <li key={step}><span aria-hidden="true">{index + 1}.</span><span>{step}</span></li>)}</ol>}
             <a className={styles.readAll} href="/help" target="_blank" rel="noopener noreferrer">{words.readAll}</a>
           </div>
           <span ref={endRef} className={styles.end} aria-hidden="true" />

@@ -10,6 +10,7 @@
 .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .content { padding: var(--s-3); }
 .content h2 { margin: 0; font-size: var(--t-title); line-height: calc(34 / 26); }
+.refusal { margin: var(--s-1) 0 var(--s-2); }
 .content ol { padding: 0; margin: var(--s-2) 0; list-style: none; }
 .content li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1); }
 .content li + li { margin-top: var(--s-1); }

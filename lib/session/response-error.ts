@@ -1,6 +1,10 @@
 /** User-facing classification of an answered app request. Captive portals are not app responses. */
 export type StartRefusal = "busy" | "rate_limited" | "fault";
 
+export class TranscriptionNoAnswer extends Error {
+  constructor() { super("No app response to transcription start"); }
+}
+
 export class TranscriptionStartRefusal extends Error {
   constructor(readonly reason: StartRefusal) {
     super("Transcription start refused");
