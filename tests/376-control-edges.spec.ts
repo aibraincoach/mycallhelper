@@ -84,8 +84,11 @@ test("a focused field and a failed rename retain focus and show the error",async
   await seedCalls(page);
   await page.goto("/?mode=edit");
   const field=page.getByLabel("Their name",{exact:true});
-  await page.keyboard.press("Tab");
-  await field.focus();
+  for(let n=0;n<12;n++){
+    await page.keyboard.press("Tab");
+    if(await field.evaluate(el=>document.activeElement===el))break;
+  }
+  await expect(field).toBeFocused();
   await expect(field).toHaveCSS("box-shadow",/rgb\(31, 92, 70\)/);
   await page.goto("/call?id=edges-0");
   await page.getByTestId("call-more").click();
@@ -103,3 +106,21 @@ test("a focused field and a failed rename retain focus and show the error",async
   await expect(page.getByTestId("call-title-input")).toBeFocused();
   await expect(page.getByTestId("call-title-input")).toHaveAttribute("aria-invalid","true");
 });
+
+for(const contrast of ["normal","high"] as const) for(const step of [0,4]){
+  test(`320px person field reached by Tab at step ${step} ${contrast}`,async({page})=>{
+    await page.setViewportSize({width:320,height:568});
+    await seedSettings(page,{textStep:step,contrast});
+    await seedCalls(page);
+    await page.goto("/?mode=edit");await waitForHydration(page);
+    const field=page.getByLabel("Their name",{exact:true});
+    await expect(field).toBeVisible();
+    for(let n=0;n<12;n++){
+      await page.keyboard.press("Tab");
+      if(await field.evaluate(el=>document.activeElement===el))break;
+    }
+    await expect(field).toBeFocused();
+    await expect(field).toBeInViewport({ratio:1});
+    expect(await field.evaluate(el=>el.matches(":focus-visible")&&getComputedStyle(el).boxShadow!=="none")).toBe(true);
+  });
+}
