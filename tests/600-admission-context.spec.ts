@@ -275,3 +275,33 @@ test("session usage accounting applies the margin before rounding", async () => 
   expect(speechCost(0,60_001)).toBe(2n*SPEECH_MINUTE);
   expect(speechCost(0,3_600_000)).toBe(60n*SPEECH_MINUTE);
 });
+
+test("shared admission context defers only a confirmed repeated busy settlement",async()=>{
+  const {AdmissionBusyError}=await import("../lib/server/deploy-gate/admission-store");
+  const restore=withSecret();
+  const queue:Array<()=>Promise<void>>=[];
+  const sequence:string[]=[];
+  const optionsSeen:unknown[]=[];
+  let attempts=0;
+  const store={
+    settle:async (_operation:string,_units:bigint,options:unknown)=>{
+      sequence.push("settle");
+      optionsSeen.push(options);
+      if(++attempts===1)throw new AdmissionBusyError(2);
+      return true;
+    },
+    reserve:async()=>{sequence.push("reserve");return "granted";},
+  } as unknown as AdmissionStore;
+  try {
+    const context=new AdmissionContext("on",store,"transcription_secret","ip","token",work=>queue.push(work));
+    context.resetWaitBudget(500);
+    expect(await context.settle("operation",1n)).toBe(false);
+    expect(await context.reserve("speech","transcription_secret","openai",1n)).toBe("granted");
+    expect(sequence).toEqual(["settle","reserve"]);
+    expect(queue).toHaveLength(1);
+    await queue[0]();
+    expect(sequence).toEqual(["settle","reserve","settle"]);
+    expect(optionsSeen[0]).toMatchObject({background:false});
+    expect(optionsSeen[1]).toMatchObject({background:true,retryLimit:0});
+  } finally {restore();}
+});

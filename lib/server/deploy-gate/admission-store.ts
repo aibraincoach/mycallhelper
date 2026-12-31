@@ -36,14 +36,23 @@ export type PaidAdmission = {
 };
 export type Decision = "granted" | "denied" | "duplicate" | "unavailable";
 
+export type AdmissionCallOptions = { deadline: number; background?: boolean; retryLimit?: number };
+export class AdmissionBusyError extends Error {
+  constructor(readonly tries: number) { super("Admission busy"); this.name = "AdmissionBusyError"; }
+}
+
+export class AdmissionUnknownError extends Error {
+  constructor() { super("Admission outcome unknown"); this.name = "AdmissionUnknownError"; }
+}
+
 export interface AdmissionStore {
   /** The policy actually enforced by this store, from private configuration. */
   readonly policy: AdmissionPolicy;
   /** Each call is one transaction. Admission, reservation and fallback attempts use distinct operation IDs. */
-  admit(request: FreeAdmission): Promise<Decision>;
-  reserve(request: PaidAdmission): Promise<Decision>;
+  admit(request: FreeAdmission, options?: AdmissionCallOptions): Promise<Decision>;
+  reserve(request: PaidAdmission, options?: AdmissionCallOptions): Promise<Decision>;
   /** Only confirmed provider usage may reduce a reservation. Unknown usage stays reserved. */
-  settle(operation: OpaqueKey, actual: bigint): Promise<boolean>;
+  settle(operation: OpaqueKey, actual: bigint, options?: AdmissionCallOptions): Promise<boolean>;
 }
 
 const routeProviders: Record<BreakerKind, readonly AdmissionProvider[]> = {
@@ -105,7 +114,7 @@ export async function reserveNonUrgent(store: AdmissionStore | undefined, reques
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      store.reserve(request),
+      store.reserve(request, {deadline:Date.now()+timeoutMs}),
       new Promise<Decision>(resolve => { timer = setTimeout(() => resolve("unavailable"), timeoutMs); }),
     ]);
   } catch { return "unavailable"; }
