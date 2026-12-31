@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { clientIp } from "./origin";
 import { getSessionSecret } from "./session-token";
-import { opaqueAdmissionKey, type AdmissionStore, type AdmissionProvider, type Decision } from "./admission-store";
+import { AdmissionBusyError, opaqueAdmissionKey, type AdmissionCallOptions, type AdmissionStore, type AdmissionProvider, type Decision } from "./admission-store";
 import type { BreakerKind, PaidRouteKind } from "./paid-route-guard";
 
 export type AdmissionMode = "off" | "count" | "on";
@@ -26,12 +26,12 @@ export function setAdmissionStoreForTests(store: AdmissionStore | undefined, sch
   testSchedule = schedule;
 }
 
-async function bounded<T>(operation: () => Promise<T>, unavailable: T, timeoutMs = WAIT_MS): Promise<T> {
+async function bounded<T>(operation: () => Promise<T>, unavailable: T, timeoutMs = WAIT_MS, onUnknown?: () => void): Promise<T> {
   if(timeoutMs <= 0)return unavailable;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([operation(), new Promise<T>(resolve => { timer = setTimeout(() => resolve(unavailable), timeoutMs); })]);
-  } catch { return unavailable; }
+    return await Promise.race([operation(), new Promise<T>(resolve => { timer = setTimeout(() => { onUnknown?.(); resolve(unavailable); }, timeoutMs); })]);
+  } catch (error) { if (error instanceof AdmissionBusyError) throw error; onUnknown?.(); return unavailable; }
   finally { if (timer) clearTimeout(timer); }
 }
 
@@ -41,6 +41,8 @@ export class AdmissionContext {
   private readonly queue: Array<() => Promise<unknown>> = [];
   private scheduled = false;
   private deadline: number | undefined;
+  private readonly unknownSteps = new Set<string>();
+  outcomeUnknown(step: string): boolean {return this.unknownSteps.has(step);}
   resetWaitBudget(timeoutMs = WAIT_MS): void { this.deadline=Date.now()+timeoutMs; }
   constructor(readonly mode: AdmissionMode, private readonly store: AdmissionStore | undefined,
     private readonly route: PaidRouteKind, private readonly ip: string, private readonly token: string,
@@ -54,14 +56,28 @@ export class AdmissionContext {
     return this.secret && opaqueAdmissionKey(this.secret, "operation", JSON.stringify([this.route, step, this.requestId]));
   }
 
-  private run<T>(step: string, action: () => Promise<T>, unavailable: T, allowed: T, background: boolean): Promise<T> {
+  private run<T>(step: string, action: (options: AdmissionCallOptions) => Promise<T>, unavailable: T, allowed: T, background: boolean): Promise<T> {
     if (this.mode === "off") return Promise.resolve(allowed);
     const deferred = background || this.mode === "count";
     if (!deferred && this.deadline === undefined) this.deadline=Date.now()+WAIT_MS;
     const work = async () => {
       const start = Date.now();
-      const decision = this.store && this.secret ? await bounded(action, unavailable, deferred?WAIT_MS:Math.max(0,(this.deadline ?? start)-start)) : unavailable;
-      console.log(JSON.stringify({event:"shared_admission",step,decision,ms:Date.now()-start,mode:this.mode}));
+      const deadline = deferred ? start + (step === "settle" ? 3000 : WAIT_MS) : this.deadline ?? start;
+      const options = {deadline,background:deferred};
+      let decision = unavailable;
+      this.unknownSteps.delete(step);
+      try {
+        if (this.store && this.secret) decision = await bounded(() => action(options), unavailable, Math.max(0,deadline-start), () => this.unknownSteps.add(step));
+        console.log(JSON.stringify({event:"shared_admission",step,decision,ms:Date.now()-start,mode:this.mode}));
+      } catch (error) {
+        if (error instanceof AdmissionBusyError) {
+          console.log(JSON.stringify({event:"shared_admission",step,decision:"busy",tries:error.tries,ms:Date.now()-start,mode:this.mode}));
+          if (step === "settle" && !deferred) {
+            // Keep the remaining attempts after a confirmed rollback in the background.
+            void this.run(step, retry => action({...retry,retryLimit:2-error.tries}), unavailable, allowed, true);
+          }
+        }
+      }
       return decision;
     };
     if (deferred) {
@@ -80,15 +96,15 @@ export class AdmissionContext {
   }
 
   admit(background = false): Promise<Decision> {
-    return this.run("admit", () => this.store!.admit({ route:this.route,operation:this.operation("admit")!,ip:opaqueAdmissionKey(this.secret!,"ip",this.ip),token:opaqueAdmissionKey(this.secret!,"token",this.token) }), "unavailable", "granted", background);
+    return this.run("admit", options => this.store!.admit({ route:this.route,operation:this.operation("admit")!,ip:opaqueAdmissionKey(this.secret!,"ip",this.ip),token:opaqueAdmissionKey(this.secret!,"token",this.token) }, options), "unavailable", "granted", background);
   }
 
   reserve(step: string, kind: BreakerKind, provider: AdmissionProvider, units: bigint, background = false): Promise<Decision> {
-    return this.run(step, () => this.store!.reserve({operation:this.operation(step)!,kind,provider,units}), "unavailable", "granted", background);
+    return this.run(step, options => this.store!.reserve({operation:this.operation(step)!,kind,provider,units}, options), "unavailable", "granted", background);
   }
 
   settle(operation: string, units: bigint, background = false): Promise<boolean> {
-    return this.run("settle", () => this.store!.settle(operation,units), false, true, background);
+    return this.run("settle", options => this.store!.settle(operation,units,options), false, true, background);
   }
 }
 

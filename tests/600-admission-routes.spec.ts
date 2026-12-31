@@ -247,3 +247,58 @@ test.describe("admission responses reach the listening cards",()=>{
     },SPEECH_RESERVATION);
   });
 });
+
+test("shared admission compensates a lost new reservation response without opening a session",async()=>{
+  await scenario(async(store,open,_close,calls,jobs)=>{
+    const reserve=store.reserve.bind(store);
+    store.reserve=async request=>{
+      const decision=await reserve(request);
+      if(request.provider==="openai"&&decision==="granted")throw Error("lost response");
+      return decision;
+    };
+    const response=await open();
+    expect(response.status).toBe(503);
+    expect(calls.starts).toBe(0);
+    expect(store.open.size).toBe(1);
+    expect(jobs).toHaveLength(1);
+    await jobs[0]();
+    expect(store.open.size).toBe(0);
+    expect([...store.settled.values()]).toEqual([0n]);
+  });
+});
+
+test("shared admission leaves a late reservation counted when compensation finds no receipt",async()=>{
+  await scenario(async(store,open,_close,calls,jobs)=>{
+    const reserve=store.reserve.bind(store);
+    let late:PaidAdmission|undefined;
+    store.reserve=async request=>{
+      if(request.provider==="openai"){late=request;throw Error("lost response");}
+      return reserve(request);
+    };
+    expect((await open()).status).toBe(503);
+    expect(calls.starts).toBe(0);
+    expect(jobs).toHaveLength(1);
+    await jobs[0]();
+    expect(late).toBeTruthy();
+    expect(await reserve(late!)).toBe("granted");
+    expect(store.open.size).toBe(1);
+    expect(store.settled.size).toBe(0);
+  });
+});
+
+test("shared admission never compensates a running session with a lost reservation response",async()=>{
+  await scenario(async(store,open,_close,calls,jobs)=>{
+    const old=await pass(await open());
+    const reserve=store.reserve.bind(store);
+    store.reserve=async request=>{
+      const decision=await reserve(request);
+      if(request.provider==="openai"&&decision==="granted")throw Error("lost response");
+      return decision;
+    };
+    const newer=await pass(await open(old));
+    expect(calls.starts).toBe(2);
+    for(const job of jobs)await job();
+    expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
+    expect(store.settled.has(id(newer))).toBe(false);
+  });
+});

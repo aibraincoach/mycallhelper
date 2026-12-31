@@ -227,6 +227,38 @@ assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.hourly_count") == "2"
 assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.daily_count") == "2"
 sql(f"ALTER FUNCTION {RESERVE} SET lock_timeout TO '5s'")
 
+# Match the adapter's transaction batch: transaction-local timeout followed by
+# a reserve which must wait on a counter row. A failed batch rolls back all writes.
+reset()
+assert sql(reserve("timeout-seed")) == "granted"
+with ThreadPoolExecutor(max_workers=1) as pool:
+    hold = pool.submit(sql, f"BEGIN; SELECT * FROM {SCHEMA}.daily_count FOR UPDATE; SELECT pg_sleep(2); COMMIT;", name="admission_statement_hold")
+    wait_for_sleep("admission_statement_hold")
+    result = subprocess.run(
+        PSQL + ["-c", "BEGIN", "-c", "SELECT set_config('statement_timeout', '250', true)",
+                "-c", reserve("statement-blocked"), "-c", "COMMIT"],
+        env=DB_ENV, text=True, capture_output=True, timeout=5)
+    assert result.returncode != 0 and "57014" in result.stderr, result.stderr
+    hold.result()
+assert sql(f"SELECT count(*) FROM {SCHEMA}.receipt WHERE operation='{opaque('statement-blocked')}'") == "0"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.hourly_count") == "1"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.daily_count") == "1"
+assert sql(reserve("statement-blocked")) == "granted"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.hourly_count") == "2"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.daily_count") == "2"
+
+# A late first request may reach SQL only after compensation has found no
+# receipt. That false settlement is final and the late grant remains counted.
+reset()
+with ThreadPoolExecutor(max_workers=1) as pool:
+    late = pool.submit(sql, "SELECT pg_sleep(2); " + reserve("late-first"), name="admission_late_first")
+    wait_for_sleep("admission_late_first")
+    assert sql(settle("late-first", 0)) == "f"
+    assert late.result().splitlines()[-1] == "granted"
+assert sql(f"SELECT count(*) FROM {SCHEMA}.receipt WHERE operation='{opaque('late-first')}'") == "1"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.hourly_count") == "1"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.daily_count") == "1"
+
 # A test-only pause at the exact pre-SELECT gap allows a second connection to
 # delete an existing counter. The deployed function definition is restored.
 for signature, target, statement, deletion, seed, call in [
