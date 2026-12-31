@@ -163,7 +163,7 @@ async function callAstra(
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  const body = await response.text().catch(() => "");
+  const body = response.ok ? await response.text() : await response.text().catch(() => "");
   if (!response.ok) throw new ProviderHttpError(response.status, `OpenAI HTTP ${response.status}: ${(safetyId ? body.replaceAll(safetyId, "[redacted]") : body).slice(0, 500)}`);
   let data: any;
   try { data = JSON.parse(body); } catch { return { text:"" }; }

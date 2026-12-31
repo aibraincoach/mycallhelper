@@ -249,3 +249,22 @@ test("an older good answer clears a pause even with a probe in flight",()=>{
  pause.finish(oldGood,now+60001,true);pause.finish(probe,now+60002,false);
  expect(pause.begin(now+60002)).not.toBeNull();
 });
+
+test("HTTP200 whose body times out is unanswered, pauses after three, and never settles",async()=>{
+ const restore=withSecret();resetPaidRouteBucketsForTests();
+ const oldKey=process.env.OPENAI_API_KEY,oldMode=process.env.MCH_ADMISSION_MODE,realFetch=globalThis.fetch;
+ process.env.OPENAI_API_KEY="synthetic-key";process.env.MCH_ADMISSION_MODE="on";
+ let requests=0;const settlements:bigint[]=[];const errors:string[]=[];
+ const store={reserve:async()=>"granted",settle:async(_op:string,units:bigint)=>{settlements.push(units);return true;}} as unknown as AdmissionStore;
+ globalThis.fetch=async(_url,init)=>{
+   requests++;const signal=init?.signal!;
+   return new Response(new ReadableStream<Uint8Array>({start(controller){signal.addEventListener("abort",()=>controller.error(signal.reason),{once:true});}}),{status:200});
+ };
+ const pause=new AstraCheckPause();
+ const run=()=>checkWithFallback({text:"Synthetic",lastLevel:"ok",seq:1,forced:"astra",validPass:true,pause,admission:new AdmissionContext("on",store,"check","ip","token",work=>{void work();}),providers:{nexus:async()=>checkOK,astra:async()=>{const result=await runCheck({provider:"astra",text:"Synthetic",lastLevel:"ok",timeoutMs:20});errors.push(result.error??"");return result;}}});
+ try{
+   for(let i=0;i<4;i++)expect((await run()).ok).toBe(false);
+   expect(requests).toBe(3);expect(errors.every(error=>error.startsWith("timeout"))).toBe(true);expect(settlements).toEqual([]);
+   process.env.MCH_ADMISSION_MODE="off";const off=await runCheck({provider:"astra",text:"Synthetic",lastLevel:"ok",timeoutMs:20});expect(off.error).toMatch(/^timeout/);
+ }finally{restore();globalThis.fetch=realFetch;if(oldKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldKey;if(oldMode===undefined)delete process.env.MCH_ADMISSION_MODE;else process.env.MCH_ADMISSION_MODE=oldMode;}
+});
