@@ -211,3 +211,146 @@ test("trusted hub Origin passes helper_email gate when Host is Vercel proxy", ()
   const gate = guardPaidRoute(req, "helper_email");
   expect(gate.ok).toBe(true);
 });
+// Independent module instances model separate route-worker lifetimes. Only
+// the fake provider registry is shared between workers.
+function freshRouteWorker(): typeof import("../lib/server/helper-email/route-handler") {
+  const modulePath = require.resolve("../lib/server/helper-email/route-handler");
+  const original = require.cache[modulePath];
+  delete require.cache[modulePath];
+  try {
+    return require(modulePath);
+  } finally {
+    if (original) require.cache[modulePath] = original;
+    else delete require.cache[modulePath];
+  }
+}
+
+function fakeIdempotentProvider() {
+  const accepted = new Map<string, { body: string; id: string; pending: boolean }>();
+  const requests: { key: string | null; body: string }[] = [];
+  let sends = 0;
+  const fetchImpl: typeof fetch = async (_url, init) => {
+    const key = new Headers(init?.headers).get("Idempotency-Key");
+    const body = String(init?.body);
+    requests.push({ key, body });
+    const prior = key ? accepted.get(key) : undefined;
+    if (prior) {
+      if (prior.pending) return new Response(JSON.stringify({ name: "concurrent_idempotent_requests" }), { status: 409 });
+      if (prior.body !== body) return new Response(JSON.stringify({ name: "invalid_idempotent_request" }), { status: 409 });
+      return new Response(JSON.stringify({ id: prior.id }));
+    }
+    const record = { body, id: "mail-" + ++sends, pending: true };
+    if (key) accepted.set(key, record);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    record.pending = false;
+    return new Response(JSON.stringify({ id: record.id }));
+  };
+  return { fetchImpl, requests, accepted, sends: () => sends };
+}
+
+test("600 two route workers cannot send the same STOP twice", async () => {
+  const first = freshRouteWorker();
+  const second = freshRouteWorker();
+  const provider = fakeIdempotentProvider();
+  const body = { ...validBody, callId: `call-${Date.now()}-s1` };
+  const deps = { fetchImpl: provider.fetchImpl, log: () => {} };
+  const results = await Promise.all([
+    first.handleHelperEmailRequest(authedRequest(body), "worker-1", deps),
+    second.handleHelperEmailRequest(authedRequest(body), "worker-2", deps),
+  ]);
+  expect(provider.sends()).toBe(1);
+  expect(results.map(r => r.status).sort()).toEqual([200, 409]);
+  const conflict = results.find(r => r.status === 409)!;
+  expect(await conflict.json()).toEqual({ ok: false, error: "in_progress" });
+  const replay = await freshRouteWorker().handleHelperEmailRequest(authedRequest(body), "worker-3", deps);
+  expect(await replay.json()).toEqual({ ok: true, id: "mail-1" });
+  expect(provider.sends()).toBe(1);
+  expect(new Set(provider.requests.map(r => r.key)).size).toBe(1);
+  const key = provider.requests[0].key!;
+  expect(key).toMatch(/^mch-call-mail-v1\/[a-f0-9]{64}$/);
+  expect(key.length).toBeLessThanOrEqual(256);
+  expect(key).not.toContain(body.callId);
+  expect(key).not.toContain(body.helper.email);
+});
+
+test("600 changed recipient or payload is never a successful receipt", async () => {
+  const provider = fakeIdempotentProvider();
+  const body = { ...validBody, callId: `call-${Date.now()}-changed` };
+  const deps = { fetchImpl: provider.fetchImpl, log: () => {} };
+  expect((await freshRouteWorker().handleHelperEmailRequest(authedRequest(body), "first", deps)).status).toBe(200);
+  const worker = freshRouteWorker();
+  for (const changed of [
+    { ...body, helper: { ...body.helper, email: body.helper.email.toUpperCase() } },
+    { ...body, helper: { ...body.helper, email: "other@example.test" } },
+    { ...body, call: { ...body.call, reasons: [{ quote: "changed words", why: "changed reason" }] } },
+  ]) {
+    const reply = await worker.handleHelperEmailRequest(authedRequest(changed), "other", deps);
+    expect(reply.status).toBe(503);
+    expect(await reply.json()).toEqual({ ok: false, error: "send_failed" });
+  }
+  expect(provider.sends()).toBe(1);
+  expect(new Set(provider.requests.map(r => r.key)).size).toBe(1);
+  const original = await worker.handleHelperEmailRequest(authedRequest(body), "other", deps);
+  expect(await original.json()).toEqual({ ok: true, id: "mail-1" });
+});
+
+test("600 separate trigger and call slots remain separate; provider expiry is bounded", async () => {
+  const provider = fakeIdempotentProvider();
+  const body = { ...validBody, callId: `call-${Date.now()}-slots` };
+  const deps = { fetchImpl: provider.fetchImpl, log: () => {} };
+  for (const request of [
+    body,
+    { ...body, trigger: "summary" as const },
+    { ...body, callId: `call-${Date.now()}-other` },
+  ]) {
+    expect((await freshRouteWorker().handleHelperEmailRequest(authedRequest(request), "worker", deps)).status).toBe(200);
+  }
+  expect(provider.sends()).toBe(3);
+  expect(new Set(provider.requests.map(r => r.key)).size).toBe(3);
+  // Model the provider's 24-hour expiry; there is no durable app receipt yet.
+  provider.accepted.clear();
+  expect((await freshRouteWorker().handleHelperEmailRequest(authedRequest(body), "worker", deps)).status).toBe(200);
+  expect(provider.sends()).toBe(4);
+  expect(provider.requests[3].key).toBe(provider.requests[0].key);
+});
+
+test("600 bounded STOP retry reuses the exact key and body", async () => {
+  const body = { ...validBody, callId: `call-${Date.now()}-retry` };
+  const observed: { key: string | null; body: string }[] = [];
+  const fetchImpl: typeof fetch = async (_url, init) => {
+    observed.push({ key: new Headers(init?.headers).get("Idempotency-Key"), body: String(init?.body) });
+    return observed.length === 1
+      ? new Response(JSON.stringify({ name: "rate_limit_exceeded" }), { status: 429, headers: { "retry-after": "0" } })
+      : new Response(JSON.stringify({ id: "retried" }));
+  };
+  const response = await handleHelperEmailRequest(authedRequest(body), "worker", { fetchImpl, log: () => {} });
+  expect(await response.json()).toEqual({ ok: true, id: "retried" });
+  expect(observed).toHaveLength(2);
+  expect(observed[0].key).toBeTruthy();
+  expect(observed[1]).toEqual(observed[0]);
+});
+
+test("600 lost provider response can replay the same accepted mail", async () => {
+  const provider = fakeIdempotentProvider();
+  const body = { ...validBody, callId: `call-${Date.now()}-lost` };
+  const fetchImpl: typeof fetch = async (url, init) => {
+    await provider.fetchImpl(url, init);
+    throw new Error("response lost");
+  };
+  const first = await freshRouteWorker().handleHelperEmailRequest(authedRequest(body), "worker", { fetchImpl, log: () => {} });
+  expect(await first.json()).toEqual({ ok: false, error: "send_failed" });
+  const again = await freshRouteWorker().handleHelperEmailRequest(authedRequest(body), "worker", { fetchImpl: provider.fetchImpl, log: () => {} });
+  expect(await again.json()).toEqual({ ok: true, id: "mail-1" });
+  expect(provider.sends()).toBe(1);
+  expect(provider.requests[1]).toEqual(provider.requests[0]);
+});
+
+test("600 invitation keys keep their exact daily namespace", async () => {
+  const { inviteIdempotencyKey } = await import("../lib/server/helper-email/invite-handler");
+  const { createHmac } = await import("node:crypto");
+  const address = "Sarah@example.test";
+  const hash = createHmac("sha256", SECRET).update(address.toLowerCase()).digest("hex").slice(0, 32);
+  expect(inviteIdempotencyKey(address, new Date("2026-12-31T23:59:59Z"))).toBe(`mch-invite-v1/2026-12-31/${hash}`);
+  expect(inviteIdempotencyKey("  SARAH@example.test ", new Date("2026-12-31T00:00:00Z"))).toBe(`mch-invite-v1/2026-12-31/${hash}`);
+  expect(inviteIdempotencyKey(address, new Date("2027-01-01T00:00:00Z"))).toBe(`mch-invite-v1/2027-01-01/${hash}`);
+});
