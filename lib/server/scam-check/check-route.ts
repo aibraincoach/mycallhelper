@@ -39,6 +39,10 @@ export type CheckLogEntry = {
   fellBack: boolean;
   /** What Nexus did on this check, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  capExceeded?: boolean;
+  capTruncated?: boolean;
 };
 
 export type CheckRouteDeps = {
@@ -115,6 +119,9 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
     status: statusOf(result),
     fellBack: result.fellBack,
     nexusStatus: result.nexusStatus ?? null,
+    ...(result.capExceeded!==undefined?{capExceeded:result.capExceeded}:{}),
+    ...(result.capTruncated!==undefined?{capTruncated:result.capTruncated}:{}),
+    ...(result.provider === "astra" && result.usage ? { outputTokens:result.usage.outputTokens, reasoningTokens:result.usage.reasoningTokens } : {}),
   });
 
   if (!result.ok) return json({ ok: false, seq, error: "service_unavailable" }, 503);

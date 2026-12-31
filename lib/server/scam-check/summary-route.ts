@@ -29,6 +29,10 @@ export type SummaryLogEntry = {
   fellBack: boolean;
   /** What Nexus did on this summary, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  capExceeded?: boolean;
+  capTruncated?: boolean;
 };
 
 export type SummaryRouteDeps = {
@@ -98,6 +102,9 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
     status: statusOf(outcome),
     fellBack: outcome.fellBack ?? false,
     nexusStatus: outcome.nexusStatus ?? null,
+    ...(outcome.capExceeded!==undefined?{capExceeded:outcome.capExceeded}:{}),
+    ...(outcome.capTruncated!==undefined?{capTruncated:outcome.capTruncated}:{}),
+    ...(outcome.provider === "astra" && outcome.usage ? { outputTokens:outcome.usage.outputTokens, reasoningTokens:outcome.usage.reasoningTokens } : {}),
   });
 
   if (!outcome.ok || !outcome.result) return json({ ok: false, error: "service_unavailable" }, 503);

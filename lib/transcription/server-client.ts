@@ -1,4 +1,4 @@
-import { rememberCallPass } from "./call-pass-client";
+import { rememberCallPass, callPassHeaders } from "./call-pass-client";
 import type { Lang } from "@/lib/i18n";
 import { sessionFetch } from "@/lib/session/client";
 
@@ -42,7 +42,7 @@ export async function openServerTranscription(sdp: string, lang: Lang = "en", si
     if (signal?.aborted) throw new Error("Start cancelled");
     const response = await sessionFetch(START_ROUTE, {
       method:"POST",
-      headers:{"Content-Type":"application/json"},
+      headers:{"Content-Type":"application/json", ...callPassHeaders(callId ?? undefined)},
       body:JSON.stringify({sdp, lang, ...(previousPass ? {previousPass} : {})}),
       signal:controller.signal,
     });

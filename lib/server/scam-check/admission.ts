@@ -1,5 +1,5 @@
 import type { AdmissionContext } from "../deploy-gate/admission-context";
-import { ASTRA_MAX_OUTPUT_TOKENS, checkSystemText, summarySystemText, type Usage, type CheckLang } from "./service";
+import { ASTRA_CHECK_MAX_OUTPUT_TOKENS, ASTRA_SUMMARY_MAX_OUTPUT_TOKENS, checkSystemText, summarySystemText, type Usage, type CheckLang } from "./service";
 import { CHECK_JSON_SCHEMA, SUMMARY_JSON_SCHEMA } from "./contracts";
 import type { Level } from "./rules";
 
@@ -9,7 +9,7 @@ export function astraReservation(kind:"check"|"summary",text:string,lang?:CheckL
   const prompt=kind==="check"?checkSystemText(lang):summarySystemText(lang);
   const user=JSON.stringify(kind==="check"?{text,last_level:lastLevel}:{text});
   const schema=JSON.stringify(kind==="check"?CHECK_JSON_SCHEMA:SUMMARY_JSON_SCHEMA);
-  return BigInt(Buffer.byteLength(prompt)+Buffer.byteLength(user)+Buffer.byteLength(schema)+1024)*8n + BigInt(ASTRA_MAX_OUTPUT_TOKENS)*40n;
+  return BigInt(Buffer.byteLength(prompt)+Buffer.byteLength(user)+Buffer.byteLength(schema)+1024)*8n + BigInt(kind==="check"?ASTRA_CHECK_MAX_OUTPUT_TOKENS:ASTRA_SUMMARY_MAX_OUTPUT_TOKENS)*40n;
 }
 export function astraActualUsage(usage:Usage|undefined):bigint|undefined {
   if(!usage || !Number.isSafeInteger(usage.inputTokens) || usage.inputTokens<0 || !Number.isSafeInteger(usage.outputTokens) || usage.outputTokens<0)return undefined;
@@ -22,8 +22,8 @@ export async function admitAstra(context:AdmissionContext|undefined,kind:"check"
   if(!context || context.mode==="off")return true;
   let units:bigint;
   try { units=astraReservation(kind,text,lang,lastLevel); } catch { return false; }
-  context.resetWaitBudget();
-  const decision=await context.reserve("astra",kind==="check"?"check_astra":"summary_astra","astra",units);
+  context.resetWaitBudget(validPass ? 500 : 2000);
+  const decision=await context.reserve("astra",kind==="check"?"check_astra":"summary_astra",kind==="check"?"astra":"astra_summary",units);
   return decision==="granted" || (decision==="unavailable" && !!validPass);
 }
 export async function settleAstra(context:AdmissionContext|undefined,usage:Usage|undefined):Promise<void> {

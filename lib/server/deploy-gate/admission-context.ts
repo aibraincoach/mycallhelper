@@ -40,7 +40,7 @@ export class AdmissionContext {
   private readonly queue: Array<() => Promise<unknown>> = [];
   private scheduled = false;
   private deadline: number | undefined;
-  resetWaitBudget(): void { this.deadline=undefined; }
+  resetWaitBudget(timeoutMs = WAIT_MS): void { this.deadline=Date.now()+timeoutMs; }
   constructor(readonly mode: AdmissionMode, private readonly store: AdmissionStore | undefined,
     private readonly route: PaidRouteKind, private readonly ip: string, private readonly token: string,
     private readonly schedule: (work: () => Promise<void>) => void = work => after(work)) {

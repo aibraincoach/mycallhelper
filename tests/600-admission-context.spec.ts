@@ -94,8 +94,103 @@ test("Astra reservation uses a distinct step and settles only confirmed token us
   const store={reserve:async input=>{operations.push(input);return "granted";},settle:async(operation,units)=>{settles.push({operation,units});return true;}} as AdmissionStore;
   try {
     const context=new AdmissionContext("on",store,"check","ip","token",work=>deferred.push(work));
-    const result=await checkWithFallback({text:"Synthetic",lastLevel:"ok",seq:1,admission:context,providers:{nexus:async()=>({ok:false,raw:"",latencyMs:1,attempt:1,error:"timeout"}),astra:async()=>({...checkOK,usage:{inputTokens:100,outputTokens:50,reasoningTokens:0}})}});
-    expect(result.ok).toBe(true);expect(operations.map(op=>op.kind)).toEqual(["check","check_astra"]);expect(operations[1].units).toBeGreaterThan(2_800n);expect(operations[0].operation).not.toBe(operations[1].operation);
-    expect(settles).toEqual([]);await deferred[0]();expect(settles).toEqual([{operation:operations[1].operation,units:2_800n}]);
+    const result=await checkWithFallback({text:"Synthetic",lastLevel:"ok",seq:1,admission:context,validPass:true,providers:{nexus:async()=>({ok:false,raw:"",latencyMs:1,attempt:1,error:"timeout"}),astra:async()=>({...checkOK,usage:{inputTokens:100,outputTokens:50,reasoningTokens:0}})}});
+    expect(result.ok).toBe(true);expect(operations.map(op=>op.kind)).toEqual(["check_astra"]);expect(operations[0].units).toBeGreaterThan(2_800n);
+    expect(settles).toEqual([]);await deferred[0]();expect(operations.map(op=>op.kind)).toEqual(["check_astra","check"]);expect(operations[0].operation).not.toBe(operations[1].operation);expect(settles).toEqual([{operation:operations[0].operation,units:2_800n}]);
   }finally{restore();}
+});
+
+test("running-call Astra accounting uses a 500ms maximum store wait",async()=>{
+  const restore=withSecret();resetPaidRouteBucketsForTests();
+  const durations:number[]=[];
+  const realTimer=globalThis.setTimeout;
+  const store={reserve:async()=>new Promise<"granted">(()=>{})} as unknown as AdmissionStore;
+  try{
+    globalThis.setTimeout=((callback:()=>void,ms?:number)=>{if(typeof ms==="number")durations.push(ms);return realTimer(callback,ms);}) as typeof setTimeout;
+    const context=new AdmissionContext("on",store,"check","ip","token",()=>{});
+    const started=performance.now();
+    const result=await checkWithFallback({text:"Synthetic",lastLevel:"ok",seq:1,admission:context,validPass:true,providers:{nexus:async()=>({ok:false,raw:"",latencyMs:1,attempt:1,error:"timeout"}),astra:async()=>checkOK}});
+    expect(result.ok).toBe(true);expect(durations.length).toBe(1);expect(durations[0]).toBeLessThanOrEqual(500);expect(performance.now()-started).toBeLessThan(750);
+  }finally{globalThis.setTimeout=realTimer;restore();}
+});
+
+import { runCheck,runSummary,checkSystemText,summarySystemText } from "../lib/server/scam-check/service";
+import { CHECK_JSON_SCHEMA,SUMMARY_JSON_SCHEMA } from "../lib/server/scam-check/contracts";
+
+test("mode off Astra request bodies are byte-identical to main",async()=>{
+ const originalMode=process.env.MCH_ADMISSION_MODE,originalKey=process.env.OPENAI_API_KEY,originalEffort=process.env.ASTRA_CHECK_EFFORT,realFetch=globalThis.fetch;
+ process.env.MCH_ADMISSION_MODE="off";process.env.OPENAI_API_KEY="synthetic-key";process.env.ASTRA_CHECK_EFFORT="low";
+ const bodies:string[]=[];
+ globalThis.fetch=async(_url,init)=>{bodies.push(String(init?.body));return Response.json({output_text:JSON.stringify({level:"ok",notes:[],reasons:[],highlight_note_index:null})});};
+ try{
+   await runCheck({provider:"astra",text:"Hello",lastLevel:"ok",safetyId:"synthetic-safety"});
+   await runSummary({provider:"astra",text:"Hello",safetyId:"synthetic-safety"});
+   expect(bodies[0]).toBe(JSON.stringify({model:"gpt-6.3-astra",instructions:checkSystemText("en"),input:JSON.stringify({text:"Hello",last_level:"ok"}),reasoning:{effort:"low"},text:{format:{type:"json_schema",name:"scam_check",strict:true,schema:CHECK_JSON_SCHEMA}},store:false,safety_identifier:"synthetic-safety"}));
+   expect(bodies[1]).toBe(JSON.stringify({model:"gpt-6.3-astra",instructions:summarySystemText("en"),input:JSON.stringify({text:"Hello"}),text:{format:{type:"json_schema",name:"call_summary",strict:true,schema:SUMMARY_JSON_SCHEMA}},store:false,safety_identifier:"synthetic-safety"}));
+   process.env.MCH_ADMISSION_MODE="count";
+   await runCheck({provider:"astra",text:"Hello",lastLevel:"ok"});await runSummary({provider:"astra",text:"Hello"});
+   expect(JSON.parse(bodies[2]).max_output_tokens).toBeUndefined();expect(JSON.parse(bodies[3]).max_output_tokens).toBeUndefined();
+   process.env.MCH_ADMISSION_MODE="on";await runCheck({provider:"astra",text:"Hello",lastLevel:"ok"});await runSummary({provider:"astra",text:"Hello"});
+   expect(JSON.parse(bodies[4]).max_output_tokens).toBe(2048);expect(JSON.parse(bodies[5]).max_output_tokens).toBe(8192);
+ }finally{globalThis.fetch=realFetch;for(const [key,value] of [["MCH_ADMISSION_MODE",originalMode],["OPENAI_API_KEY",originalKey],["ASTRA_CHECK_EFFORT",originalEffort]]){if(value===undefined)delete process.env[key!];else process.env[key!]=value;}}
+});
+
+import { AstraCheckPause } from "../lib/server/scam-check/astra-pause";
+import { FakeAdmissionStore } from "../lib/server/deploy-gate/fake-admission-store";
+import type { AdmissionPolicy } from "../lib/server/deploy-gate/admission-store";
+
+test("100 outage checks pause after three timeouts, probe once per cooldown and recover within the hard day budget",async()=>{
+ const restore=withSecret();resetPaidRouteBucketsForTests();
+ let now=Date.UTC(2026,0,1), attempts=0,recovered=false;
+ const rate={limit:1000,windowMs:1000};
+ const policy:AdmissionPolicy={rates:{check:rate,summary:rate,transcription_secret:rate,helper_email:rate,helper_invite:rate,helper_confirm:rate,helper_status:rate},hourly:{check:1000,check_astra:1000,summary:1000,summary_astra:1000,transcription_secret:1000,helper_email:1000,helper_invite:1000,helper_confirm:1000,helper_status:1000},daily:{openai:10_000_000n,astra:10_000_000n,astra_summary:10_000_000n,nexus:1000n,resend:1000n}};
+ const store=new FakeAdmissionStore(policy,()=>now);const pause=new AstraCheckPause();
+ const run=()=>checkWithFallback({text:"Synthetic words of a running call",lastLevel:"stop",seq:1,now:()=>now,pause,validPass:true,admission:new AdmissionContext("on",store,"check","ip","token",()=>{}),providers:{nexus:async()=>({ok:false,raw:"",latencyMs:1,attempt:1,error:"timeout"}),astra:async()=>{attempts++;return recovered?{...checkOK,result:{level:"stop",notes:[],reasons:[],highlight_note_index:null},usage:{inputTokens:100,outputTokens:50,reasoningTokens:0}}:{ok:false,raw:"",latencyMs:1,attempt:1,error:"timeout"};}}});
+ try{
+   for(let i=0;i<100;i++){const result=await run();expect(result.ok).toBe(false);expect(result.level).toBeUndefined();}
+   expect(attempts).toBe(3);
+   for(const wait of [60_000,120_000,240_000,300_000]){now+=wait;expect((await run()).ok).toBe(false);}
+   expect(attempts).toBe(7);now+=300_000;recovered=true;const warning=await run();expect(warning.ok).toBe(true);expect(warning.level).toBe("stop");expect(attempts).toBe(8);
+   expect((await run()).ok).toBe(true);expect(attempts).toBe(9);
+   // All attempted timeouts stayed reserved; the store still enforces its hard daily ceiling.
+   expect(await store.reserve({operation:"a".repeat(64),kind:"check_astra",provider:"astra",units:10_000_000n})).toBe("denied");
+ }finally{restore();}
+});
+
+for(const usage of [{},{input_tokens:100},{input_tokens:null,output_tokens:10},{input_tokens:10,output_tokens:null}])test(`incomplete Astra usage ${JSON.stringify(usage)} does not settle reservation`,async()=>{
+ const oldKey=process.env.OPENAI_API_KEY,realFetch=globalThis.fetch;
+ process.env.OPENAI_API_KEY="synthetic-key";
+ globalThis.fetch=async()=>Response.json({output_text:JSON.stringify({level:"ok",notes:[],reasons:[],highlight_note_index:null}),usage});
+ try{const result=await runCheck({provider:"astra",text:"Hello",lastLevel:"ok"});expect(result.ok).toBe(true);expect(result.usage).toBeUndefined();}
+ finally{globalThis.fetch=realFetch;if(oldKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldKey;}
+});
+
+test("count observes excessive output without clipping; on rejects a capped partial answer",async()=>{
+ const oldMode=process.env.MCH_ADMISSION_MODE,oldKey=process.env.OPENAI_API_KEY,realFetch=globalThis.fetch;
+ process.env.OPENAI_API_KEY="synthetic-key";
+ const text=JSON.stringify({level:"ok",notes:[],reasons:[],highlight_note_index:null});
+ globalThis.fetch=async()=>Response.json({output_text:text,status:process.env.MCH_ADMISSION_MODE==="on"?"incomplete":"completed",incomplete_details:{reason:"max_output_tokens"},usage:{input_tokens:100,output_tokens:3000,output_tokens_details:{reasoning_tokens:100}}});
+ try{
+   process.env.MCH_ADMISSION_MODE="count";const counted=await runCheck({provider:"astra",text:"Hello",lastLevel:"ok"});expect(counted.ok).toBe(true);expect(counted.capExceeded).toBe(true);
+   process.env.MCH_ADMISSION_MODE="on";const capped=await runCheck({provider:"astra",text:"Hello",lastLevel:"ok"});expect(capped.ok).toBe(false);expect(capped.capTruncated).toBe(true);expect(capped.error).toBe("output_cap");
+ }finally{globalThis.fetch=realFetch;if(oldMode===undefined)delete process.env.MCH_ADMISSION_MODE;else process.env.MCH_ADMISSION_MODE=oldMode;if(oldKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldKey;}
+});
+
+test("on omits Astra for checks without a running call pass; count still tries it",async()=>{
+ const restore=withSecret();resetPaidRouteBucketsForTests();let attempts=0;
+ const store={reserve:async()=>"granted"} as unknown as AdmissionStore;
+ const providers={nexus:async()=>({ok:false,raw:"",latencyMs:1,attempt:1 as const,error:"timeout"}),astra:async()=>{attempts++;return checkOK;}};
+ try{
+   const on=new AdmissionContext("on",store,"check","ip","token",()=>{});expect((await checkWithFallback({text:"Hello",lastLevel:"ok",seq:1,admission:on,providers})).ok).toBe(false);expect(attempts).toBe(0);
+   const count=new AdmissionContext("count",store,"check","ip","token",()=>{});expect((await checkWithFallback({text:"Hello",lastLevel:"ok",seq:2,admission:count,providers})).ok).toBe(true);expect(attempts).toBe(1);
+ }finally{restore();}
+});
+
+
+test("parallel Astra failures cannot launch past the three-attempt outage threshold",()=>{
+ const pause=new AstraCheckPause();const now=1000;
+ expect(pause.begin(now)).toBe(true);expect(pause.begin(now)).toBe(true);expect(pause.begin(now)).toBe(true);expect(pause.begin(now)).toBe(false);
+ pause.finish(now,false);expect(pause.begin(now)).toBe(false);pause.finish(now,false);expect(pause.begin(now)).toBe(false);pause.finish(now,false);
+ expect(pause.begin(now+59999)).toBe(false);expect(pause.begin(now+60000)).toBe(true);expect(pause.begin(now+60000)).toBe(false);
+ pause.finish(now+60001,true);expect(pause.begin(now+60001)).toBe(true);
 });

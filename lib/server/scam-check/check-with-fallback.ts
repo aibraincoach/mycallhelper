@@ -1,3 +1,4 @@
+import { astraCheckPause, type AstraCheckPause } from "./astra-pause";
 import type { AdmissionContext } from "../deploy-gate/admission-context";
 import { admitNexus, admitAstra, settleAstra } from "./admission";
 // The in-call check with its fallback (#21, slice 07 wave B).
@@ -19,7 +20,7 @@ import { admitNexus, admitAstra, settleAstra } from "./admission";
 import { takeProviderCall } from "../deploy-gate/paid-route-guard";
 import { raiseAlarm } from "./alarm";
 import type { Reason } from "./contracts";
-import { runCheck, type CallOutcome, type CheckLang, type Provider } from "./service";
+import { runCheck, type CallOutcome, type CheckLang, type Provider, type Usage } from "./service";
 import type { Level } from "./rules";
 
 if (typeof window !== "undefined") {
@@ -51,6 +52,7 @@ export type FallbackInput = {
   providers?: CheckProviders;
   admission?: AdmissionContext;
   validPass?: boolean;
+  pause?: AstraCheckPause;
   timeoutMs?: number;
   /** Gate only: run one provider alone ("nexus-auto" = no fallback, "astra" = skip Nexus). */
   forced?: "nexus-auto" | "astra";
@@ -67,6 +69,9 @@ export type FallbackResult = {
   /** The provider that answered, or the last one tried. */
   provider: Provider | null;
   servedModel?: string;
+  usage?: Usage;
+  capExceeded?: boolean;
+  capTruncated?: boolean;
   /** Total latency of this check, including any fallback. */
   latencyMs: number;
   fellBack: boolean;
@@ -106,6 +111,9 @@ function shape(
     highlight: result?.highlight_note_index ?? undefined,
     provider,
     servedModel: outcome.servedModel,
+    usage: outcome.usage,
+    ...(outcome.capExceeded!==undefined?{capExceeded:outcome.capExceeded}:{}),
+    ...(outcome.capTruncated!==undefined?{capTruncated:outcome.capTruncated}:{}),
     latencyMs,
     fellBack,
     seq,
@@ -122,13 +130,20 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
 
   const now = input.now ?? Date.now;
 
-  if (input.forced === "astra") {
-    if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", false, input.seq, started, "skipped");
-    if (!await admitAstra(input.admission,"check",input.text,input.lang,input.lastLevel,input.validPass)) return shape(ASTRA_CEILING,"astra",false,input.seq,started,"skipped");
-    const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
-    await settleAstra(input.admission,astra.usage);
-    return shape(astra, "astra", false, input.seq, started, "skipped");
-  }
+  const astra = async (fellBack: boolean, nexusStatus: FallbackResult["nexusStatus"]): Promise<FallbackResult> => {
+    const enforce = input.admission?.mode === "on";
+    const pause = input.pause ?? astraCheckPause;
+    if (enforce && (!input.validPass || !pause.begin(now()))) return shape(ASTRA_CEILING,"astra",fellBack,input.seq,started,nexusStatus);
+    if (!takeProviderCall("check_astra",now()) || !await admitAstra(input.admission,"check",input.text,input.lang,input.lastLevel,input.validPass)) {
+      if(enforce)pause.abandon();
+      return shape(ASTRA_CEILING,"astra",fellBack,input.seq,started,nexusStatus);
+    }
+    const outcome = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
+    if(enforce)pause.finish(now(),outcome.ok);
+    await settleAstra(input.admission,outcome.usage);
+    return shape(outcome,"astra",fellBack,input.seq,started,nexusStatus);
+  };
+  if (input.forced === "astra") return astra(false,"skipped");
 
   if (!await admitNexus(input.admission,"check",input.validPass)) return shape({ok:false,raw:"",latencyMs:0,attempt:1,error:"shared_admission"},"nexus-auto",false,input.seq,started,"skipped");
   const nexus = await safely(() => providers.nexus(request));
@@ -143,14 +158,7 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   // fails. Only the gate's forced Nexus-only path never falls back.
   if (input.forced === "nexus-auto") return shape(nexus, "nexus-auto", false, input.seq, started, nexusStatus);
 
-  // Slice 37: the Astra fallback's hourly ceiling. Open -> Astra is not called;
-  // the check fails as when both are down (the caller shows §4.8 d).
-  if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", true, input.seq, started, nexusStatus);
-
-  if (!await admitAstra(input.admission,"check",input.text,input.lang,input.lastLevel,input.validPass)) return shape(ASTRA_CEILING,"astra",true,input.seq,started,nexusStatus);
-  const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
-  await settleAstra(input.admission,astra.usage);
-  return shape(astra, "astra", true, input.seq, started, nexusStatus);
+  return astra(true,nexusStatus);
 }
 
 /** What a check gets when the `check_astra` breaker is open: Astra was not called. */

@@ -2,7 +2,7 @@ import http from "node:http";
 import { MCH_TEST_BASE } from "./test-server";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
-import { hear, installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
+import { hear, installFakeCall, routeFakeCall, waitConnected, setConnection } from "./73-real-path";
 import { sampleReply, SAMPLE_LINES, settledCallPress } from "./listening-script";
 
 test.use({ allowedConsoleErrors: [/Failed to load resource|Failed to fetch|net::ERR_/] });
@@ -181,4 +181,14 @@ test("call pass reaches the check and the saved call's summary even after confir
   await expect.poll(()=>checks).toContain(pass);
   await settledCallPress(page.getByTestId("stop-listening"));
   await expect.poll(()=>summaries,{timeout:20000}).toEqual([pass]);
+});
+
+
+test("reconnect sends the remembered call pass separately from the old hangup pass",async({page})=>{
+  await installFakeCall(page);await routeFakeCall(page,sampleReply);
+  const headers:string[]=[];let starts=0;
+  await page.route("**/api/transcription/start",route=>{headers.push(route.request().headers()["x-mch-call-pass"]??"");return route.fulfill({json:{sdp:"v=0 fake-answer",pass:`reconnect-pass-${++starts}`}});});
+  await open(page);await setConnection(page,"failed");await expect(page.getByTestId("problem-d")).toBeVisible();
+  await settledCallPress(page.getByTestId("listening-try-again"));await waitConnected(page,2);
+  expect(headers).toEqual(["","reconnect-pass-1"]);
 });

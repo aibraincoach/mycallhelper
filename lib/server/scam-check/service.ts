@@ -1,3 +1,4 @@
+import { admissionMode } from "../deploy-gate/admission-context";
 // Scam check and call summary — the one module that talks to the models.
 //
 // SERVER ONLY: it reads API keys from the environment. Never import it from a
@@ -44,6 +45,8 @@ export type CallOutcome<T> = {
   /** The model that served the call, when the provider reports it. */
   servedModel?: string;
   usage?: Usage;
+  capExceeded?: boolean;
+  capTruncated?: boolean;
 };
 
 const NEXUS_URL = "https://api.fireworks.ai/inference/v1/chat/completions";
@@ -86,7 +89,7 @@ function parseJson(text: string): { ok: true; value: unknown } | { ok: false; er
   }
 }
 
-type RawCall = { text: string; servedModel?: string; usage?: Usage };
+type RawCall = { text: string; servedModel?: string; usage?: Usage; capExceeded?:boolean; capTruncated?:boolean };
 
 async function callNexus(system: string, user: string, timeoutMs: number): Promise<RawCall> {
   const response = await fetch(NEXUS_URL, {
@@ -122,7 +125,8 @@ async function callNexus(system: string, user: string, timeoutMs: number): Promi
   };
 }
 
-export const ASTRA_MAX_OUTPUT_TOKENS = 8192;
+export const ASTRA_CHECK_MAX_OUTPUT_TOKENS = 2048;
+export const ASTRA_SUMMARY_MAX_OUTPUT_TOKENS = 8192;
 
 async function callAstra(
   instructions: string,
@@ -133,6 +137,8 @@ async function callAstra(
   timeoutMs: number,
   safetyId?: string,
 ): Promise<RawCall> {
+  const mode=admissionMode();
+  const cap=schemaName === "scam_check" ? ASTRA_CHECK_MAX_OUTPUT_TOKENS : ASTRA_SUMMARY_MAX_OUTPUT_TOKENS;
   const response = await fetch(OPENAI_URL, {
     method: "POST",
     headers: {
@@ -141,7 +147,7 @@ async function callAstra(
     },
     body: JSON.stringify({
       model: ASTRA_MODEL,
-      max_output_tokens: ASTRA_MAX_OUTPUT_TOKENS,
+      ...(mode === "on" ? { max_output_tokens: cap } : {}),
       instructions,
       input,
       ...(effort ? { reasoning: { effort } } : {}),
@@ -163,12 +169,15 @@ async function callAstra(
       .join("") || (typeof data?.output_text === "string" ? data.output_text : "");
   return {
     text,
+    ...(mode === "count" && typeof data?.usage?.output_tokens === "number" ? { capExceeded:data.usage.output_tokens > cap } : {}),
+    ...(mode === "on" ? { capTruncated:data?.status === "incomplete" && data?.incomplete_details?.reason === "max_output_tokens" } : {}),
     servedModel: typeof data?.model === "string" ? data.model : undefined,
-    usage: data?.usage
+    usage: Number.isSafeInteger(data?.usage?.input_tokens) && data.usage.input_tokens >= 0 &&
+      Number.isSafeInteger(data?.usage?.output_tokens) && data.usage.output_tokens >= 0
       ? {
-          inputTokens: data.usage.input_tokens ?? 0,
-          outputTokens: data.usage.output_tokens ?? 0,
-          reasoningTokens: data.usage.output_tokens_details?.reasoning_tokens ?? 0,
+          inputTokens: data.usage.input_tokens,
+          outputTokens: data.usage.output_tokens,
+          reasoningTokens: Number.isSafeInteger(data.usage.output_tokens_details?.reasoning_tokens) && data.usage.output_tokens_details.reasoning_tokens >= 0 ? data.usage.output_tokens_details.reasoning_tokens : 0,
         }
       : undefined,
   };
@@ -182,9 +191,11 @@ async function timed<T>(
   try {
     const raw = await run();
     const latencyMs = Math.round(performance.now() - started);
+    const capFlags={...(raw.capExceeded!==undefined?{capExceeded:raw.capExceeded}:{}),...(raw.capTruncated!==undefined?{capTruncated:raw.capTruncated}:{})};
+    if (raw.capTruncated) return {ok:false,raw:raw.text,latencyMs,attempt:1,error:"output_cap",servedModel:raw.servedModel,usage:raw.usage,...capFlags};
     const parsed = parseJson(raw.text);
     if (!parsed.ok) {
-      return { ok: false, raw: raw.text, latencyMs, attempt: 1, error: parsed.error, servedModel: raw.servedModel, usage: raw.usage };
+      return { ok: false, raw: raw.text, latencyMs, attempt: 1, error: parsed.error, servedModel: raw.servedModel, usage: raw.usage, ...capFlags };
     }
     const checked = validate(parsed.value);
     if (!checked.ok) {
@@ -196,9 +207,10 @@ async function timed<T>(
         error: `contract: ${checked.errors.join("; ")}`,
         servedModel: raw.servedModel,
         usage: raw.usage,
+        ...capFlags,
       };
     }
-    return { ok: true, result: checked.value, raw: raw.text, latencyMs, attempt: 1, servedModel: raw.servedModel, usage: raw.usage };
+    return { ok: true, result: checked.value, raw: raw.text, latencyMs, attempt: 1, servedModel: raw.servedModel, usage: raw.usage, ...capFlags };
   } catch (error) {
     const err = error as Error;
     return {

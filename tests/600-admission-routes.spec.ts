@@ -1,5 +1,6 @@
 import { expect,test } from "@playwright/test";
 import { POST as start } from "../app/api/transcription/start/route";
+import { POST as checkLink } from "../app/api/helper-email/check-link/route";
 import { POST as end } from "../app/api/transcription/end/route";
 import { verifyCallPass } from "../lib/server/transcription-call";
 import { setAdmissionStoreForTests, SPEECH_RESERVATION, SPEECH_MINUTE } from "../lib/server/deploy-gate/admission-context";
@@ -9,23 +10,28 @@ import { mintSessionToken } from "../lib/server/deploy-gate/session-token";
 import { resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { MCH_TEST_BASE,MCH_TEST_HOST_HEADER } from "./test-server";
 const rate={limit:100,windowMs:1000};
-function policy(daily=10n*SPEECH_RESERVATION):AdmissionPolicy{return {rates:{transcription_secret:rate,check:rate,summary:rate,helper_email:rate,helper_invite:rate,helper_confirm:rate,helper_status:rate},hourly:{transcription_secret:100,check:100,summary:100,check_astra:100,summary_astra:100,helper_email:100,helper_invite:100,helper_confirm:100,helper_status:100},daily:{openai:daily,nexus:100n,astra:100n,resend:100n}};}
+function policy(daily=10n*SPEECH_RESERVATION):AdmissionPolicy{return {rates:{transcription_secret:rate,check:rate,summary:rate,helper_email:rate,helper_invite:rate,helper_confirm:rate,helper_status:rate},hourly:{transcription_secret:100,check:100,summary:100,check_astra:100,summary_astra:100,helper_email:100,helper_invite:100,helper_confirm:100,helper_status:100},daily:{openai:daily,nexus:100n,astra:100n,astra_summary:100n,resend:100n}};}
 class RecordingStore extends FakeAdmissionStore {
   open=new Map<string,bigint>();
   settled=new Map<string,bigint>();
   hangSettle=false;
-  async reserve(input:PaidAdmission):Promise<Decision>{const result=await super.reserve(input);if(result==="granted"&&input.provider==="openai")this.open.set(input.operation,input.units);return result;}
+  unavailable=false;
+  hangReserve=false;
+  refuseNexus=false;
+  refuseAdmit=false;
+  async admit(input:Parameters<FakeAdmissionStore["admit"]>[0]):Promise<Decision>{if(this.refuseAdmit)return "denied";return super.admit(input);}
+  async reserve(input:PaidAdmission):Promise<Decision>{if(this.hangReserve)return new Promise(()=>{});if(this.unavailable)return "unavailable";if(this.refuseNexus&&input.provider==="nexus")return "denied";const result=await super.reserve(input);if(result==="granted"&&input.provider==="openai")this.open.set(input.operation,input.units);return result;}
   async settle(operation:string,actual:bigint):Promise<boolean>{if(this.hangSettle)return new Promise(()=>{});const result=await super.settle(operation,actual);if(result&&this.open.has(operation)){this.open.delete(operation);this.settled.set(operation,actual);}return result;}
 }
-async function scenario(fn:(store:RecordingStore,open:(previousPass?:string)=>Promise<Response>,close:(pass:string)=>Promise<Response>,calls:{starts:number;ends:number;endStatus:number},jobs:Array<()=>Promise<void>>)=>Promise<void>,daily?:bigint,mode="on"){
+async function scenario(fn:(store:RecordingStore,open:(previousPass?:string,remembered?:string)=>Promise<Response>,close:(pass:string)=>Promise<Response>,calls:{starts:number;ends:number;endStatus:number;createStatus:number},jobs:Array<()=>Promise<void>>)=>Promise<void>,daily?:bigint,mode="on"){
  const original={...process.env},realFetch=globalThis.fetch;
  process.env.SESSION_SECRET="fake-admission-routes-signing";process.env.OPENAI_API_KEY="synthetic-provider";process.env.MCH_ADMISSION_MODE=mode;
  const jobs:Array<()=>Promise<void>>=[];
- const store=new RecordingStore(policy(daily)),calls={starts:0,ends:0,endStatus:200};setAdmissionStoreForTests(store,work=>jobs.push(work));resetPaidRouteBucketsForTests();
- globalThis.fetch=async url=>{const address=String(url);if(address.endsWith("client_secrets"))return Response.json({value:"synthetic-ephemeral",expires_at:0});if(address.endsWith("/calls")){calls.starts++;return new Response("v=0 synthetic-answer",{status:201,headers:{Location:`/v1/realtime/calls/rtc_${calls.starts}`}});}if(address.endsWith("/hangup")){calls.ends++;return new Response(null,{status:calls.endStatus});}throw Error("unexpected provider");};
+ const store=new RecordingStore(policy(daily)),calls={starts:0,ends:0,endStatus:200,createStatus:201};setAdmissionStoreForTests(store,work=>jobs.push(work));resetPaidRouteBucketsForTests();
+ globalThis.fetch=async url=>{const address=String(url);if(address.endsWith("client_secrets"))return Response.json({value:"synthetic-ephemeral",expires_at:0});if(address.endsWith("/calls")){calls.starts++;if(calls.createStatus!==201)return new Response(null,{status:calls.createStatus});return new Response("v=0 synthetic-answer",{status:201,headers:{Location:`/v1/realtime/calls/rtc_${calls.starts}`}});}if(address.endsWith("/hangup")){calls.ends++;return new Response(null,{status:calls.endStatus});}throw Error("unexpected provider");};
  const token=mintSessionToken().token;
- const req=(path:string,body:unknown)=>new Request(`${MCH_TEST_BASE}/api/transcription/${path}`,{method:"POST",headers:{host:MCH_TEST_HOST_HEADER,origin:MCH_TEST_BASE,"content-type":"application/json","x-mch-session":token},body:JSON.stringify(body)});
- try{await fn(store,previousPass=>start(req("start",{sdp:"v=0 offer",...(previousPass?{previousPass}:{})})),pass=>end(req("end",{pass})),calls,jobs);}finally{setAdmissionStoreForTests(undefined);globalThis.fetch=realFetch;for(const key of ["SESSION_SECRET","OPENAI_API_KEY","MCH_ADMISSION_MODE"]){if(original[key]===undefined)delete process.env[key];else process.env[key]=original[key];}resetPaidRouteBucketsForTests();}
+ const req=(path:string,body:unknown,remembered?:string)=>new Request(`${MCH_TEST_BASE}/api/transcription/${path}`,{method:"POST",headers:{host:MCH_TEST_HOST_HEADER,origin:MCH_TEST_BASE,"content-type":"application/json","x-mch-session":token,...(remembered?{"x-mch-call-pass":remembered}:{})},body:JSON.stringify(body)});
+ try{await fn(store,(previousPass,remembered)=>start(req("start",{sdp:"v=0 offer",...(previousPass?{previousPass}:{})},remembered)),pass=>end(req("end",{pass})),calls,jobs);}finally{setAdmissionStoreForTests(undefined);globalThis.fetch=realFetch;for(const key of ["SESSION_SECRET","OPENAI_API_KEY","MCH_ADMISSION_MODE"]){if(original[key]===undefined)delete process.env[key];else process.env[key]=original[key];}resetPaidRouteBucketsForTests();}
 }
 async function pass(response:Response):Promise<string>{expect(response.status).toBe(200);return (await response.json()).pass;}
 const id=(pass:string)=>verifyCallPass(pass)!.operationId;
@@ -93,5 +99,43 @@ test("cached 200 repairs a lost settlement before reserving the next session",as
  await scenario(async(store,open,close,calls)=>{
    const old=await pass(await open());store.hangSettle=true;expect((await close(old)).status).toBe(200);expect(store.open.get(id(old))).toBe(SPEECH_RESERVATION);
    store.hangSettle=false;const newer=await pass(await open(old));expect(calls.ends).toBe(1);expect(store.settled.get(id(old))).toBe(SPEECH_MINUTE);expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
+ });
+});
+
+
+test("remembered call pass allows reconnect when confirmed end cleared previous pass and shared store is unavailable",async()=>{
+ await scenario(async(store,open,close,calls)=>{
+   const old=await pass(await open());await close(old);store.hangReserve=true;store.refuseAdmit=true;
+   const started=performance.now();const newer=await pass(await open(undefined,old));expect(performance.now()-started).toBeLessThan(1000);expect(id(newer)).not.toBe(id(old));expect(calls.ends).toBe(1);
+ });
+});
+
+test("running call bypasses shared admit and counts Nexus in background when Nexus budget is full",async()=>{
+ await scenario(async(store,open,_close,_calls,jobs)=>{
+   const old=await pass(await open());store.refuseAdmit=true;store.refuseNexus=true;
+   expect((await open()).status).toBe(503);const newer=await pass(await open(old));
+   expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);expect(jobs.length).toBeGreaterThan(0);
+ });
+});
+
+for(const status of [429,500])test(`provider ${status} without call id only releases when explicitly refused`,async()=>{
+ await scenario(async(store,open,_close,calls,jobs)=>{
+   calls.createStatus=status;expect((await open()).status).toBe(502);
+   while(jobs.length)await jobs.shift()!();
+   expect(store.open.size).toBe(status===429?0:1);
+   if(status===429)expect([...store.settled.values()]).toEqual([0n]);
+ });
+});
+
+test("a running reconnect's old settlement wait is at most 500ms",async()=>{
+ await scenario(async(store,open)=>{
+   const old=await pass(await open());store.hangSettle=true;const began=performance.now();await pass(await open(old));expect(performance.now()-began).toBeLessThan(1000);
+ });
+});
+
+test("invalid link verification never reserves or schedules a Resend request",async()=>{
+ await scenario(async(_store,_open,_close,_calls,jobs)=>{
+   const request=new Request(`${MCH_TEST_BASE}/api/helper-email/check-link`,{method:"POST",headers:{host:MCH_TEST_HOST_HEADER,origin:MCH_TEST_BASE,"content-type":"application/json","x-mch-session":mintSessionToken().token},body:JSON.stringify({token:"invalid",action:"agree"})});
+   expect((await checkLink(request)).status).toBe(403);expect(jobs).toHaveLength(0);
  });
 });

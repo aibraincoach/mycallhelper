@@ -130,7 +130,10 @@ export async function openTranscriptionCall(
     });
     status = response.status;
     callId = callIdFromLocation(response.headers.get("Location"));
-    if (!response.ok || !callId || signal.aborted) throw new Error("Transcription call creation failed");
+    if (!response.ok || !callId || signal.aborted) {
+      if (!callId && response.status >= 400 && response.status < 500) await onUnused?.();
+      throw new Error("Transcription call creation failed");
+    }
     stage = "answer";
     const sdp = await response.text();
     if (!sdp.startsWith("v=0") || signal.aborted) throw new Error("Transcription call answer invalid");

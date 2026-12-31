@@ -32,7 +32,7 @@ function json(status: number, body: object): Response {
 
 /** Check a link before displaying any of its names. This never reads or
  * writes a contact, and works even while the contact switch is off. */
-export async function handleHelperLinkCheckRequest(request: Request, admission?: AdmissionContext): Promise<Response> {
+export async function handleHelperLinkCheckRequest(request: Request): Promise<Response> {
   const read = await readJsonBody(request, HELPER_CONFIRM_MAX_BODY_BYTES);
   if (!read.ok) return json(read.status, { ok: false, error: read.status === 413 ? "too_long" : "invalid_json" });
   const raw = read.value;
@@ -42,7 +42,6 @@ export async function handleHelperLinkCheckRequest(request: Request, admission?:
     return json(400, { ok: false, error: "invalid_body" });
   }
   if (!takeProviderCall("helper_status")) return breakerResponse();
-  if (admission?.mode !== "off") void admission?.reserve("resend","helper_status","resend",1n,true);
   const verified = verifyInviteToken(token);
   if (!verified.ok) return json(403, { ok: false, error: "bad_link" });
   if (verified.expired && action === "agree") return json(410, { ok: false, error: "gone" });

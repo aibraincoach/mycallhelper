@@ -26,14 +26,17 @@ export async function POST(request: Request): Promise<Response> {
     if (request.signal.aborted) return new Response(null, { status: 502, headers: noStore });
     if (!takeProviderCall("transcription_secret")) return breakerResponse();
     const admission = admissionFor(request,"transcription_secret",gate.tokenId);
+    const running = !!previous || (admission.mode !== "off" && !!verifyCallPass(request.headers.get("x-mch-call-pass")));
+    admission.resetWaitBudget(running ? 500 : 2000);
     if (previous) await endTranscriptionPass(previous, async at => { await admission.settle(previous.operationId,speechCost(previous.startedAt,at)); });
-    admission.resetWaitBudget();
+    admission.resetWaitBudget(running ? 500 : 2000);
     const speech = admission.operation("speech");
     if (admission.mode !== "off") {
-      const allowed = (decision: string) => decision === "granted" || (previous !== null && decision === "unavailable");
-      if (!allowed(await admission.admit())) return breakerResponse();
+      const allowed = (decision: string) => decision === "granted" || (running && decision === "unavailable");
+      if (!running && !allowed(await admission.admit())) return breakerResponse();
       if (!allowed(await admission.reserve("speech","transcription_secret","openai",SPEECH_RESERVATION))) return breakerResponse();
-      if (!allowed(await admission.reserve("nexus","check","nexus",1n))) {
+      if (running) void admission.reserve("nexus","check","nexus",1n,true);
+      else if (!allowed(await admission.reserve("nexus","check","nexus",1n))) {
         if (speech) await admission.settle(speech,0n,true);
         return breakerResponse();
       }
