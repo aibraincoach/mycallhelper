@@ -1,5 +1,7 @@
 "use client";
 
+import { TranscriptionStartRefusal, type StartRefusal } from "@/lib/transcription/server-client";
+import { startRefusalCopy } from "@/lib/listening/start-refusal-copy";
 import { claimWakeTip } from "@/lib/privacy/visit";
 
 import { hasEndingSave, trackEndingSave, updateEndingOutcome } from "@/lib/listening/finish-call";
@@ -181,6 +183,7 @@ export function ListeningScreen() {
   // Issue 197: the hearing state on screen, so a reconnect's new monitor starts from it.
   const hearingRef = useRef<Hearing>("hearing");
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
+  const [startRefusal, setStartRefusal] = useState<StartRefusal | null>(null);
   // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
   const [retrying, setRetrying] = useState(false);
   // Slice 48 part 2 (designer review of PR 216): f's Try again failed; the card says so until the next press.
@@ -642,6 +645,7 @@ export function ListeningScreen() {
       sessionProblemRef.current = false;
       setSessionDown(false);
       setProblem(null);
+      setStartRefusal(null);
       // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
       // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
       setSessionStart(Date.now());
@@ -668,8 +672,9 @@ export function ListeningScreen() {
         }, CONNECT_FADE_MS);
       }
       return true;
-    } catch {
+    } catch (error) {
       if (!current() || savingRef.current) return false;
+      setStartRefusal(error instanceof TranscriptionStartRefusal && call.lang !== "fr" && call.lang !== "es" ? error.reason : null);
       if (!everConnectedRef.current) {
         // The connecting state's own problem card ("I couldn't start listening").
         if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
@@ -1690,6 +1695,7 @@ export function ListeningScreen() {
       ? { kind: "stopped", reason: stopped, busy: restarting, onStartAgain: () => void startAgain() }
       : {
         kind: shownProblem!,
+        refusal: shownProblem !== "f" ? startRefusal ?? undefined : undefined,
         busy: retrying,
         failed: shownProblem === "f" && retryFailed,
         onTryAgain: () => {
@@ -2262,7 +2268,7 @@ export function ListeningScreen() {
     }
     controls = <>{upper && <div key="upper" className="v5-upper-slot">{upper}</div>}<div key="end" className="v5-end-slot">{stopShowing ? hangUp : stopListening}</div></>;
   } else if (connectFailed) {
-    controls = <><Button kind="main" data-call-action="connect-try-again" ref={retryButtonRef} onClick={() => void retryConnect()} busyLabel={connectRetrying ? words.connecting.tryingAgain : undefined} data-testid="connect-try-again">{words.connecting.tryAgain}</Button><Button kind="plain" data-call-action="cancel-connecting" ref={cancelRef} onClick={goBack} data-testid={connectRetrying ? "cancel-connecting" : "connect-close"}>{connectRetrying ? words.connecting.cancel : words.connecting.close}</Button></>;
+    controls = <><Button kind={startRefusal && !micStopped ? "plain" : "main"} data-call-action="connect-try-again" ref={retryButtonRef} onClick={() => void retryConnect()} busyLabel={connectRetrying ? words.connecting.tryingAgain : undefined} data-testid="connect-try-again">{words.connecting.tryAgain}</Button><Button kind="plain" data-call-action="cancel-connecting" ref={cancelRef} onClick={goBack} data-testid={connectRetrying ? "cancel-connecting" : "connect-close"}>{connectRetrying ? words.connecting.cancel : words.connecting.close}</Button></>;
   } else {
     controls = <Button kind="plain" data-call-action="cancel-connecting" ref={cancelRef} onClick={goBack} data-testid="cancel-connecting">{words.connecting.cancel}</Button>;
   }
@@ -2302,8 +2308,8 @@ export function ListeningScreen() {
                 </Card>
               ) : (
                 <Card tone="plain" className="problem-card" data-testid="listen-connect-failed">
-                  <h2>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</h2>
-                  <p>{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
+                  <h2>{micStopped ? t.problems.f.title : startRefusal ? startRefusalCopy(startRefusal, false).title : words.connecting.failedTitle}</h2>
+                  <p>{micStopped ? t.problems.f.text : startRefusal ? startRefusalCopy(startRefusal, false).text : words.connecting.failedText}</p>
                 </Card>
               )}
             </>

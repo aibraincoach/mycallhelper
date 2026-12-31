@@ -8,6 +8,12 @@ const ENDED_PASS_KEY = "mch.transcriptionEndedPass";
 const START_TIMEOUT = 30_000;
 const END_TIMEOUT = 2_000;
 
+export type StartRefusal = "busy" | "rate_limited";
+export class TranscriptionStartRefusal extends Error {
+  constructor(readonly reason: StartRefusal) {
+    super("Transcription start refused");
+  }
+}
 let newestStart = 0;
 const ending = new Map<string, Promise<void>>();
 
@@ -45,6 +51,11 @@ export async function openServerTranscription(sdp: string, lang: Lang = "en", si
     });
     if (!response.ok) {
       if (response.status === 400 && previousPass) clearPass(previousPass);
+      if (response.status === 429 || response.status === 503) {
+        const body = await response.json().catch(() => null);
+        if (response.status === 429 && body?.error === "rate_limited") throw new TranscriptionStartRefusal("rate_limited");
+        if (response.status === 503 && body?.error === "busy") throw new TranscriptionStartRefusal("busy");
+      }
       throw new Error("Transcription start failed");
     }
     const result = await response.json() as {sdp?: unknown; pass?: unknown};
