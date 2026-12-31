@@ -6,7 +6,7 @@ const PORT = Number(process.env.MCH_TEST_PORT ?? 3100);
 const HOST = "127.0.0.1";
 const BASE = process.env.PLAYWRIGHT_BASE_URL ?? `http://${HOST}:${PORT}`;
 const HOST_HEADER = `${HOST}:${PORT}`;
-const SECRET_URL = `${BASE}/api/transcription/secret`;
+const START_URL = `${BASE}/api/transcription/start`;
 const CHECK_URL = `${BASE}/api/check`;
 const SUMMARY_URL = `${BASE}/api/summary`;
 const SESSION_URL = `${BASE}/api/session`;
@@ -21,13 +21,13 @@ async function mintToken(request: import("@playwright/test").APIRequestContext) 
   return (await tokenRes.json()) as { token: string };
 }
 
-test.describe("deploy gate on transcription secret", () => {
+test.describe("deploy gate on transcription start", () => {
   test.beforeEach(() => {
     resetPaidRouteBucketsForTests();
   });
 
   test("cross-origin POST is 403 without calling provider", async ({ request }) => {
-    const res = await request.post(SECRET_URL, {
+    const res = await request.post(START_URL, {
       headers: { origin: "https://evil.example", host: HOST_HEADER },
     });
     expect(res.status()).toBe(403);
@@ -38,21 +38,21 @@ test.describe("deploy gate on transcription secret", () => {
   // without minting a real OpenAI secret or running a real model call.
   test("trusted hub Origin passes gate when Host is dev server", async ({ request }) => {
     const { token } = await mintToken(request);
-    const res = await request.post(SECRET_URL, {
+    const res = await request.post(START_URL, {
       headers: {
         origin: HUB_ORIGIN,
         host: HOST_HEADER,
         [SESSION_HEADER]: token,
       },
-      // Over the route's 1 KB body cap: the gate answers 413 after the origin check passes.
-      data: "x".repeat(2048),
+      // Over the route's 32 KB body cap: the gate answers 413 after the origin check passes.
+      data: "x".repeat(32769),
     });
     expect(res.status()).not.toBe(403);
     expect(res.status()).toBe(413);
   });
 
   test("same-origin POST without token is 401", async ({ request }) => {
-    const res = await request.post(SECRET_URL, {
+    const res = await request.post(START_URL, {
       headers: { origin: BASE, host: HOST_HEADER },
     });
     expect(res.status()).toBe(401);
@@ -64,7 +64,7 @@ test.describe("deploy gate on transcription secret", () => {
     const now = () => 1_700_000_000_000;
     const token = mintSessionToken(now(), secret).token;
     const makeReq = () =>
-      new Request(`${BASE}/api/transcription/secret`, {
+      new Request(`${BASE}/api/transcription/start`, {
         method: "POST",
         headers: {
           host: HOST_HEADER,
@@ -136,15 +136,23 @@ test.describe("deploy gate on transcription secret", () => {
     expect(res.status()).toBe(401);
   });
 
-  test("browser session mint + secret rejects bad cross-origin (integration)", async ({ page, request }) => {
+  test("browser session mint + start rejects bad cross-origin (integration)", async ({ page, request }) => {
     await page.goto("/");
     const sessionRes = await request.get(SESSION_URL, {
       headers: { referer: `${BASE}/` },
     });
     expect(sessionRes.ok()).toBeTruthy();
-    const cross = await request.post(SECRET_URL, {
+    const cross = await request.post(START_URL, {
       headers: { origin: "https://evil.example" },
     });
     expect(cross.status()).toBe(403);
   });
+});
+test("the retired transcription route returns 404 even with a valid session", async ({ request }) => {
+  const { token } = await mintToken(request);
+  const response = await request.post(`${BASE}/api/transcription/secret`, {
+    headers: { origin: BASE, host: HOST_HEADER, [SESSION_HEADER]: token },
+    data: { lang: "en" },
+  });
+  expect(response.status()).toBe(404);
 });
