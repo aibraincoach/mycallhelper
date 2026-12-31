@@ -341,6 +341,16 @@ test.describe("what a visitor sees", () => {
   }
 
   test("session ceiling, Start listening: the connecting failed card", async ({ page }) => {
+    // The fake-device launcher may report permission already granted. This
+    // case exercises the first-time microphone question explicitly.
+    await page.addInitScript(() => {
+      const query = navigator.permissions.query.bind(navigator.permissions);
+      Object.defineProperty(navigator.permissions, "query", {
+        configurable: true,
+        value: (descriptor: PermissionDescriptor) => descriptor.name === "microphone"
+          ? Promise.resolve({ state: "prompt" }) : query(descriptor),
+      });
+    });
     await refuseSessions(page);
     await page.goto(MY_CALLS);
     await waitForHydration(page);
