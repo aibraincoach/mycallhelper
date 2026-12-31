@@ -282,8 +282,9 @@ function writeDump(dir: string, delay: number, repeat: number, rate: number, blo
 
 // Run this file alone, with no other browser open. NO_SINK=1 takes the no-speaker option away, as in
 // Safari and Firefox: on a machine whose speaker is slow to open it must then fail.
-for (const delay of [1500, 2000, 6000]) {
-  test(`every word said while connecting arrives, connection after ${delay} ms`, async ({ playwright, baseURL }, info) => {
+for (const delay of [1500, 2000, 6000, 2001]) {
+  const reconnect = delay === 2001;
+  test(reconnect ? "running call reconnect retains audio during two second hangup" : `every word said while connecting arrives, connection after ${delay} ms`, async ({ playwright, baseURL }, info) => {
     test.setTimeout(90_000);
     const far = await playwright.chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--disable-features=WebRtcHideLocalIpsWithMdns"] });
     const near = await playwright.chromium.launch({
@@ -317,15 +318,19 @@ for (const delay of [1500, 2000, 6000]) {
         sessionStorage.setItem("mch.transcriptionPass", "previous-ended-pass");
         sessionStorage.setItem("mch.transcriptionEndedPass", "previous-ended-pass");
       });
+      let starts = 0;
       await page.route("**/api/transcription/start", async (r) => {
+        starts++;
+        if(reconnect) console.log("RECONNECT_START",starts,r.request().postDataJSON().previousPass);
         if (delay === 2000) expect(r.request().postDataJSON().previousPass).toBe("previous-ended-pass");
         // Simulate the server waiting two seconds for the previous hangup before SDP.
-        await new Promise((x) => setTimeout(x, delay));
+        if (!reconnect || starts === 2) await new Promise((x) => setTimeout(x, reconnect ? 2000 : delay));
+        if (reconnect && starts === 2) expect(r.request().postDataJSON().previousPass).toBe("fake-local-audio-pass-1");
         const offer = r.request().postDataJSON().sdp;
         const answer = await page.evaluate(sdp => (window as any).__answer(sdp), offer);
-        await r.fulfill({ json: { sdp: answer, pass: "fake-local-audio-pass" } });
+        await r.fulfill({ json: { sdp: answer, pass: `fake-local-audio-pass-${starts}` } });
       });
-      await page.route("**/api/transcription/end", r=>r.fulfill({json:{ok:true}}));
+      await page.route("**/api/transcription/end", async r=>{if(reconnect) await new Promise(resolve=>setTimeout(resolve,2000)); await r.fulfill({json:{ok:true}}).catch(()=>{});});
       await page.exposeFunction("__answer", (offer: string) =>
         end.evaluate(async (sdp) => {
           const w = window as any;
@@ -368,17 +373,23 @@ for (const delay of [1500, 2000, 6000]) {
           return pc.localDescription!.sdp;
         }, offer),
       );
-      await page.addInitScript((noOption) => {
+      await page.addInitScript(({noOption,reconnect}) => {
         const w = window as any;
         w.__holderBlocks = [];
         w.__holderRate = 0;
         w.__holderNode = false;
+        if (reconnect) {
+          const RealPC=window.RTCPeerConnection;
+          window.RTCPeerConnection=class extends RealPC { constructor(config?:RTCConfiguration){super(config);w.__nearPC=this;} };
+          w.__drop=()=>{Object.defineProperty(w.__nearPC,"connectionState",{configurable:true,value:"failed"});w.__nearPC.dispatchEvent(new Event("connectionstatechange"));};
+        }
         const OrigNode = window.AudioWorkletNode;
         window.AudioWorkletNode = class extends OrigNode {
           constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
             super(ctx, name, options);
             if (name !== "early-audio") return;
             w.__holderNode = true;
+            if(reconnect) w.__holderBlocks=[];
             const port = this.port;
             let appHandler: ((e: MessageEvent) => void) | null = null;
             Object.defineProperty(port, "onmessage", {
@@ -400,12 +411,21 @@ for (const delay of [1500, 2000, 6000]) {
           const AC = window.AudioContext;
           window.AudioContext = class extends AC { constructor(o?: AudioContextOptions) { super(o?.sampleRate ? { sampleRate: o.sampleRate } : undefined); } } as typeof AudioContext;
         }
-      }, process.env.NO_SINK === "1");
+      }, {noOption:process.env.NO_SINK === "1",reconnect});
       await page.goto(MY_CALLS);
       await waitForHydration(page);
       await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
       await page.goto(`${APP}listening`);
-      await page.waitForTimeout(delay + 12_500);
+      if(reconnect){
+        await expect(page.getByTestId("listening-timer")).toBeVisible({timeout:20000});
+        await page.evaluate(()=>(window as any).__drop());
+        await expect(page.getByTestId("problem-d")).toBeVisible();
+        await page.waitForTimeout(650);
+        await page.getByTestId("listening-try-again").click();
+        await expect(page.getByTestId("problem-d")).toHaveCount(0,{timeout:20000});
+        expect(starts).toBe(2);
+        await page.waitForTimeout(10000);
+      } else await page.waitForTimeout(delay + 12_500);
       expect(await end.evaluate(() => (window as any).failed ?? null), "the far end could unpack everything").toBeNull();
       const tap = await page.evaluate(() => {
         const w = window as any;
@@ -421,6 +441,17 @@ for (const delay of [1500, 2000, 6000]) {
       const input = to24k(inputRaw, tap.rate);
       const output = to24k(outputRaw, tap.rate);
       const farGot = await end.evaluate(() => (window as any).got as number[]);
+      if(reconnect){
+        const exact=holderExact(tap.blocks,tap.rate,openedAt);
+        const voicedBefore=tap.blocks.slice(0,openedAt).filter(b=>b.input && blockRms(b.input)>0.01).length;
+        const voicedOut=tap.blocks.filter(b=>blockRms(b.output)>0.01).length;
+        console.log("RECONNECT_AUDIO",JSON.stringify({openedAt,voicedBefore,voicedOut,exact,farSamples:farGot.length}));
+        expect(voicedBefore).toBeGreaterThan(0);
+        expect(exact.ok,exact.why).toBe(true);
+        expect(voicedOut).toBeGreaterThanOrEqual(voicedBefore);
+        expect(farGot.length).toBeGreaterThan(24000);
+        return;
+      }
       const fromRecording = arrivals(input);
       const held = kept(input, output);
       const farHeld = kept(output, farGot);
