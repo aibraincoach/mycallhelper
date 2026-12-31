@@ -264,3 +264,17 @@ test("session usage measurement completes independently of a departing requester
     if(secret===undefined)delete process.env.SESSION_SECRET;else process.env.SESSION_SECRET=secret;
   }
 });
+
+test("session usage measurement exposes only a safe error code",async()=>{
+  const clock=fakeClock();
+  const socket=new FakeSocket();
+  const answer=watchSession({callId:"test",until:1000,connect:()=>socket,hangup:async()=>200,probeCommit:false,...clock});
+  socket.open();
+  for(const code of ["invalid_request_error","Private Code","CAPITAL","x".repeat(81)]){
+    socket.event({type:"error",error:{code,message:"private words",param:"private param",event_id:"private event"}});
+  }
+  await clock.advance(4000);
+  const result=await answer;
+  expect(result.events.map(event=>event.code)).toEqual(["invalid_request_error",undefined,undefined,undefined]);
+  expect(JSON.stringify(result)).not.toContain("private");
+});

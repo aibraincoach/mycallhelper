@@ -6,7 +6,7 @@ export interface SessionSocket extends EventTarget {
   send(message: string): void;
   close(): void;
 }
-type EventRecord = { type: string; atMs: number; seconds?: number; bytes: number };
+type EventRecord = { type: string; atMs: number; seconds?: number; bytes: number; code?: string };
 type WatchOptions = {
   callId: string;
   until: number;
@@ -107,7 +107,9 @@ export async function watchSession(options: WatchOptions): Promise<MeasurementRe
     } catch { void finish("invalid_event"); return; }
     const type = typeof value.type === "string" && /^[a-z_.]{1,80}$/.test(value.type) ? value.type : "other";
     const seconds = counter.record(value);
-    if (events.length < 400) events.push({ type, atMs: Math.max(0, now() - started), bytes: Buffer.byteLength(data), ...(seconds === undefined ? {} : {seconds}) });
+    const error = value.error as {code?: unknown} | undefined;
+    const code = type === "error" && typeof error?.code === "string" && /^[a-z0-9_]{1,80}$/.test(error.code) ? error.code : undefined;
+    if (events.length < 400) events.push({ type, atMs: Math.max(0, now() - started), bytes: Buffer.byteLength(data), ...(seconds === undefined ? {} : {seconds}), ...(code === undefined ? {} : {code}) });
     else extraEvents++;
     if (type === "input_audio_buffer.committed" && !finishing) {
       committed++;
