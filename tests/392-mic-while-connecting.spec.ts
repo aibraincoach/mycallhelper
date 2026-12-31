@@ -51,7 +51,7 @@ test.describe("a microphone that stops while connecting", () => {
     expect(states[0]).toBe("ended");
   });
 
-  test("a live microphone still blames a failed start on the internet", async ({ page }) => {
+  test("a live microphone shows the answered server fault", async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await installFakeCall(page);
@@ -63,7 +63,7 @@ test.describe("a microphone that stops while connecting", () => {
     await page.goto(`${APP}listening`);
     const failed = page.getByTestId("listen-connect-failed");
     await expect(failed).toBeVisible({ timeout: 15_000 });
-    await expect(failed).toContainText("Check your internet, then press Try again.");
+    await expect(failed).toContainText("Something went wrong on our side. Please try again in a few minutes. If you're on a call now and something feels wrong, please hang up and call back on a number you trust.");
     await expect(failed).not.toContainText("The microphone stopped");
   });
 

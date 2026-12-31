@@ -9,6 +9,7 @@
 
 import { ensureSession } from "@/lib/session/client";
 import type { Lang } from "@/lib/i18n";
+import { TranscriptionNoAnswer, TranscriptionStartRefusal } from "@/lib/transcription/server-client";
 import { EARLY_AUDIO_LOST, startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
 import { holdEarlyAudio, type EarlyAudio } from "./early-audio";
 import { createHearingMonitor, type Hearing } from "./hearing";
@@ -354,6 +355,7 @@ export async function startListening(
     // Issue 415: a session that never started owns nothing; the hold empties here
     // so neither the held nor the flowing sound plays into the next attempt.
     early?.close();
+    if (error instanceof TranscriptionStartRefusal || error instanceof TranscriptionNoAnswer) throw error;
     throw new Error("transcription session failed to start");
   }
 

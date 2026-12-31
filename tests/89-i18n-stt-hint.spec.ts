@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
-import { POST as secretRoute } from "../app/api/transcription/secret/route";
+import { POST as startRoute } from "../app/api/transcription/start/route";
 import { resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
 import { transcriptionSessionBody, TRANSCRIPTION_MODEL } from "../lib/server/realtime-secret";
@@ -9,8 +9,7 @@ import { MCH_TEST_BASE, MCH_TEST_HOST_HEADER } from "./test-server";
 
 // Slice 49 (issue 14), phase (b): the speech-to-text language hint, proved without a
 // paid call (PLAN "Other cost points": the live fr/es sample is dropped).
-// 1. The browser: a French or Spanish call sends {lang} to our secret route; English
-//    sends the same empty POST as before.
+// 1. The browser: a French or Spanish call sends {lang} to our start route alongside the SDP offer.
 // 2. The server: our route turns it into audio.input.transcription.languages in the
 //    client_secrets body (OpenAI is stubbed in-process; nothing leaves the machine).
 
@@ -69,20 +68,20 @@ test("route: {lang} from the browser reaches OpenAI's client_secrets body (stubb
   const realKey = process.env.OPENAI_API_KEY;
   process.env.OPENAI_API_KEY = "stub-not-a-key";
   globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    if (String(_url).endsWith("/calls")) return new Response("v=0 answer", {status:201, headers:{Location:"/v1/realtime/calls/rtc_test"}});
     sent.push(JSON.parse(String(init?.body)));
     return new Response(JSON.stringify({ value: "stub-secret", expires_at: 0 }), { status: 200 });
   }) as typeof fetch;
   try {
     for (const [body, expected] of [
-      [JSON.stringify({ lang: "fr" }), "fr"],
-      [JSON.stringify({ lang: "es" }), "es"],
-      ["", undefined],
-      [JSON.stringify({ lang: "de" }), undefined],
-      ["not json", undefined],
+      [JSON.stringify({ sdp:"v=0 test", lang: "fr" }), "fr"],
+      [JSON.stringify({ sdp:"v=0 test", lang: "es" }), "es"],
+      [JSON.stringify({sdp:"v=0 test"}), undefined],
+      [JSON.stringify({ sdp:"v=0 test", lang: "de" }), undefined],
     ] as const) {
       resetPaidRouteBucketsForTests();
-      const res = await secretRoute(
-        new Request(`${MCH_TEST_BASE}/api/transcription/secret`, {
+      const res = await startRoute(
+        new Request(`${MCH_TEST_BASE}/api/transcription/start`, {
           method: "POST",
           headers: { host: MCH_TEST_HOST_HEADER, origin: MCH_TEST_BASE, "content-type": "application/json", [SESSION_HEADER]: mintSessionToken(Date.now(), SECRET).token },
           body,

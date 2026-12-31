@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
-import { POST as secretRoute } from "../app/api/transcription/secret/route";
+import { POST as startRoute } from "../app/api/transcription/start/route";
 import {
   guardPaidRoute,
   PAID_ROUTE_HOURLY_CEILING,
@@ -175,12 +175,13 @@ function routes(): Route[] {
           const realFetch = globalThis.fetch;
           const realKey = process.env.OPENAI_API_KEY;
           process.env.OPENAI_API_KEY = "stub-not-a-key";
-          globalThis.fetch = (async () => {
+          globalThis.fetch = (async (url) => {
+            if (String(url).endsWith("/calls")) return new Response("v=0 answer", {status:201, headers:{Location:"/v1/realtime/calls/rtc_test"}});
             secret += 1;
             return new Response(JSON.stringify({ value: "stub-secret", expires_at: 0 }), { status: 200 });
           }) as typeof fetch;
           try {
-            return await secretRoute(paidRequest("transcription/secret", "", when));
+            return await startRoute(paidRequest("transcription/start", JSON.stringify({sdp:"v=0 test"}), when));
           } finally {
             globalThis.fetch = realFetch;
             if (realKey === undefined) delete process.env.OPENAI_API_KEY;
@@ -364,7 +365,8 @@ test.describe("what a visitor sees", () => {
     await page.getByRole("button", { name: "Allow the microphone" }).click();
     const failed = page.getByTestId("listen-connect-failed");
     await expect(failed).toBeVisible({ timeout: 15_000 });
-    await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
+    await expect(failed.getByRole("heading")).toHaveText("I can't start listening right now");
+    await expect(failed).toContainText("A lot of people are using My Call Helper at the moment.");
     await expect(page.getByTestId("connect-try-again")).toBeVisible();
   });
 
@@ -374,7 +376,8 @@ test.describe("what a visitor sees", () => {
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click({ timeout: 60_000 });
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
+    await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("I can't start the practice call right now");
+    await expect(page.getByTestId("problem-d")).toContainText("A lot of people are using My Call Helper at the moment. Please try again later.");
   });
 
   test("Astra ceiling mid-call: the listening problem shows and clears; notes kept and keep arriving; a STOP on screen stays", async ({ page }) => {

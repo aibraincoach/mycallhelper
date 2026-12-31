@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, test } from "./fixtures";
-import { POST as secret } from "../app/api/transcription/secret/route";
+import { POST as start } from "../app/api/transcription/start/route";
 import { POST as check } from "../app/api/check/route";
 import { POST as summary } from "../app/api/summary/route";
 import { mintSessionToken } from "../lib/server/deploy-gate/session-token";
@@ -27,6 +27,7 @@ test("all three routes send the same derived safety identifier", async () => {
   const captured: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
   globalThis.fetch = async (url, init) => {
     const address = String(url);
+    if (address.endsWith("/calls")) return new Response("v=0 answer", {status:201, headers:{Location:"/v1/realtime/calls/rtc_test"}});
     captured.push({ url: address, headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
     if (address === "https://api.openai.com/v1/realtime/client_secrets") return Response.json({ value: "stub-secret", expires_at: 0 });
     if (address === "https://api.fireworks.ai/inference/v1/chat/completions") {
@@ -59,7 +60,7 @@ test("all three routes send the same derived safety identifier", async () => {
       resetPaidRouteBucketsForTests();
       captured.length = 0;
       for (const [path, route, body] of [
-        ["transcription/secret", secret, {}],
+        ["transcription/start", start, {sdp:"v=0 test"}],
         ["check", check, { text: "Hello", lastLevel: "ok", seq: 1 }],
         ["summary", summary, { text: "Hello" }],
       ] as const) {
@@ -72,7 +73,7 @@ test("all three routes send the same derived safety identifier", async () => {
         const responseBody = await response.text();
         expect(responseBody).not.toContain(expected);
         expect(responseBody).not.toContain(nonce);
-        if (path === "transcription/secret") expect(JSON.parse(responseBody)).toEqual({ value: "stub-secret" });
+        if (path === "transcription/start") expect(JSON.parse(responseBody)).toEqual({ sdp: "v=0 answer", pass: expect.any(String) });
       }
       const realtime = captured.find(c => c.url.endsWith("client_secrets"))!;
       expect.soft(realtime.headers.get("OpenAI-Safety-Identifier")).toBe(expected);
@@ -118,7 +119,7 @@ test("all three routes send the same derived safety identifier", async () => {
     expect(captured.every(c => c.url.includes("fireworks"))).toBe(true);
     expect(captured.map(c => c.body)).toEqual(nexusBefore);
     captured.length = 0;
-    for (const route of [secret, check, summary]) {
+    for (const route of [start, check, summary]) {
       const refused = await route(new Request(MCH_TEST_BASE, {
         method: "POST",
         headers: { host: MCH_TEST_HOST_HEADER, origin: MCH_TEST_BASE, "x-mch-session": "bad-pass", "x-mch-safety-session": nonce },
@@ -144,7 +145,7 @@ for (const withoutRandomUUID of [false, true]) {
     const seen: (string | undefined)[] = [];
     let passes = 0;
     await page.route("**/api/session", route => route.fulfill({ json: { token: "test-pass-" + ++passes, expiresAt: Date.now() + 600000 } }));
-    await page.route(/\/api\/(transcription\/secret|check|summary|helper-email)$/, route => {
+    await page.route(/\/api\/(transcription\/start|check|summary|helper-email)$/, route => {
       seen.push(route.request().headers()["x-mch-safety-session"]);
       expect(route.request().postData()).toBe("{}");
       return route.fulfill({ status: seen.length === 1 ? 401 : 200, json: {} });
@@ -155,7 +156,7 @@ for (const withoutRandomUUID of [false, true]) {
       const sessionFetch = (window as unknown as { __myCallHelperSessionFetch: typeof fetch }).__myCallHelperSessionFetch;
       await sessionFetch(path, { method: "POST", body: "{}" });
     }, path);
-    for (const route of ["transcription/secret", "check", "summary", "helper-email"]) await send("/api/" + route);
+    for (const route of ["transcription/start", "check", "summary", "helper-email"]) await send("/api/" + route);
     expect(seen[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(seen.slice(0, 4)).toEqual(Array(4).fill(seen[0]));
     expect(seen[4]).toBeUndefined();
@@ -194,14 +195,14 @@ for (const failure of ["missing crypto", "missing methods", "throwing randomUUID
     await page.route("**/api/session", route => route.fulfill({
       json: { token: "test-pass", expiresAt: Date.now() + 600000 },
     }));
-    await page.route(/\/api\/(transcription\/secret|check|summary)$/, route => {
+    await page.route(/\/api\/(transcription\/start|check|summary)$/, route => {
       seen.push(route.request().headers()["x-mch-safety-session"]);
       expect(route.request().headers()["x-mch-session"]).toBe("test-pass");
       return route.fulfill({ json: { ok: true } });
     });
     await page.goto("/my-calls");
     await waitForHydration(page);
-    for (const path of ["transcription/secret", "check", "summary"]) {
+    for (const path of ["transcription/start", "check", "summary"]) {
       const result = await page.evaluate(async path => {
         const sessionFetch = (window as unknown as { __myCallHelperSessionFetch: typeof fetch }).__myCallHelperSessionFetch;
         const response = await sessionFetch("/api/" + path, { method: "POST", body: "{}" });
@@ -262,7 +263,7 @@ test("Astra-only calls redact echoed IDs and legacy direct calls omit them", asy
     console.error = (...args) => { logs.push(args.join(" ")); };
     const pass = mintSessionToken();
     for (const [route, body, status] of [
-      [secret, {}, 502],
+      [start, {sdp:"v=0 test"}, 502],
       [check, { text: "Hello", lastLevel: "ok", seq: 1 }, 503],
       [summary, { text: "Hello" }, 503],
     ] as const) {
@@ -276,7 +277,7 @@ test("Astra-only calls redact echoed IDs and legacy direct calls omit them", asy
     }
     expect(logs.join("\n")).not.toContain(safetyId);
     expect(logs.join("\n")).not.toContain(nonce);
-    expect(logs.join("\n")).toContain("client_secrets HTTP 400: provider refused [redacted]");
+    expect(logs.join("\n")).not.toContain("provider refused");
   } finally {
     globalThis.fetch = realFetch;
     console.log = realLog;

@@ -1,5 +1,7 @@
 import { rememberCallPass, callPassHeaders } from "./call-pass-client";
 import type { Lang } from "@/lib/i18n";
+import { appResponseRefusal, TranscriptionNoAnswer, TranscriptionStartRefusal } from "@/lib/session/response-error";
+export { TranscriptionNoAnswer, TranscriptionStartRefusal, type StartRefusal } from "@/lib/session/response-error";
 import { sessionFetch } from "@/lib/session/client";
 
 export const START_ROUTE = "/api/transcription/start";
@@ -45,11 +47,17 @@ export async function openServerTranscription(sdp: string, lang: Lang = "en", si
       headers:{"Content-Type":"application/json", ...callPassHeaders(callId ?? undefined)},
       body:JSON.stringify({sdp, lang, ...(previousPass ? {previousPass} : {})}),
       signal:controller.signal,
+    }).catch(error => {
+      if (error instanceof TranscriptionStartRefusal || error instanceof TranscriptionNoAnswer) throw error;
+      throw new TranscriptionNoAnswer();
     });
-    if (!response.ok) {
+    if (!response.ok || response.redirected) {
       if (response.status === 400 && previousPass) clearPass(previousPass);
-      throw new Error("Transcription start failed");
+      const refusal = await appResponseRefusal(response);
+      if (refusal) throw new TranscriptionStartRefusal(refusal);
+      throw new TranscriptionNoAnswer();
     }
+    if (/text\/html/i.test(response.headers.get("content-type") ?? "")) throw new TranscriptionNoAnswer();
     const result = await response.json() as {sdp?: unknown; pass?: unknown};
     if (typeof result.pass !== "string" || !result.pass || result.pass.length > 1024) throw new Error("Invalid transcription pass");
     if (typeof result.sdp !== "string" || !result.sdp.startsWith("v=0") || signal?.aborted || generation !== newestStart) {

@@ -6,9 +6,11 @@ import { NotHearingMark } from "@/components/NotHearingMark";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import { cardReason, type LevelState } from "@/lib/listening/level";
+import { earlyEndCopy, startRefusalCopy } from "@/lib/listening/start-refusal-copy";
+import type { StartRefusal } from "@/lib/transcription/server-client";
 import { problemsCopy, type ListeningProblemKind } from "@/lib/listening/problems";
 import { en } from "@/lib/i18n";
-import { useT } from "@/lib/i18n/react";
+import { useLang, useT } from "@/lib/i18n/react";
 import { HelpSheet } from "./HelpSheet";
 
 // The words are in lib/i18n/en.ts (listening.advice); these names stay for the code that uses them.
@@ -38,14 +40,14 @@ export type StopEmailUi =
  */
 /** Slice 48 (issue 144): f, the phone cut the microphone off, follows the same rules as c and d. */
 export type ListeningProblem =
-  | { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean }
+  | { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean; refusal?: StartRefusal; refusalRestart?: boolean; practice?: boolean }
   /** Slice 37 Part B (B3): listening stopped itself; the same slot, never "Something went wrong". */
   | { kind: "stopped"; reason: "max" | "quiet" | "closed"; busy: boolean; onStartAgain: () => void }
   | null;
 
 export type AfterCallUi = { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean; waiting?: boolean };
 
-type Recovery = { busy: boolean; onTryAgain: () => void };
+type Recovery = { busy: boolean; onTryAgain: () => void; refusal?: StartRefusal; refusalRestart?: boolean; practice?: boolean };
 
 type Props = {
   state: LevelState;
@@ -93,17 +95,18 @@ function SayThis() {
 
 function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
   const t = useT();
+  const lang = useLang();
   if (problem.kind === "stopped") {
     const words = t.listening.sessionStopped;
     return (
       <Card tone="plain" data-testid="session-stopped" data-reason={problem.reason}>
         <h2 tabIndex={-1}>{words.title}</h2>
-        <p>{problem.reason === "quiet" ? words.quiet : words.max}</p>
+        <p>{problem.reason === "quiet" ? words.quiet : problem.reason === "closed" && lang === "en" ? earlyEndCopy : words.max}</p>
         {problem.reason !== "quiet" && <p className="v5-call-small">{words.trust}</p>}
       </Card>
     );
   }
-  const copy = problemsCopy(t)[problem.kind];
+  const copy = problem.refusal ? startRefusalCopy(problem.refusal, !!problem.refusalRestart, !!problem.practice) : problemsCopy(t)[problem.kind];
   return (
     <Card tone="plain" data-testid={`problem-${problem.kind}`}>
       <h2 tabIndex={-1}>{copy.title}</h2>

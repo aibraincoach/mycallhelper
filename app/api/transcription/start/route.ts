@@ -16,10 +16,10 @@ export async function POST(request: Request): Promise<Response> {
   let input: { sdp?: unknown; lang?: unknown; previousPass?: unknown };
   try {
     const body = await readJsonBody(request, MAX_BODY);
-    if (!body.ok) return new Response(null, { status: body.status, headers: noStore });
+    if (!body.ok) return Response.json({ok:false,error:body.status===413?"too_long":"bad_request"}, {status:body.status,headers:noStore});
     input = body.value as typeof input;
-    if (!input || typeof input.sdp !== "string" || !input.sdp.startsWith("v=0")) return new Response(null, { status: 400, headers: noStore });
-  } catch { return new Response(null, { status: 400, headers: noStore }); }
+    if (!input || typeof input.sdp !== "string" || !input.sdp.startsWith("v=0")) return Response.json({ok:false,error:"bad_request"}, {status:400,headers:noStore});
+  } catch { return Response.json({ok:false,error:"bad_request"}, {status:400,headers:noStore}); }
   const lang = input.lang === "fr" || input.lang === "es" ? input.lang : "en";
   try {
     const previous = input.previousPass === undefined ? null : verifyCallPass(input.previousPass);
