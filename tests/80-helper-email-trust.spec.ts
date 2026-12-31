@@ -296,6 +296,7 @@ test.describe("route: Resend mocked", () => {
     for (const k of KEYS) delete env[k];
     env.HELPER_EMAIL_ENABLED = "on";
     env.RESEND_API_KEY = "test-key";
+    env.SESSION_SECRET = "test-helper-email-session-secret";
     resetPaidRouteBucketsForTests();
     resetHelperEmailCapsForTests();
   });

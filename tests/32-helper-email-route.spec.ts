@@ -38,13 +38,19 @@ function authedRequest(body: object, origin = MCH_TEST_BASE) {
 
 let resendCalls = 0;
 
+let previousSessionSecret: string | undefined;
 test.beforeEach(() => {
+  previousSessionSecret = process.env.SESSION_SECRET;
   resetPaidRouteBucketsForTests();
   resetHelperEmailCapsForTests();
   resendCalls = 0;
   process.env.SESSION_SECRET = SECRET;
   process.env.HELPER_EMAIL_ENABLED = "on";
   process.env.RESEND_API_KEY = "test-key";
+});
+test.afterEach(() => {
+  if (previousSessionSecret === undefined) delete process.env.SESSION_SECRET;
+  else process.env.SESSION_SECRET = previousSessionSecret;
 });
 
 test("compose route: demo returns 403 without Resend fetch", async () => {

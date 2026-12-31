@@ -35,13 +35,19 @@ const HOUR = Date.UTC(2026, 11, 18, 10, 0, 0);
 let ipSeq = 0;
 const freshIp = () => `198.51.100.${(ipSeq = (ipSeq % 250) + 1)}`;
 
+let previousSessionSecret: string | undefined;
 test.beforeEach(() => {
+  previousSessionSecret = process.env.SESSION_SECRET;
   process.env.SESSION_SECRET = SECRET;
   process.env.HELPER_EMAIL_ENABLED = "on";
   process.env.RESEND_API_KEY = "test-key";
   resetPaidRouteBucketsForTests();
   resetHelperEmailCapsForTests();
   resetAlarmsForTests();
+});
+test.afterEach(() => {
+  if (previousSessionSecret === undefined) delete process.env.SESSION_SECRET;
+  else process.env.SESSION_SECRET = previousSessionSecret;
 });
 
 function paidRequest(path: string, body: string, at: number): Request {

@@ -66,35 +66,42 @@ test.describe("R3 helper name: emoji and 5,000 characters", () => {
   });
 
   test("the helper-email route counts code points: an 80-emoji name is sent whole, 81 is refused", async () => {
-    process.env.HELPER_EMAIL_ENABLED = "on";
-    process.env.RESEND_API_KEY = "test-key";
-    resetPaidRouteBucketsForTests();
-    resetHelperEmailCapsForTests();
-    const sent: string[] = [];
-    const fetchImpl = ((_url: string, init?: RequestInit) => {
-      sent.push(String(init?.body ?? ""));
-      return Promise.resolve(new Response(JSON.stringify({ id: "x" }), { status: 200 }));
-    }) as unknown as typeof fetch;
-    const body = (name: string, callId: string) => ({
-      callId,
-      trigger: "stop",
-      demo: false,
-      helper: { name, email: "delivered@resend.dev" },
-      call: { startTime: new Date().toISOString(), verdict: "stop", reasons: [] },
-    });
-    const req = (b: object) =>
-      new Request(`${MCH_TEST_BASE}/api/helper-email`, {
-        method: "POST",
-        headers: { host: MCH_TEST_HOST_HEADER, origin: MCH_TEST_BASE, "content-type": "application/json" },
-        body: JSON.stringify(b),
+    const previousSessionSecret = process.env.SESSION_SECRET;
+    process.env.SESSION_SECRET = "test-helper-email-session-secret";
+    try {
+      process.env.HELPER_EMAIL_ENABLED = "on";
+      process.env.RESEND_API_KEY = "test-key";
+      resetPaidRouteBucketsForTests();
+      resetHelperEmailCapsForTests();
+      const sent: string[] = [];
+      const fetchImpl = ((_url: string, init?: RequestInit) => {
+        sent.push(String(init?.body ?? ""));
+        return Promise.resolve(new Response(JSON.stringify({ id: "x" }), { status: 200 }));
+      }) as unknown as typeof fetch;
+      const body = (name: string, callId: string) => ({
+        callId,
+        trigger: "stop",
+        demo: false,
+        helper: { name, email: "delivered@resend.dev" },
+        call: { startTime: new Date().toISOString(), verdict: "stop", reasons: [] },
       });
-    const eighty = "😀".repeat(80);
-    const ok = await handleHelperEmailRequest(req(body(eighty, `call-${Date.now()}-emoji80`)), "k", { fetchImpl, log: () => {} });
-    expect(ok.status).toBe(200);
-    expect(sent).toHaveLength(1);
-    const tooLong = await handleHelperEmailRequest(req(body("😀".repeat(81), `call-${Date.now()}-emoji81`)), "k", { fetchImpl, log: () => {} });
-    expect(tooLong.status).toBe(400);
-    expect(sent).toHaveLength(1);
+      const req = (b: object) =>
+        new Request(`${MCH_TEST_BASE}/api/helper-email`, {
+          method: "POST",
+          headers: { host: MCH_TEST_HOST_HEADER, origin: MCH_TEST_BASE, "content-type": "application/json" },
+          body: JSON.stringify(b),
+        });
+      const eighty = "😀".repeat(80);
+      const ok = await handleHelperEmailRequest(req(body(eighty, `call-${Date.now()}-emoji80`)), "k", { fetchImpl, log: () => {} });
+      expect(ok.status).toBe(200);
+      expect(sent).toHaveLength(1);
+      const tooLong = await handleHelperEmailRequest(req(body("😀".repeat(81), `call-${Date.now()}-emoji81`)), "k", { fetchImpl, log: () => {} });
+      expect(tooLong.status).toBe(400);
+      expect(sent).toHaveLength(1);
+    } finally {
+      if (previousSessionSecret === undefined) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = previousSessionSecret;
+    }
   });
 });
 

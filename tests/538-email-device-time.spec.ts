@@ -14,13 +14,14 @@ const R_CODE = { quote: "Read me the code we just texted you", why: "That code u
 
 test.describe("route: the device time", () => {
   const env = process.env as Record<string, string | undefined>;
-  const KEYS = ["HELPER_EMAIL_ENABLED", "RESEND_API_KEY"] as const;
+  const KEYS = ["HELPER_EMAIL_ENABLED", "RESEND_API_KEY", "SESSION_SECRET"] as const;
   let saved: Record<string, string | undefined> = {};
 
   test.beforeEach(() => {
     saved = Object.fromEntries(KEYS.map((k) => [k, env[k]]));
     env.HELPER_EMAIL_ENABLED = "on";
     env.RESEND_API_KEY = "test-key";
+    env.SESSION_SECRET = "test-helper-email-session-secret";
     resetPaidRouteBucketsForTests();
     resetHelperEmailCapsForTests();
   });
