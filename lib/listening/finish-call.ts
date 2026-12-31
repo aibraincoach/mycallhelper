@@ -125,6 +125,14 @@ export function trackEndingSave(
   });
 }
 
+/** A final check may raise the warning while its words are still being saved. */
+export function updateEndingOutcome(callId: string, outcome: EndingOutcome): void {
+  const tracked = endingSaves.get(callId);
+  if (tracked?.result.status !== "pending") return;
+  tracked.result = { ...tracked.result, outcome };
+  notify();
+}
+
 /** Claim before sending a request, even when two views open the same call. */
 export function claimEndingSummary(callId: string, explicit = false): boolean {
   const tracked = endingSaves.get(callId);

@@ -135,8 +135,11 @@ async function sendOnce(
   // Issue 334: a STOP is urgent. Use a fresh record when it answers promptly
   // (including a saved send); otherwise send once from the in-memory call.
   // A late read cannot start another send: this race settles only once.
-  const read = getCall(call.id);
-  const fresh = (await (trigger === "stop" ? stopStorage(read) : read)) ?? call;
+  const read = getCall(call.id).then(record => record ?? null);
+  const stored = await (trigger === "stop" ? stopStorage(read) : read);
+  // A deleted call must never be resurrected by a late STOP.
+  if (stored === null) return skipped;
+  const fresh = stored ?? call;
   if (fresh.helperEmailedAt) return { ...skipped, sentAt: fresh.helperEmailedAt };
   // Recheck the stored failure marker after the fresh read. A stale page
   // must not send a partial summary; live STOP delivery still takes priority.

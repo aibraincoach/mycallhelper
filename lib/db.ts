@@ -58,6 +58,8 @@ export type CallRecord = {
   hungUp: boolean;
   /** Set when the summary route failed after listening ended. */
   summaryFailed?: boolean;
+  /** Stop was pressed, final transcription/check/save may still be incomplete. */
+  endingPending?: number | false;
   /** Issue 378: a check answered during the call. Missing: no check answered (never checked). */
   checked?: boolean;
   /** Length of the finished text when the last answered check was sent. Missing on older records. */
@@ -279,7 +281,7 @@ export async function deleteCall(id: string): Promise<void> {
 
 /** Issue 394: a call still going in another tab is left alone. */
 export function callIsStillRunning(call: CallRecord, now: number): boolean {
-  return !hasEndingSave(call.id) && call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
+  return !call.endingPending && !hasEndingSave(call.id) && call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
 }
 
 /** Issue 394: delete every saved call that is not still running. Helper and settings stay. */
@@ -372,12 +374,22 @@ export function callSegments(call: Pick<CallRecord, "segments" | "fullText">): C
 }
 
 /** Record how long the call was, in seconds (when listening stops). */
+/** Persist the actual end at the press, before waiting for providers or storage. */
+export async function beginEndingCall(callId: string, endedAt: number, hungUp: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...normalizeCall(existing), endingPending: endedAt, hungUp });
+  await txDone(tx);
+}
+
 export async function setCallLength(callId: string, lengthSeconds: number): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...normalizeCall(existing), length: Math.max(0, Math.round(lengthSeconds)) });
+  if (existing) store.put({ ...normalizeCall(existing), length: Math.max(0, Math.round(lengthSeconds)), endingPending: false });
   await txDone(tx);
 }
 

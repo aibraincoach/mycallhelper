@@ -13,6 +13,7 @@ export function summaryUrl(callId: string): string {
 export type EndCallListen = {
   callId: string;
   startedAt: number;
+  endedAt?: number;
   finish: () => Promise<void>;
   close: () => void;
   stopSource: () => void;
@@ -46,7 +47,7 @@ export async function endCall(input: {
     },
     pending: listen.pending,
     setLength: async () => {
-      await setCallLength(listen.callId, (Date.now() - listen.startedAt) / 1000);
+      await setCallLength(listen.callId, ((listen.endedAt ?? Date.now()) - listen.startedAt) / 1000);
     },
   });
   clearActiveSession();

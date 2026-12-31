@@ -110,7 +110,13 @@ export function CallScreen() {
   const pendingWords = endingSave.status === "pending";
   const incompleteWords = pendingWords || wordsFailed;
   const call = useMemo(() => {
-    if (!storedCall || endingSave.status === "saved") return storedCall;
+    if (!storedCall) return storedCall;
+    if (endingSave.status === "saved") {
+      // A completed in-document operation can still have a failed metadata
+      // write. Its real transcript and check are available for the existing retry.
+      return storedCall.endingPending && hasEndingSave(storedCall.id)
+        ? { ...storedCall, endingPending: false as const } : storedCall;
+    }
     const outcome = { ...storedCall, ...endingSave.outcome };
     return endingSave.status === "words-failed"
       ? { ...outcome, checked: false, checkedUpTo: 0, summaryFailed: true }
@@ -440,7 +446,7 @@ export function CallScreen() {
         finish();
         return;
       }
-      if (lostCallWords(record)) {
+      if ((record.endingPending && !hasEndingSave(id)) || lostCallWords(record)) {
         setCall(record);
         finish();
         return;

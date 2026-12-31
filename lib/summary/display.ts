@@ -79,7 +79,7 @@ export function shownVerdict(call: ShownCall): Verdict {
  * calls a check answered (checked). Old calls with no summary and verdict ok show as unchecked.
  */
 export function uncheckedCall(
-  call: Pick<CallRecord, "verdict" | "falseAlarm" | "summaryFailed" | "checked" | "checkedUpTo" | "fullText" | "notes">,
+  call: Pick<CallRecord, "verdict" | "falseAlarm" | "summaryFailed" | "checked" | "checkedUpTo" | "fullText" | "notes" | "endingPending">,
   writing = false,
 ): boolean {
   // The summary is still being written: no verdict card yet, only the writing state.
@@ -88,7 +88,7 @@ export function uncheckedCall(
   if (lostCallWords(call)) return true;
   if (heardNothing(call)) return false;
   if (call.checked === true) return false;
-  return call.summaryFailed !== false;
+  return !!call.endingPending || call.summaryFailed !== false;
 }
 
 /**
@@ -98,14 +98,15 @@ export function uncheckedCall(
  * stays fully checked, because that reach was never recorded.
  */
 export function partlyChecked(
-  call: Pick<CallRecord, "verdict" | "falseAlarm" | "summaryFailed" | "checked" | "checkedUpTo" | "fullText" | "notes">,
+  call: Pick<CallRecord, "verdict" | "falseAlarm" | "summaryFailed" | "checked" | "checkedUpTo" | "fullText" | "notes" | "endingPending">,
   writing = false,
 ): boolean {
   if (writing) return false;
   if (shownVerdict(call) !== "ok") return false;
   if (heardNothing(call)) return false;
-  if (call.summaryFailed === false) return false;
   if (call.checked !== true) return false;
+  if (call.endingPending) return true;
+  if (call.summaryFailed === false) return false;
   if (call.checkedUpTo === undefined || call.checkedUpTo >= call.fullText.length) return false;
   return true;
 }

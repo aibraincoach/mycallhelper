@@ -2,10 +2,10 @@
 
 import { claimWakeTip } from "@/lib/privacy/visit";
 
-import { trackEndingSave } from "@/lib/listening/finish-call";
+import { hasEndingSave, trackEndingSave, updateEndingOutcome } from "@/lib/listening/finish-call";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
+import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, beginEndingCall, type CallRecord, type CallSegment } from "@/lib/db";
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
@@ -109,7 +109,7 @@ async function activeCall(): Promise<{ existing: CallRecord | undefined; resumab
   if (!activeId) return null;
   const existing = (await getCall(activeId)) ?? undefined;
   // Issue 148: a call idle for a while is over; start a new one (the old one stays on My calls).
-  return { existing, resumable: !!existing && !existing.demo && canResumeCall(existing, Date.now()) };
+  return { existing, resumable: !!existing && !existing.demo && !existing.endingPending && canResumeCall(existing, Date.now()) };
 }
 
 /** Issue 166: a reload during a live call may reopen the microphone without a new press. */
@@ -358,6 +358,8 @@ export function ListeningScreen() {
   const sourceRef = useRef<AudioSource | null>(null);
   const listeningRef = useRef<Listening | null>(null);
   const savingRef = useRef(false);
+  const departedRef = useRef(false);
+  const sendStopEmailRef = useRef<() => void>(() => {});
   // Issue 397: the sample recording ended. Take the last words, then close the session.
   // The screen stays as it is; the person still ends the sample with I hung up or Stop.
   const sampleEndedRef = useRef<(source: AudioSource) => Promise<void>>(async () => {});
@@ -422,7 +424,7 @@ export function ListeningScreen() {
   };
   const writesRef = useRef(newListeningWrites());
   const [noteSaveFailed, setNoteSaveFailed] = useState(false);
-  const noteSaved = useCallback((saved: boolean) => setNoteSaveFailed(!saved), []);
+  const noteSaved = useCallback((saved: boolean) => { if (!departedRef.current) setNoteSaveFailed(!saved); }, []);
   const wakeRef = useRef<WakeLockSentinelLike | null>(null);
   // The in-call check (#21): running text refs + the check client.
   const textRef = useRef("");
@@ -550,14 +552,16 @@ export function ListeningScreen() {
           partialRef.current = "";
           const atSeconds = Math.max(0, Math.round((Date.now() - Date.parse(call.startTime)) / 1000));
           segmentsRef.current = [...segmentsRef.current, { at: atSeconds, text: clean }];
-          setSegments(segmentsRef.current);
-          setPartial("");
+          if (!departedRef.current) {
+            setSegments(segmentsRef.current);
+            setPartial("");
+          }
           // Write-through per piece: a reload or crash loses at most this piece.
           void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved, "words");
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock runs from the first words.
-          armCheckWait();
+          if (!savingRef.current && !departedRef.current) armCheckWait();
         },
         onPartial: (_id: string, live: string) => {
           if (!current()) return;
@@ -566,7 +570,7 @@ export function ListeningScreen() {
           // The in-progress turn is part of the running text the check sees.
           checkRef.current?.updateText(runningText(), false, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock starts on the first partial words too.
-          if (partialRef.current) armCheckWait();
+          if (partialRef.current && !savingRef.current && !departedRef.current) armCheckWait();
         },
         // Issue 199's stale-session guard first (a superseded session can't seed the next
         // reconnect), then issue 197's seeding: the state on screen, for the next monitor.
@@ -873,6 +877,7 @@ export function ListeningScreen() {
     async (hungUp: boolean) => {
       if (savingRef.current) return;
       savingRef.current = true;
+      const endedAt = Date.now();
       const call = callRef.current;
       // This call ended at the press. A later start or reload must never resume it,
       // even if the last check or the save is still waiting.
@@ -902,6 +907,15 @@ export function ListeningScreen() {
       // V4-5: the after-call card shows AT ONCE (never through the 3s queue) and the save
       // starts at once too: the countdown never delays saving. Open now, the count reaching 0
       // or See the summary navigates.
+      void writesRef.current.track(beginEndingCall(call.id, endedAt, hungUp));
+      let resolveEnding!: () => void;
+      const ending = new Promise<void>(resolve => { resolveEnding = resolve; });
+      trackEndingSave(call.id, ending, callOutcome(levelRef.current), !call.demo, () => {
+        if (!writesRef.current.wordsFailed) return null;
+        const outcome = callOutcome(levelRef.current);
+        void setCallOutcome(call.id, { ...outcome, checked: false, checkedUpTo: 0, summaryFailed: true }).catch(() => {});
+        return outcome;
+      });
       const startedStop = levelRef.current.level === "stop";
       hungUpAtEndRef.current = hungUp;
       const wordsAtPress = [textRef.current, partialRef.current].filter(Boolean).join(" ");
@@ -945,6 +959,7 @@ export function ListeningScreen() {
         }
       }
       checkRef.current?.stop();
+      if (levelRef.current.level === "stop" && hasEndingSave(call.id)) sendStopEmailRef.current();
       // The press's outcome was saved above. The later transaction records the
       // final check; endCall flushes these writes before opening the summary.
       if (waitingForLastWords) {
@@ -968,6 +983,7 @@ export function ListeningScreen() {
         listen: {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
+          endedAt,
           finish: () => finishTranscription,
           close: () => {
             // Issue 195: a connect still pending closes its own session when it lands. Not
@@ -985,17 +1001,10 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
-      trackEndingSave(call.id, saveDone, callOutcome(levelRef.current), !call.demo, () => {
-        if (!writesRef.current.wordsFailed) return null;
-        const outcome = callOutcome(levelRef.current);
-        // Keep actual check reach in page memory for the checking explanation.
-        // Persist Not checked for incomplete words, with no new stored flag.
-        void setCallOutcome(call.id, { ...outcome, checked: false, checkedUpTo: 0, summaryFailed: true }).catch(() => {});
-        return outcome;
-      });
+      void saveDone.then(resolveEnding, resolveEnding);
       // The last-check result must be visible as soon as it is known, even
       // while storage is still saving the call.
-      if (waitingForLastWords) {
+      if (waitingForLastWords && !departedRef.current) {
         if (levelRef.current.level === "stop") {
           // A late warning takes precedence over an exit requested during the last check.
           pendingExitRef.current = null;
@@ -1016,7 +1025,7 @@ export function ListeningScreen() {
         // The caller can leave even when the device cannot save the call.
       } finally {
         if (saveTimer !== undefined) clearTimeout(saveTimer);
-        setEndSettled(true);
+        if (!departedRef.current) setEndSettled(true);
       }
     },
     [router, requestEndedNavigate],
@@ -1063,6 +1072,7 @@ export function ListeningScreen() {
 
   // Open the audio source and the call, then connect.
   useEffect(() => {
+    departedRef.current = false;
     let cancelled = false;
     // The demo sample's mid-open cancel: aborting stops a discarded run from
     // connecting or starting after a double-run or an unmount mid-fetch.
@@ -1208,6 +1218,11 @@ export function ListeningScreen() {
       setTimeout(() => {
         if (startRunRef.current === run) spendStart();
       }, 0);
+      departedRef.current = true;
+      if (savingRef.current) {
+        listeningBarStore.set(null);
+        return;
+      }
       connectRunRef.current += 1; // issue 195: a pending connect closes itself
       connectAbortRef.current?.abort();
       listeningRef.current?.close();
@@ -1228,6 +1243,7 @@ export function ListeningScreen() {
       onAnswered: () => {
         if (!checkAnsweredRef.current) {
           checkAnsweredRef.current = true;
+          if (departedRef.current) return;
           setCheckAnswered(true);
           setCheckWaitOver(false);
           if (checkWaitTimerRef.current) {
@@ -1269,14 +1285,14 @@ export function ListeningScreen() {
         };
         // STOP and a false-alarm dismissal never wait: the screen answers the call and the tap at once.
         const dismissed = next.dismissedAt !== shown.dismissedAt;
-        if ((next.level === "stop" && shown.level !== "stop") || dismissed || (next.level === "ok" && shown.level !== "ok")) {
+        if (!departedRef.current && ((next.level === "stop" && shown.level !== "stop") || dismissed || (next.level === "ok" && shown.level !== "ok"))) {
           if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
           queueTimerRef.current = null;
           pendingRef.current = { warning: null, notes: null };
           shownRef.current = next;
           setLevelState(next);
           lastChangeAtRef.current = Date.now();
-        } else if (warningChanged || notesAdded) {
+        } else if (!departedRef.current && (warningChanged || notesAdded)) {
           if (warningChanged) {
             pendingRef.current.warning = notesAdded
               ? { ...next, notes: next.notes.slice(0, shown.notes.length), signs: next.signs.filter((s) => s.id === next.onCard || shown.signs.some((was) => was.id === s.id)) }
@@ -1299,6 +1315,7 @@ export function ListeningScreen() {
           // Issue 146: the level is saved as it changes, so a call cut off mid-way
           // (tab closed, browser killed) keeps the warning it reached.
           const outcome = callOutcome(next);
+          if (savingRef.current) updateEndingOutcome(call.id, outcome);
           const key = JSON.stringify(outcome);
           if (key !== outcomeWrittenRef.current) {
             outcomeWrittenRef.current = key;
@@ -1312,6 +1329,7 @@ export function ListeningScreen() {
         }
       },
       onUnavailable: () => {
+        if (departedRef.current) return;
         // Both providers failed: §4.8 d, notes and timer kept (§4.8). Checking
         // carries on underneath; the next good check clears it.
         // Issue 150: a session problem already on screen keeps its source, so "Try
@@ -1323,6 +1341,7 @@ export function ListeningScreen() {
         if (!sessionProblemRef.current && retryKindRef.current === "check") endRetry(true);
       },
       onRecovered: () => {
+        if (departedRef.current) return;
         if (sessionProblemRef.current) return;
         if (problemSourceRef.current === "check") setProblem((p) => (p === "d" ? null : p));
         // Slice 47: the retry worked; d has gone.
@@ -1338,8 +1357,10 @@ export function ListeningScreen() {
       if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
       queueTimerRef.current = null;
       pendingRef.current = { warning: null, notes: null };
-      client.stop();
-      checkRef.current = null;
+      if (!savingRef.current) {
+        client.stop();
+        checkRef.current = null;
+      }
     };
   }, [ready, endRetry, noteSaved]);
 
@@ -1416,7 +1437,7 @@ export function ListeningScreen() {
   useEffect(() => {
     if (!ready) return;
     const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || savingRef.current) return;
       sourceRef.current?.resume?.();
       listeningRef.current?.resume();
     };
@@ -1547,8 +1568,8 @@ export function ListeningScreen() {
     }
   }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded, retrying, retryFailed, connectRetrying, restarting]);
 
-  useEffect(() => {
-    if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
+  sendStopEmailRef.current = () => {
+    if (!ready || levelRef.current.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
     const call = callRef.current;
     const helperRecord = helperRecordRef.current;
     if (!call || call.demo || call.helperEmailedAt) return;
@@ -1561,6 +1582,10 @@ export function ListeningScreen() {
         // #73: the record still says "ok" mid-call; send what STOP is showing now.
         // Issue 383: the line follows the send result (sent or failed), never "a send was started";
         // the request has a time limit, so a hung send leaves "Emailing…" and shows the failure line.
+        if (savingRef.current && departedRef.current) {
+          const current = await getHelper().catch(() => null);
+          if (!current || current.email.trim() !== helperRecord.email.trim() || !hasEndingSave(call.id)) return;
+        }
         const { result, sentAt, error, consent } = await sendHelperEmailForCallDetailed(call, helperRecord, "stop", {
           verdict: "stop",
           reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
@@ -1591,7 +1616,8 @@ export function ListeningScreen() {
         setStopEmailSending(false);
       }
     })();
-  }, [levelState.level, ready]);
+  };
+  useEffect(() => { sendStopEmailRef.current(); }, [levelState.level, ready]);
 
   const openAfterStopSummary = useCallback(() => {
     const call = callRef.current;
