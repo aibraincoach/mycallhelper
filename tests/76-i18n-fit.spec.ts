@@ -161,6 +161,10 @@ const CELLS = [
   ...SIZES.filter((s) => s.name.startsWith("phone")).flatMap((size) => STEPS.map((step) => ({ lang: "en" as const, size, step, contrast: "normal" as const }))),
 ];
 
+// Each test has a fresh context, seeded settings and mocked call; allow independent
+// cells to be scheduled together without reusing any first-view state.
+test.describe.configure({ mode: "parallel" });
+
 for (const { lang, size, step, contrast } of CELLS) {
   {
         const cell = `${lang}-${size.name}-${step.pct}-${contrast === "high" ? "on" : "off"}`;
