@@ -1,3 +1,4 @@
+import type { AdmissionContext } from "@/lib/server/deploy-gate/admission-context";
 import { createHmac } from "node:crypto";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
@@ -24,6 +25,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const HELPER_INVITE_MAX_BODY_BYTES = 8_192;
 
 export type HelperInviteDeps = {
+  admission?: AdmissionContext;
   fetchImpl?: typeof fetch;
   apiKey?: string;
   contactsKey?: string;
@@ -124,6 +126,7 @@ export async function handleHelperInviteRequest(
   // The switch can turn off while the provider contact lookup is pending.
   if (!isHelperEmailEnabled()) return json(200, { ok: false, error: "disabled" });
   if (!takeProviderCall("helper_invite")) return breakerResponse();
+  if (deps.admission && deps.admission.mode !== "off" && (await deps.admission.admit() !== "granted" || await deps.admission.reserve("resend","helper_invite","resend",1n) !== "granted")) return breakerResponse();
 
   const token = mintInviteToken({ email, helperName, personFirstName: personFirstName ?? "" });
   const confirmUrl = helperConfirmUrl(request, token, "agree");

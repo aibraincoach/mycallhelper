@@ -1,3 +1,4 @@
+import type { AdmissionContext } from "@/lib/server/deploy-gate/admission-context";
 import { breakerResponse, takeHelperEmailProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { createHash, createHmac } from "node:crypto";
 import { getSessionSecret } from "@/lib/server/deploy-gate/session-token";
@@ -184,6 +185,7 @@ function releaseRecipientSlot(key: string, now: number): void {
 }
 
 export type HelperEmailRouteDeps = {
+  admission?: AdmissionContext;
   fetchImpl?: typeof fetch;
   apiKey?: string;
   log?: (entry: Record<string, unknown>) => void;
@@ -305,6 +307,15 @@ export async function handleHelperEmailRequest(
     return breakerResponse();
   }
 
+  const admission=deps.admission;
+  if (admission && admission.mode !== "off" && body.trigger !== "stop") {
+    if (await admission.admit() !== "granted" || await admission.reserve("resend","helper_email","resend",1n) !== "granted") {
+      releaseRecipientSlot(recipient,now);
+      releaseCallSlot(body.callId,body.trigger);
+      return breakerResponse();
+    }
+  }
+
   const { subject, text, html } = composeHelperEmail({
     trigger: body.trigger,
     startTime: body.call.startTime,
@@ -327,12 +338,16 @@ export async function handleHelperEmailRequest(
     idempotencyKey,
   };
   let result = await sendViaResend(sendInput, deps);
+  if (body.trigger === "stop" && admission?.mode !== "off") void admission?.reserve("resend","helper_email","resend",1n,true);
   if (body.trigger === "stop" && !result.ok && result.retryAfterMs !== undefined &&
       Date.now() + result.retryAfterMs < stopDeadline) {
     const retryAfterMs = result.retryAfterMs;
     await new Promise((resolve) => setTimeout(resolve, retryAfterMs));
     if (Date.now() < stopDeadline) {
-      result = isHelperEmailEnabled() ? await sendViaResend(sendInput, deps) : { ok: false, error: "disabled" };
+      if (isHelperEmailEnabled()) {
+        result = await sendViaResend(sendInput, deps);
+        if (admission?.mode !== "off") void admission?.reserve("resend_retry","helper_email","resend",1n,true);
+      } else result = { ok:false,error:"disabled" };
     }
   }
 

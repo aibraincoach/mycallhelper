@@ -1,3 +1,4 @@
+import { callPassHeaders } from "@/lib/transcription/call-pass-client";
 // The browser side of the in-call check (#21, slice 07 wave B).
 //
 // Owns the trigger state (lib/listening/check-trigger.ts) and the one request
@@ -77,6 +78,7 @@ export function createCheckClient(
   callbacks: CheckClientCallbacks,
   options: {
     fetchImpl?: typeof fetch;
+    callId?: string;
     now?: () => number;
     route?: string;
     /** Notes restored after a reload (#103): pinned if the call is cut before a reply replaces them. */
@@ -222,7 +224,7 @@ export function createCheckClient(
     try {
       const response = await fetchImpl(route, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...callPassHeaders(options.callId) },
         body: JSON.stringify(
           options.lang && options.lang !== "en"
             ? { text: sentText.slice(start), lastLevel, seq: sentSeq, lang: options.lang }

@@ -1355,7 +1355,7 @@ export function ListeningScreen() {
       },
       },
       // Issue 103: after a reload into a long call, the saved notes stay on screen past the first cut.
-      { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current, lang: callRef.current?.lang ?? "en" },
+      { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current, lang: callRef.current?.lang ?? "en", callId: callRef.current?.id },
     );
     checkRef.current = client;
     if (textRef.current.trim()) client.updateText(runningText(), true, textRef.current.length);

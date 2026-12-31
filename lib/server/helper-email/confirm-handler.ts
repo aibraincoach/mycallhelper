@@ -1,3 +1,4 @@
+import type { AdmissionContext } from "@/lib/server/deploy-gate/admission-context";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
@@ -16,6 +17,7 @@ if (typeof window !== "undefined") {
 export const HELPER_CONFIRM_MAX_BODY_BYTES = 8_192;
 
 export type HelperConfirmDeps = {
+  admission?: AdmissionContext;
   fetchImpl?: typeof fetch;
   contactsKey?: string;
   log?: (entry: Record<string, unknown>) => void;
@@ -30,7 +32,7 @@ function json(status: number, body: object): Response {
 
 /** Check a link before displaying any of its names. This never reads or
  * writes a contact, and works even while the contact switch is off. */
-export async function handleHelperLinkCheckRequest(request: Request): Promise<Response> {
+export async function handleHelperLinkCheckRequest(request: Request, admission?: AdmissionContext): Promise<Response> {
   const read = await readJsonBody(request, HELPER_CONFIRM_MAX_BODY_BYTES);
   if (!read.ok) return json(read.status, { ok: false, error: read.status === 413 ? "too_long" : "invalid_json" });
   const raw = read.value;
@@ -40,6 +42,7 @@ export async function handleHelperLinkCheckRequest(request: Request): Promise<Re
     return json(400, { ok: false, error: "invalid_body" });
   }
   if (!takeProviderCall("helper_status")) return breakerResponse();
+  if (admission?.mode !== "off") void admission?.reserve("resend","helper_status","resend",1n,true);
   const verified = verifyInviteToken(token);
   if (!verified.ok) return json(403, { ok: false, error: "bad_link" });
   if (verified.expired && action === "agree") return json(410, { ok: false, error: "gone" });
@@ -106,6 +109,7 @@ export async function handleHelperConfirmRequest(
     contactsKey: deps.contactsKey,
     signal: AbortSignal.timeout(CONSENT_WRITE_TIMEOUT_MS),
   });
+  if (deps.admission?.mode !== "off") void deps.admission?.reserve("resend","helper_confirm","resend",1n,true);
   log({
     t: new Date().toISOString(),
     route: "helper_confirm",

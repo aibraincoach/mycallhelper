@@ -1,3 +1,4 @@
+import { admissionFor } from "@/lib/server/deploy-gate/admission-context";
 import { isHelperEmailEnabled } from "@/lib/server/helper-email/enabled";
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
 import { handleHelperEmailRequest, HELPER_EMAIL_MAX_BODY_BYTES } from "@/lib/server/helper-email/route-handler";
@@ -13,5 +14,5 @@ export async function POST(request: Request): Promise<Response> {
   finishAlarmsAfterAnswer();
   const gate = guardPaidRoute(request, "helper_email", { maxBodyBytes: HELPER_EMAIL_MAX_BODY_BYTES });
   if (!gate.ok) return gate.response;
-  return handleHelperEmailRequest(request, gate.clientKey);
+  return handleHelperEmailRequest(request, gate.clientKey, {admission:admissionFor(request,"helper_email",gate.tokenId)});
 }

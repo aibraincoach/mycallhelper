@@ -1,3 +1,4 @@
+import type { AdmissionContext } from "@/lib/server/deploy-gate/admission-context";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
 import {
@@ -14,6 +15,7 @@ if (typeof window !== "undefined") {
 export const HELPER_STATUS_MAX_BODY_BYTES = 8_192;
 
 export type HelperStatusDeps = {
+  admission?: AdmissionContext;
   fetchImpl?: typeof fetch;
   contactsKey?: string;
   log?: (entry: Record<string, unknown>) => void;
@@ -80,6 +82,7 @@ export async function handleHelperStatusRequest(
     contactsKey: deps.contactsKey,
     signal: lookupSignal,
   });
+  if (deps.admission?.mode !== "off") void deps.admission?.reserve("resend","helper_status","resend",1n,true);
   const status = consent === "yes" ? "yes" : consent === "no" ? "no" : consent === "unanswered" ? "waiting" : "unknown";
   log({ t: new Date().toISOString(), route: "helper_status", clientKey, status });
   return json(200, { ok: true, status });

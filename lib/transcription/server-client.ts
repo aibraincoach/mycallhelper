@@ -1,3 +1,4 @@
+import { rememberCallPass } from "./call-pass-client";
 import type { Lang } from "@/lib/i18n";
 import { sessionFetch } from "@/lib/session/client";
 
@@ -32,6 +33,8 @@ function previousEndedPass(): string | undefined {
 /** One request: the server mints and posts the offer; only the answer and pass come back. */
 export async function openServerTranscription(sdp: string, lang: Lang = "en", signal?: AbortSignal): Promise<{sdp:string;pass:string}> {
   const generation = ++newestStart;
+  let callId: string | null = null;
+  try { callId = sessionStorage.getItem("mch.activeCall"); } catch {}
   const previousPass = previousEndedPass();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), START_TIMEOUT);
@@ -57,6 +60,7 @@ export async function openServerTranscription(sdp: string, lang: Lang = "en", si
       sessionStorage.setItem(PASS_KEY, result.pass);
       sessionStorage.removeItem(ENDED_PASS_KEY);
     } catch {}
+    if(callId) rememberCallPass(callId,result.pass);
     return {sdp:result.sdp, pass:result.pass};
   } finally { clearTimeout(timer); }
 }

@@ -1,3 +1,4 @@
+import { admissionMode } from "@/lib/server/deploy-gate/admission-context";
 import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
 import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { mintTranscriptionSecret, type TranscriptionLang } from "@/lib/server/realtime-secret";
@@ -29,6 +30,8 @@ export async function POST(request: Request): Promise<Response> {
   finishAlarmsAfterAnswer();
   const gate = guardPaidRoute(request, "transcription_secret", { maxBodyBytes: 1024 });
   if (!gate.ok) return gate.response;
+  // A legacy browser secret cannot be bounded to one reservation.
+  if (admissionMode() === "on") return breakerResponse();
   const lang = await requestedLang(request);
   if (!takeProviderCall("transcription_secret")) return breakerResponse();
   try {

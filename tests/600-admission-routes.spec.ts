@@ -1,0 +1,97 @@
+import { expect,test } from "@playwright/test";
+import { POST as start } from "../app/api/transcription/start/route";
+import { POST as end } from "../app/api/transcription/end/route";
+import { verifyCallPass } from "../lib/server/transcription-call";
+import { setAdmissionStoreForTests, SPEECH_RESERVATION, SPEECH_MINUTE } from "../lib/server/deploy-gate/admission-context";
+import { FakeAdmissionStore } from "../lib/server/deploy-gate/fake-admission-store";
+import type { AdmissionPolicy, PaidAdmission, Decision } from "../lib/server/deploy-gate/admission-store";
+import { mintSessionToken } from "../lib/server/deploy-gate/session-token";
+import { resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
+import { MCH_TEST_BASE,MCH_TEST_HOST_HEADER } from "./test-server";
+const rate={limit:100,windowMs:1000};
+function policy(daily=10n*SPEECH_RESERVATION):AdmissionPolicy{return {rates:{transcription_secret:rate,check:rate,summary:rate,helper_email:rate,helper_invite:rate,helper_confirm:rate,helper_status:rate},hourly:{transcription_secret:100,check:100,summary:100,check_astra:100,summary_astra:100,helper_email:100,helper_invite:100,helper_confirm:100,helper_status:100},daily:{openai:daily,nexus:100n,astra:100n,resend:100n}};}
+class RecordingStore extends FakeAdmissionStore {
+  open=new Map<string,bigint>();
+  settled=new Map<string,bigint>();
+  hangSettle=false;
+  async reserve(input:PaidAdmission):Promise<Decision>{const result=await super.reserve(input);if(result==="granted"&&input.provider==="openai")this.open.set(input.operation,input.units);return result;}
+  async settle(operation:string,actual:bigint):Promise<boolean>{if(this.hangSettle)return new Promise(()=>{});const result=await super.settle(operation,actual);if(result&&this.open.has(operation)){this.open.delete(operation);this.settled.set(operation,actual);}return result;}
+}
+async function scenario(fn:(store:RecordingStore,open:(previousPass?:string)=>Promise<Response>,close:(pass:string)=>Promise<Response>,calls:{starts:number;ends:number;endStatus:number},jobs:Array<()=>Promise<void>>)=>Promise<void>,daily?:bigint,mode="on"){
+ const original={...process.env},realFetch=globalThis.fetch;
+ process.env.SESSION_SECRET="fake-admission-routes-signing";process.env.OPENAI_API_KEY="synthetic-provider";process.env.MCH_ADMISSION_MODE=mode;
+ const jobs:Array<()=>Promise<void>>=[];
+ const store=new RecordingStore(policy(daily)),calls={starts:0,ends:0,endStatus:200};setAdmissionStoreForTests(store,work=>jobs.push(work));resetPaidRouteBucketsForTests();
+ globalThis.fetch=async url=>{const address=String(url);if(address.endsWith("client_secrets"))return Response.json({value:"synthetic-ephemeral",expires_at:0});if(address.endsWith("/calls")){calls.starts++;return new Response("v=0 synthetic-answer",{status:201,headers:{Location:`/v1/realtime/calls/rtc_${calls.starts}`}});}if(address.endsWith("/hangup")){calls.ends++;return new Response(null,{status:calls.endStatus});}throw Error("unexpected provider");};
+ const token=mintSessionToken().token;
+ const req=(path:string,body:unknown)=>new Request(`${MCH_TEST_BASE}/api/transcription/${path}`,{method:"POST",headers:{host:MCH_TEST_HOST_HEADER,origin:MCH_TEST_BASE,"content-type":"application/json","x-mch-session":token},body:JSON.stringify(body)});
+ try{await fn(store,previousPass=>start(req("start",{sdp:"v=0 offer",...(previousPass?{previousPass}:{})})),pass=>end(req("end",{pass})),calls,jobs);}finally{setAdmissionStoreForTests(undefined);globalThis.fetch=realFetch;for(const key of ["SESSION_SECRET","OPENAI_API_KEY","MCH_ADMISSION_MODE"]){if(original[key]===undefined)delete process.env[key];else process.env[key]=original[key];}resetPaidRouteBucketsForTests();}
+}
+async function pass(response:Response):Promise<string>{expect(response.status).toBe(200);return (await response.json()).pass;}
+const id=(pass:string)=>verifyCallPass(pass)!.operationId;
+
+test("old end before, during and after parallel reconnect cannot settle the new reservations",async()=>{
+ await scenario(async(store,open,close)=>{
+   const old=await pass(await open());
+   expect(store.open.get(id(old))).toBe(SPEECH_RESERVATION);
+   expect((await close(old)).status).toBe(200); // response may be lost on the client
+   const [a,b]=await Promise.all([open(old).then(pass),open(old).then(pass),close(old)]).then(r=>[r[0] as string,r[1] as string]);
+   expect(new Set([id(old),id(a),id(b)]).size).toBe(3);
+   expect(store.settled.get(id(old))).toBe(SPEECH_MINUTE);
+   expect(store.open.get(id(a))).toBe(SPEECH_RESERVATION);
+   expect(store.open.get(id(b))).toBe(SPEECH_RESERVATION);
+   await close(old);expect(store.open.size).toBe(2);
+ });
+});
+
+test("three reconnects sum to measured cost; each session ends under its own receipt",async()=>{
+ await scenario(async(store,open,close)=>{
+   let current=await pass(await open());
+   for(let i=0;i<3;i++)current=await pass(await open(current));
+   expect(store.open.size).toBe(1);expect(store.settled.size).toBe(3);
+   await close(current);expect(store.open.size).toBe(0);expect([...store.settled.values()].reduce((a,b)=>a+b,0n)).toBe(4n*SPEECH_MINUTE);
+ });
+});
+
+test("reconnect at the day edge is refused even after old cost settles",async()=>{
+ await scenario(async(store,open,_close,calls)=>{
+   const old=await pass(await open());expect((await open(old)).status).toBe(503);
+   expect(calls.starts).toBe(1);expect(store.settled.get(id(old))).toBe(SPEECH_MINUTE);
+ },SPEECH_RESERVATION);
+});
+
+test("unconfirmed hangup leaves the old full reservation and new one separate",async()=>{
+ await scenario(async(store,open,_close,calls)=>{
+   const old=await pass(await open());calls.endStatus=404;
+   const newer=await pass(await open(old));expect(store.open.get(id(old))).toBe(SPEECH_RESERVATION);expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
+ });
+});
+
+test("unanswered settlement retains the old amount and does not hold back a reconnect",async()=>{
+ await scenario(async(store,open)=>{
+   const old=await pass(await open());store.hangSettle=true;
+   const newer=await pass(await open(old));expect(store.open.get(id(old))).toBe(SPEECH_RESERVATION);expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
+ });
+});
+
+test("mode off opens and ends normally without touching the store",async()=>{
+ await scenario(async(store,open,close,calls)=>{
+   const old=await pass(await open());const newer=await pass(await open(old));await close(newer);expect(calls.starts).toBe(2);expect(store.open.size).toBe(0);expect(store.settled.size).toBe(0);
+ },undefined,"off");
+});
+
+
+test("count reconnect returns before storage; background old settle precedes new reserve",async()=>{
+ await scenario(async(store,open,_close,_calls,jobs)=>{
+   const old=await pass(await open());expect(store.open.size).toBe(0);await jobs.shift()!();expect(store.open.get(id(old))).toBe(SPEECH_RESERVATION);
+   const newer=await pass(await open(old));expect(store.open.get(id(old))).toBe(SPEECH_RESERVATION);expect(store.open.has(id(newer))).toBe(false);
+   await jobs.shift()!();expect(store.settled.get(id(old))).toBe(SPEECH_MINUTE);expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
+ },SPEECH_RESERVATION+SPEECH_MINUTE,"count");
+});
+
+test("cached 200 repairs a lost settlement before reserving the next session",async()=>{
+ await scenario(async(store,open,close,calls)=>{
+   const old=await pass(await open());store.hangSettle=true;expect((await close(old)).status).toBe(200);expect(store.open.get(id(old))).toBe(SPEECH_RESERVATION);
+   store.hangSettle=false;const newer=await pass(await open(old));expect(calls.ends).toBe(1);expect(store.settled.get(id(old))).toBe(SPEECH_MINUTE);expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
+ });
+});

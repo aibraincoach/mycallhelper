@@ -1,3 +1,4 @@
+import { admissionFor, SPEECH_RESERVATION, speechCost } from "@/lib/server/deploy-gate/admission-context";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
@@ -24,8 +25,22 @@ export async function POST(request: Request): Promise<Response> {
     const previous = input.previousPass === undefined ? null : verifyCallPass(input.previousPass);
     if (request.signal.aborted) return new Response(null, { status: 502, headers: noStore });
     if (!takeProviderCall("transcription_secret")) return breakerResponse();
-    if (previous) await endTranscriptionPass(previous);
-    const result = await openTranscriptionCall(input.sdp, lang, safetyIdentifier(request, gate.tokenId), request.signal);
+    const admission = admissionFor(request,"transcription_secret",gate.tokenId);
+    if (previous) await endTranscriptionPass(previous, async at => { await admission.settle(previous.operationId,speechCost(previous.startedAt,at)); });
+    admission.resetWaitBudget();
+    const speech = admission.operation("speech");
+    if (admission.mode !== "off") {
+      const allowed = (decision: string) => decision === "granted" || (previous !== null && decision === "unavailable");
+      if (!allowed(await admission.admit())) return breakerResponse();
+      if (!allowed(await admission.reserve("speech","transcription_secret","openai",SPEECH_RESERVATION))) return breakerResponse();
+      if (!allowed(await admission.reserve("nexus","check","nexus",1n))) {
+        if (speech) await admission.settle(speech,0n,true);
+        return breakerResponse();
+      }
+    }
+    const result = await openTranscriptionCall(input.sdp, lang, safetyIdentifier(request, gate.tokenId), request.signal, speech,
+      async (at,startedAt) => { if(speech) await admission.settle(speech,speechCost(startedAt,at),true); },
+      async () => { if(speech) await admission.settle(speech,0n,true); });
     return Response.json(result, { headers: noStore });
   } catch {
     // Never log SDP, provider identifiers, the secret, or an upstream body.

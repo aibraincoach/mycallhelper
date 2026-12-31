@@ -1,3 +1,5 @@
+import type { AdmissionContext } from "../deploy-gate/admission-context";
+import { admitNexus, admitAstra, settleAstra } from "./admission";
 // The in-call check with its fallback (#21, slice 07 wave B).
 //
 // Order: Nexus `auto` first. On ANY Nexus failure (429, 402, timeout, 5xx,
@@ -47,6 +49,8 @@ export type FallbackInput = {
   lang?: CheckLang;
   safetyId?: string;
   providers?: CheckProviders;
+  admission?: AdmissionContext;
+  validPass?: boolean;
   timeoutMs?: number;
   /** Gate only: run one provider alone ("nexus-auto" = no fallback, "astra" = skip Nexus). */
   forced?: "nexus-auto" | "astra";
@@ -120,10 +124,13 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
 
   if (input.forced === "astra") {
     if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", false, input.seq, started, "skipped");
+    if (!await admitAstra(input.admission,"check",input.text,input.lang,input.lastLevel,input.validPass)) return shape(ASTRA_CEILING,"astra",false,input.seq,started,"skipped");
     const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
+    await settleAstra(input.admission,astra.usage);
     return shape(astra, "astra", false, input.seq, started, "skipped");
   }
 
+  if (!await admitNexus(input.admission,"check",input.validPass)) return shape({ok:false,raw:"",latencyMs:0,attempt:1,error:"shared_admission"},"nexus-auto",false,input.seq,started,"skipped");
   const nexus = await safely(() => providers.nexus(request));
   if (nexus.ok) return shape(nexus, "nexus-auto", false, input.seq, started, "ok");
 
@@ -140,7 +147,9 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   // the check fails as when both are down (the caller shows §4.8 d).
   if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", true, input.seq, started, nexusStatus);
 
+  if (!await admitAstra(input.admission,"check",input.text,input.lang,input.lastLevel,input.validPass)) return shape(ASTRA_CEILING,"astra",true,input.seq,started,nexusStatus);
   const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
+  await settleAstra(input.admission,astra.usage);
   return shape(astra, "astra", true, input.seq, started, nexusStatus);
 }
 

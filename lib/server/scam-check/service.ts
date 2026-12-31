@@ -122,6 +122,8 @@ async function callNexus(system: string, user: string, timeoutMs: number): Promi
   };
 }
 
+export const ASTRA_MAX_OUTPUT_TOKENS = 8192;
+
 async function callAstra(
   instructions: string,
   input: string,
@@ -139,6 +141,7 @@ async function callAstra(
     },
     body: JSON.stringify({
       model: ASTRA_MODEL,
+      max_output_tokens: ASTRA_MAX_OUTPUT_TOKENS,
       instructions,
       input,
       ...(effort ? { reasoning: { effort } } : {}),

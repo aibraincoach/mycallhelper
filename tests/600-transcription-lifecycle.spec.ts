@@ -167,3 +167,18 @@ test("a copied active pass cannot hang up the original tab's live call",async({p
   });
   await open(page);
 });
+
+test("call pass reaches the check and the saved call's summary even after confirmed end",async({page})=>{
+  await installFakeCall(page);
+  await routeFakeCall(page,sampleReply);
+  const pass="synthetic-call-admission-pass";
+  await page.route("**/api/transcription/start",route=>route.fulfill({json:{sdp:"v=0 fake-answer",pass}}));
+  const checks:string[]=[];const summaries:string[]=[];
+  await page.route("**/api/check",route=>{checks.push(route.request().headers()["x-mch-call-pass"]??"");return route.fallback();});
+  await page.route("**/api/summary",route=>{summaries.push(route.request().headers()["x-mch-call-pass"]??"");return route.fulfill({json:{ok:true,title:"Synthetic result",about:[],verdict:"ok",reasons:[],todo:[]}});});
+  await open(page);
+  await hear(page,SAMPLE_LINES[0]);
+  await expect.poll(()=>checks).toContain(pass);
+  await settledCallPress(page.getByTestId("stop-listening"));
+  await expect.poll(()=>summaries,{timeout:20000}).toEqual([pass]);
+});
