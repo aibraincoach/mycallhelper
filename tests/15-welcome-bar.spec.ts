@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { auditTextTargets } from "./press-proof";
 import { midWordBreaks, proofPath, waitForHydration, writeProofText } from "./helpers";
 
 // Issue 263 (designer direction 18:14Z): the Welcome front page. Kitchen-table scene, one
@@ -119,6 +120,7 @@ for (const state of STATES) {
             expect.soft(m.focused!.top, "focused field on screen").toBeGreaterThanOrEqual(0);
           }
           await page.screenshot({ path: proofPath(`matrix-${label}.png`) });
+          await auditTextTargets(page,label);
         });
       }
     }
@@ -181,6 +183,7 @@ async function tabSequence(page: Page, count: number): Promise<string[]> {
         return `${el.tagName.toLowerCase()}: ${label ?? el.innerText?.trim() ?? ""}`;
       }),
     );
+    if(seen.at(-1)==="(page: focus left the controls)")break;
   }
   return seen;
 }
@@ -189,7 +192,13 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
   await expect(page.getByTestId("front-page")).toBeVisible();
-  const first = (await tabSequence(page, 6)).filter((s) => !/: Aa$/.test(s));
+  const first = await tabSequence(page, 30);
+  expect(first).toEqual([
+    "a: My Call Helper","a: Help","button: Text size","a: Try a sample call","button: Start a real call",
+    "a: FBI Internet Crime Complaint Center, reported by AARP","a: FTC report to Congress, December 2025",
+    "a: Canadian Anti-Fraud Centre, March 2026","a: holdoncheckfirst.org","a: ReportFraud.ftc.gov",
+    "a: 1-877-908-3360","a: 1-888-495-8501","a: Privacy","(page: focus left the controls)"
+  ]);
   // Issue 468: the scroll box is a tab stop only while it scrolls; at 1180x820
   // everything fits, so the first stops are the Help link and the two actions.
   expect(first.indexOf("a: Try a sample call")).toBeGreaterThanOrEqual(0);
@@ -198,7 +207,12 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
-  const edit = await tabSequence(page, 10);
+  const edit = await tabSequence(page, 30);
+  expect(edit).toEqual([
+    "a: My Call Helper","a: Help","button: Text size","input: Their name",
+    "input: Their phone number (optional)","input: Their email","input: Your first name (optional)",
+    "button: Save","a: Cancel","a: Privacy","(page: focus left the controls)"
+  ]);
   const editForm = edit.filter((s) => !/My calls|: Aa$/.test(s));
   // Issue 468: the Help link is a stop ahead of the form.
   expect(editForm.filter(s => s.startsWith("input:") || s === "button: Save")).toEqual(["input: Their name", "input: Their phone number (optional)", "input: Their email", "input: Your first name (optional)", "button: Save"]);
