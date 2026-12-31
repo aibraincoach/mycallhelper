@@ -1,6 +1,6 @@
 # Adopting the deploy gate on paid routes
 
-`/api/transcription/secret` and `/api/summary` are gated on `feat/10-deploy-gate`. PR #40 (`/api/check`) should call the guard before any provider work:
+`/api/transcription/start` and `/api/summary` are gated on `feat/10-deploy-gate`. PR #40 (`/api/check`) should call the guard before any provider work:
 
 ```ts
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";

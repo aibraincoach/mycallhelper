@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { POST as secretRoute } from "../app/api/transcription/secret/route";
+import { POST as startRoute } from "../app/api/transcription/start/route";
 import { resetBreakersForTests, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
 import { resetAlarmsForTests } from "../lib/server/scam-check/alarm";
@@ -123,7 +123,7 @@ test.describe("the guard on the real provider code", () => {
   });
 
   test("the transcription secret is blocked, with no network call", async () => {
-    const res = await secretRoute(paidRequest("transcription/secret", ""));
+    const res = await startRoute(paidRequest("transcription/start", JSON.stringify({sdp:"v=0 test"})));
     expect(res.status).toBe(502);
     expect(network).toEqual([]);
     expect(errors.some((line) => line.includes(GUARD_MESSAGE) && line.includes("https://api.openai.com/"))).toBe(true);
