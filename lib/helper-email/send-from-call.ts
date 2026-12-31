@@ -15,7 +15,7 @@ import {
   type HelperRecord,
   type Verdict,
 } from "@/lib/db";
-import { wasCallDeleted } from "@/lib/db";
+import { wasCallDeleted, wasCallSaved } from "@/lib/db";
 import { postHelperEmail } from "./client";
 
 export type HelperEmailSendResult = "sent" | "failed" | "skipped";
@@ -146,7 +146,7 @@ async function sendOnce(
   const read = getCall(call.id).then(record => record ?? null);
   const stored = await (trigger === "stop" ? stopStorage(read) : read);
   // Missing storage alone must not suppress an urgent live STOP.
-  if (wasCallDeleted(call.id) || ((checkRecipient || trigger === "summary") && stored === null)) return skipped;
+  if (wasCallDeleted(call.id) || ((trigger === "summary" || (checkRecipient && wasCallSaved(call.id))) && stored === null)) return skipped;
   const fresh = stored ?? call;
   if (fresh.helperEmailedAt) return { ...skipped, sentAt: fresh.helperEmailedAt };
   // Recheck the stored failure marker after the fresh read. A stale page

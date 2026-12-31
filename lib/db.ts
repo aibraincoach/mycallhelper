@@ -215,32 +215,26 @@ export async function getAllCalls(): Promise<CallRecord[]> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
   const calls = await requestResult(tx.objectStore(CALLS).getAll() as IDBRequest<CallRecord[]>);
-  return (await Promise.all(calls.map(settleInterruptedEnding))).sort((a, b) => b.startTime.localeCompare(a.startTime));
+  for (const call of calls) savedCalls.add(call.id);
+  return calls.map(settleInterruptedEnding).sort((a, b) => b.startTime.localeCompare(a.startTime));
 }
 
 export async function getCall(id: string): Promise<CallRecord | undefined> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
   const record = await requestResult(tx.objectStore(CALLS).get(id) as IDBRequest<CallRecord | undefined>);
+  if (record) savedCalls.add(record.id);
   return record ? settleInterruptedEnding(record) : undefined;
 }
 
 /** An expired marker belongs to an interrupted ending, not a new check. */
-async function settleInterruptedEnding(record: CallRecord): Promise<CallRecord> {
+function settleInterruptedEnding(record: CallRecord): CallRecord {
   const call = normalizeCall(record);
-  const expired = (c: CallRecord) => !!c.endingPending &&
-    Date.now() - c.endingPending >= 30_000 && !hasEndingSave(c.id);
-  if (!expired(call)) return call;
-  const db = await openDb();
-  const tx = db.transaction(CALLS, "readwrite");
-  const store = tx.objectStore(CALLS);
-  const current = await requestResult(store.get(call.id) as IDBRequest<CallRecord | undefined>);
-  if (!current || !expired(current)) return current ? normalizeCall(current) : call;
-  const settled = { ...normalizeCall(current), endingPending: false as const, summaryFailed: true,
-    length: Math.max(0, Math.round((Number(current.endingPending) - Date.parse(current.startTime)) / 1000)) };
-  store.put(settled);
-  await txDone(tx);
-  return settled;
+  if (!call.endingPending || Date.now() - call.endingPending < 30_000 || hasEndingSave(call.id)) return call;
+  // Another document may still be finishing. Interpret the marker for this
+  // reader; never change the stored record or the other document's outcome.
+  return { ...call, endingPending: false, summaryFailed: true,
+    length: Math.max(0, Math.round((call.endingPending - Date.parse(call.startTime)) / 1000)) };
 }
 
 export async function putCall(call: CallRecord): Promise<void> {
@@ -248,6 +242,7 @@ export async function putCall(call: CallRecord): Promise<void> {
   const tx = db.transaction(CALLS, "readwrite");
   tx.objectStore(CALLS).put(normalizeCall(call));
   await txDone(tx);
+  savedCalls.add(call.id);
 }
 
 /** Both persisted boolean values mean a summary attempt ended. Older records
@@ -290,6 +285,8 @@ export async function deleteUnfinishedSamples(options: { keepId?: string; olderT
   return doomed.map((c) => c.id);
 }
 
+const savedCalls = new Set<string>();
+export function wasCallSaved(id: string): boolean { return savedCalls.has(id); }
 const deletedCalls = new Set<string>();
 export function wasCallDeleted(id: string): boolean { return deletedCalls.has(id); }
 

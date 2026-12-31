@@ -57,6 +57,7 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
     };
     await speak(SAMPLE_LINES[0]);
     await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+    await page.waitForTimeout(650);
     const read = () => page.evaluate(id => (window as any).__myCallHelperDb.getCall(id), id);
     if (stage === "missing live record") {
       await page.evaluate(() => {
@@ -117,7 +118,7 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
       await page.evaluate(() => {
         const put = IDBObjectStore.prototype.put;
         IDBObjectStore.prototype.put = function (value, key) {
-          if (this.name === "calls" && value.length > 0 && value.endingPending === false) throw new DOMException("Forced final metadata write failure", "QuotaExceededError");
+          if (this.name === "calls" && value.endingPending === false && !value.summaryFailed) throw new DOMException("Forced final metadata write failure", "QuotaExceededError");
           return put.call(this, value, key);
         };
       });
@@ -272,7 +273,7 @@ test("587 sample with failed final write keeps STOP and can retry summary withou
     const put = IDBObjectStore.prototype.put;
     (window as any).__restore587 = () => { IDBObjectStore.prototype.put = put; };
     IDBObjectStore.prototype.put = function (value, key) {
-      if (this.name === "calls" && value.length > 0 && value.endingPending === false) throw new DOMException("Forced final write failure", "QuotaExceededError");
+      if (this.name === "calls" && value.endingPending === false && !value.summaryFailed) throw new DOMException("Forced final write failure", "QuotaExceededError");
       return put.call(this, value, key);
     };
   });
@@ -289,4 +290,153 @@ test("587 sample with failed final write keeps STOP and can retry summary withou
   await expect.poll(() => page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).summaryFailed, id)).toBe(false);
   expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).endingPending, id)).toBeFalsy();
   expect(posts).toBe(0);
+});
+
+test("587 expired marker cannot make the call list unreadable when storage refuses writes", async ({ page }) => {
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as any).__myCallHelperDb;
+    const now = Date.now();
+    const base = { startTime: new Date(now - 60000).toISOString(), length: 10,
+      title: "Saved call", fullText: "Earlier words.", about: [], notes: [], verdict: "stop",
+      reasons: [{ quote: "", why: "Known warning" }], todoStates: {}, falseAlarm: false, hungUp: false };
+    await db.putCall({ ...base, id: "old587", endingPending: now - 31000, endingHeardWords: true });
+    await db.putCall({ ...base, id: "other587" });
+  });
+  await page.addInitScript(() => {
+    const transaction = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (names, mode, options) {
+      if (mode === "readwrite" && (typeof names === "string" ? names === "calls" : Array.from(names).includes("calls"))) {
+        throw new DOMException("Storage refuses writes", "QuotaExceededError");
+      }
+      return transaction.call(this, names, mode, options);
+    };
+  });
+  await page.goto(APP + "my-calls");
+  await expect(page.getByTestId("call-row")).toHaveCount(2);
+  await page.getByTestId("call-row").and(page.locator('[href="/call?id=old587"]')).click();
+  await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "stop");
+  await expect(page.getByText("Known warning", { exact: true })).toBeVisible();
+});
+
+test("587 late sender fallback distinguishes missing storage from a deleted call", async () => {
+  const { sendHelperEmailForCallDetailed } = await import("../lib/helper-email/send-from-call");
+  const { putCall, deleteCall } = await import("../lib/db");
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  const originalFetch = globalThis.fetch;
+  const records = new Map<string, unknown>();
+  const request = (result: unknown) => {
+    const req: any = { result };
+    queueMicrotask(() => req.onsuccess?.());
+    return req;
+  };
+  const fake = {
+    open: () => request({
+      transaction: (name: string) => {
+        const tx: any = {
+          objectStore: () => ({
+            get: (key: string) => request(name === "helper" ? SARAH : records.get(key)),
+            put: (value: any) => { records.set(value.id, value); return request(value.id); },
+            delete: (id: string) => { records.delete(id); return request(undefined); },
+          }),
+        };
+        setTimeout(() => tx.oncomplete?.(), 0);
+        return tx;
+      },
+    }),
+  };
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: fake });
+  let posts = 0;
+  globalThis.fetch = (async (url) => {
+    if (String(url) === "/api/session") return new Response(JSON.stringify({ token: "test", expiresAt: Date.now() + 600000 }));
+    posts++;
+    return new Response(JSON.stringify({ ok: true, id: "test" }));
+  }) as typeof fetch;
+  const call = { id: "unsaved-late587", startTime: new Date().toISOString(), length: 0,
+    title: "", fullText: LAST, about: [], notes: [], verdict: "stop" as const,
+    reasons: [{ quote: LAST, why: "Known warning" }], todoStates: {}, falseAlarm: false, hungUp: false };
+  try {
+    expect((await sendHelperEmailForCallDetailed(call, SARAH, "stop", call, true)).result).toBe("sent");
+    expect(posts).toBe(1);
+    const deleted = { ...call, id: "deleted-late587" };
+    await putCall(deleted);
+    await deleteCall(deleted.id);
+    expect((await sendHelperEmailForCallDetailed(deleted, SARAH, "stop", deleted, true)).result).toBe("skipped");
+    expect(posts).toBe(1);
+    expect(records.has(deleted.id)).toBe(false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
+    else Reflect.deleteProperty(globalThis, "indexedDB");
+  }
+});
+
+test("587 another tab's old-marker view never writes over the original ending", async ({ page, context }) => {
+  const { openScripted, routeChecks, say } = await import("./listening-script");
+  await routeChecks(page, sampleReply);
+  let release!: () => void;
+  let seen = false;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/check", async route => {
+    if (String(route.request().postDataJSON().text).includes(LAST)) {
+      seen = true;
+      await held;
+    }
+    await route.fallback();
+  });
+  await openScripted(page, { helper: SARAH });
+  const id = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+  await page.evaluate(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
+    const held: (() => void)[] = [];
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
+      configurable: true, get() { return descriptor.get!.call(this); },
+      set(fn) {
+        if (this.mode !== "readwrite" || !fn) return descriptor.set!.call(this, fn);
+        descriptor.set!.call(this, (event: Event) => held.push(() => fn.call(this, event)));
+      },
+    });
+    (window as any).__releaseLong587 = () => {
+      Object.defineProperty(IDBTransaction.prototype, "oncomplete", descriptor);
+      held.splice(0).forEach(done => done());
+    };
+  });
+  await say(page, LAST);
+  await expect.poll(() => seen).toBe(true);
+  await page.getByTestId("stop-listening").click();
+  await expect.poll(() => page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).endingPending, id)).toBeTruthy();
+  const second = await context.newPage();
+  await second.addInitScript(() => {
+    const now = Date.now;
+    Date.now = () => now() + 31_000;
+  });
+  await second.goto(APP + "my-calls");
+  const row = second.getByTestId("call-row").and(second.locator(`[href="/call?id=${id}"]`));
+  await expect(row).toBeVisible();
+  await expect(row.getByTestId("call-row-label")).toHaveText("Not checked");
+  const raw = () => page.evaluate(id => new Promise<any>((resolve, reject) => {
+    const open = indexedDB.open("mycallhelper");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const read = db.transaction("calls").objectStore("calls").get(id!);
+      read.onsuccess = () => { resolve(read.result); db.close(); };
+      read.onerror = () => reject(read.error);
+    };
+  }), id);
+  expect((await raw()).endingPending).toBeTruthy();
+  release();
+  await page.evaluate(() => (window as any).__releaseLong587());
+  await expect.poll(async () => (await raw()).endingPending).toBeFalsy();
+  const final = await raw();
+  expect(final.verdict).toBe("stop");
+  expect(final.fullText).toContain(LAST);
+  expect(final.checkedUpTo).toBe(final.fullText.length);
+  expect(final.summaryFailed).not.toBe(true);
+  await second.reload();
+  await expect(row.getByTestId("call-row-label")).toHaveText("STOP");
+  await second.close();
 });
