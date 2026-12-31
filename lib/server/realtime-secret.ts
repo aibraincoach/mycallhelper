@@ -47,11 +47,12 @@ export type TranscriptionSecret = {
   expiresAt: number;
 };
 
-export async function mintTranscriptionSecret(lang: TranscriptionLang = "en", safetyId?: string): Promise<TranscriptionSecret> {
+export async function mintTranscriptionSecret(lang: TranscriptionLang = "en", safetyId?: string, signal?: AbortSignal): Promise<TranscriptionSecret> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OPENAI_API_KEY is not set in the environment.");
   const response = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, ...(safetyId ? { "OpenAI-Safety-Identifier": safetyId } : {}) },
     body: JSON.stringify({
       expires_after: { anchor: "created_at", seconds: SECRET_TTL_SECONDS },
