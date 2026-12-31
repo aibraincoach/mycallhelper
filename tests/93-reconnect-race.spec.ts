@@ -193,9 +193,16 @@ test.describe("issue 195: Try again past a hung check", () => {
     await expect.poll(() => sent.length).toBe(2);
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
 
-    const pressedAt = Date.now();
-    await settledCallPress(page.getByTestId("listening-try-again"));
+    const retry = page.getByTestId("listening-try-again");
+    // Measure the actual click, after settledCallPress has waited for layout and the press guard.
+    await retry.evaluate(button => button.addEventListener("click", () => {
+      document.documentElement.setAttribute("data-test-click-at", String(Date.now()));
+    }, { capture: true, once: true }));
+    await settledCallPress(retry);
     await expect.poll(() => sent.length, { timeout: 1_000 }).toBe(3);
+    const pressedAt = Number(await page.locator("html").getAttribute("data-test-click-at"));
+    expect(pressedAt).toBeGreaterThan(0);
+    expect(sent[2] - pressedAt, "a new check within 1 s of the press").toBeGreaterThanOrEqual(0);
     expect(sent[2] - pressedAt, "a new check within 1 s of the press").toBeLessThan(1_000);
     // The new check answers: d clears.
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });

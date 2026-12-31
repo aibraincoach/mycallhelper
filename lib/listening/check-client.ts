@@ -146,6 +146,11 @@ export function createCheckClient(
   // #103: only the current segment of the call is sent (lib/listening/check-segment.ts).
   let segmentStart = 0;
   let pinned: string[] = [];
+  // Only notes pinned at the immediately preceding cut can be overlap repeats.
+  // Track every note returned by the preceding section, including suppressed copies.
+  let previousSection = new Map<string, number>();
+  let currentSection = new Map<string, number>();
+  const normalizeNote = (note: string) => note.trim().replace(/\s+/g, " ").toLowerCase();
   let restored = options.restoredNotes ?? [];
   // The newest good reply's own notes on the current segment (not yet pinned).
   let segmentNotes: string[] = [];
@@ -212,7 +217,12 @@ export function createCheckClient(
     if (start !== segmentStart) {
       // R4 cut with no reply on the new end: keep what is on screen (the newest
       // reply's notes, or the notes restored after a reload) so notes never disappear.
+      // Restored notes become eligible only when pinned by a forced cut.
+      previousSection = restored.length
+        ? new Map(restored.map((note, index) => [normalizeNote(note), pinned.length + index]))
+        : currentSection;
       pinned = [...pinned, ...restored, ...segmentNotes];
+      currentSection = new Map();
       restored = [];
       segmentNotes = [];
     }
@@ -260,8 +270,19 @@ export function createCheckClient(
           }
           ok = true;
         } else if (reply.ok !== false && typeof reply.level === "string") {
-          const replyNotes = reply.notes ?? [];
-          const highlight = reply.highlight ?? null;
+          const replyNotes: string[] = [];
+          let highlight: number | null = null;
+          // Compare only with the immediately preceding section, never older notes
+          // or other notes in this same reply. Keep the first pinned copy's index.
+          currentSection = new Map();
+          for (const [index, note] of (reply.notes ?? []).entries()) {
+            const key = normalizeNote(note);
+            const match = previousSection.get(key);
+            const shownIndex = match ?? pinned.length + replyNotes.length;
+            if (reply.highlight === index) highlight = shownIndex;
+            if (!currentSection.has(key)) currentSection.set(key, shownIndex);
+            if (match === undefined) replyNotes.push(note);
+          }
           // R3: pinned notes first, then this reply's; the highlight shifts past the pinned ones.
           // R5: the full running text is still what the level rules judge positions in.
           const before = state;
@@ -272,7 +293,7 @@ export function createCheckClient(
               level: reply.level,
               notes: [...pinned, ...replyNotes],
               reasons: reply.reasons ?? [],
-              highlight: highlight === null ? null : highlight + pinned.length,
+              highlight,
             },
             sentText,
             now(),
@@ -289,7 +310,9 @@ export function createCheckClient(
           segmentNotes = replyNotes;
           const next = startAfterReply(sentText, start, sentText.length);
           if (next.pin) {
+            previousSection = currentSection;
             pinned = [...pinned, ...replyNotes];
+            currentSection = new Map();
             segmentNotes = [];
           }
           segmentStart = next.start;
