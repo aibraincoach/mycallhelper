@@ -9,7 +9,7 @@ const RATE = { limit: 2, windowMs: 1000 };
 const POLICY: AdmissionPolicy = {
   rates: { check: RATE, summary: RATE, transcription_secret: RATE, helper_email: RATE, helper_invite: RATE, helper_confirm: RATE, helper_status: RATE },
   hourly: { check: 3, check_astra: 3, summary: 3, summary_astra: 3, transcription_secret: 3, helper_email: 3, helper_invite: 3, helper_confirm: 3, helper_status: 3 },
-  daily: { nexus: 10n, astra: 10n, openai: 10n, resend: 10n }
+  daily: { nexus: 10n, astra: 10n, astra_summary: 10n, openai: 10n, resend: 10n }
 };
 const key = (name: string) => createHash("sha256").update(name).digest("hex");
 const paid = (name: string, units = 1n): PaidAdmission => ({operation:key(name), kind:"check", provider:"nexus", units});
@@ -135,4 +135,12 @@ test("malformed runtime free route and key deny", async () => {
 test("selecting a store cannot validate an unrelated narrower policy", async () => {
   const loose = {...POLICY,daily:{...POLICY.daily,nexus:100n}};
   expect(()=>selectAdmissionStore(true,POLICY,new FakeAdmissionStore(loose))).toThrow("Admission policy mismatch");
+});
+
+
+test("summary Astra budget is independent of the running-call backup budget",async()=>{
+ const store=new FakeAdmissionStore(POLICY);
+ expect(await store.reserve({operation:key("check-astra"),kind:"check_astra",provider:"astra",units:10n})).toBe("granted");
+ expect(await store.reserve({operation:key("summary-astra"),kind:"summary_astra",provider:"astra_summary",units:10n})).toBe("granted");
+ expect(await store.reserve({operation:key("wrong-summary"),kind:"summary_astra",provider:"astra",units:0n})).toBe("denied");
 });

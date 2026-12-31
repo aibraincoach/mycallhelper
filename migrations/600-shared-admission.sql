@@ -7,7 +7,7 @@ CREATE TYPE mch_admission.route AS ENUM (
   'transcription_secret', 'check', 'summary', 'helper_email',
   'helper_invite', 'helper_confirm', 'helper_status', 'check_astra', 'summary_astra'
 );
-CREATE TYPE mch_admission.provider AS ENUM ('nexus', 'astra', 'openai', 'resend');
+CREATE TYPE mch_admission.provider AS ENUM ('nexus', 'astra', 'astra_summary', 'openai', 'resend');
 CREATE DOMAIN mch_admission.opaque_key AS text CHECK (VALUE ~ '^[a-f0-9]{64}$');
 CREATE TYPE mch_admission.decision AS ENUM ('granted', 'denied', 'duplicate', 'unavailable');
 
@@ -130,7 +130,7 @@ BEGIN
       WHEN 'check' THEN p_provider = 'nexus'
       WHEN 'summary' THEN p_provider = 'nexus'
       WHEN 'check_astra' THEN p_provider = 'astra'
-      WHEN 'summary_astra' THEN p_provider = 'astra'
+      WHEN 'summary_astra' THEN p_provider = 'astra_summary'
       WHEN 'transcription_secret' THEN p_provider = 'openai'
       ELSE p_provider = 'resend' END)
   THEN RETURN 'denied'; END IF;

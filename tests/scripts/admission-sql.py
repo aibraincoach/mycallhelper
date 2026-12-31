@@ -95,6 +95,13 @@ sql(f"""
  INSERT INTO {SCHEMA}.daily_policy SELECT provider,10 FROM unnest(enum_range(NULL::{SCHEMA}.provider)) provider;
 """)
 
+reset(hour=20, day=10)
+assert sql(reserve("check-astra",10,route="check_astra",provider="astra")) == "granted"
+assert sql(reserve("summary-astra",10,route="summary_astra",provider="astra_summary")) == "granted"
+assert sql(reserve("summary-wrong-provider",0,route="summary_astra",provider="astra")) == "denied"
+assert sql(reserve("check-exhausted",1,route="check_astra",provider="astra")) == "denied"
+assert sql(reserve("summary-exhausted",1,route="summary_astra",provider="astra_summary")) == "denied"
+
 reset()
 exactly([reserve(f"hour-{i}") for i in range(24)], 3)
 assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.hourly_count") == "3"
