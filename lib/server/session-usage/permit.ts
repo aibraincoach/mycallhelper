@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
-const PERMIT_HASH = "";
-const EXPIRES_AT = 0;
+const PERMIT_HASH = "ac9265d785c1dcbee4ee3437b052997e399faaf0256e5cb03fe8425d67bfac45";
+const EXPIRES_AT = 1798993114337;
 let testPermit: { hash: string; expiresAt: number; used: boolean } | undefined;
 let used = false;
 
