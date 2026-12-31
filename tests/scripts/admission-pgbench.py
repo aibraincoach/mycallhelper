@@ -35,8 +35,8 @@ script = r"""
 \set provider_index (:client_id % 4) * :spread
 SELECT 1 / CASE WHEN mch_admission.reserve(
   encode(sha256(convert_to(:profile::text || ':' || :client_id::text || ':' || :seq::text, 'UTF8')), 'hex'),
-  (CASE :provider_index WHEN 0 THEN 'check' WHEN 1 THEN 'check_astra' WHEN 2 THEN 'transcription_secret' ELSE 'helper_email' END)::mch_admission.route,
-  (CASE :provider_index WHEN 0 THEN 'nexus' WHEN 1 THEN 'astra' WHEN 2 THEN 'openai' ELSE 'resend' END)::mch_admission.provider,
+  (CASE :provider_index::integer WHEN 0 THEN 'check' WHEN 1 THEN 'check_astra' WHEN 2 THEN 'transcription_secret' ELSE 'helper_email' END)::mch_admission.route,
+  (CASE :provider_index::integer WHEN 0 THEN 'nexus' WHEN 1 THEN 'astra' WHEN 2 THEN 'openai' ELSE 'resend' END)::mch_admission.provider,
   1
 ) = 'granted' THEN 1 ELSE 0 END;
 """
