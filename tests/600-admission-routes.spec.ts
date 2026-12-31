@@ -180,7 +180,7 @@ test("daily speech denial reports busy",async()=>{
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ok:false,error:"busy"});
     expect(calls.starts).toBe(0);
-  },0n);
+  },SPEECH_RESERVATION-1n);
 });
 test("Nexus reservation denial reports busy and releases speech",async()=>{
   await scenario(async(store,open,_close,calls,jobs)=>{
