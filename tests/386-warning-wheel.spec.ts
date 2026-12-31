@@ -276,3 +276,126 @@ test("386 a real 200ms gap releases trackpad reading after a warning", async ({ 
   await page.mouse.wheel(0,100);
   await expect.poll(()=>owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
 });
+
+test("386 zoom wheel during warning momentum is not cancelled", async ({ page, context }) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  const box=(await owner.boundingBox())!;
+  const x=Math.round(box.x+box.width/2), y=Math.round(box.y+80);
+  await page.evaluate(()=> {
+    document.addEventListener("wheel", event => {
+      if (event.ctrlKey) document.body.dataset.zoomPrevented=String(event.defaultPrevented);
+    });
+  });
+  const cdp=await context.newCDPSession(page);
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:40});
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:40,modifiers:2});
+  await expect(page.locator("body")).toHaveAttribute("data-zoom-prevented","false");
+});
+
+test("386 hidden tab releases a warning hold after a lost keyup", async ({ page }) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  await page.keyboard.down("PageDown");
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.waitForTimeout(300);
+  await owner.evaluate(el=>el.scrollTop=100);
+  await page.waitForTimeout(100);
+  expect(await owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.up("PageDown");
+});
+
+test("386 modifier keys and zoom do not release old wheel momentum", async ({page,context}) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  const box=(await owner.boundingBox())!;
+  const x=Math.round(box.x+box.width/2),y=Math.round(box.y+80);
+  const cdp=await context.newCDPSession(page);
+  // Keep a simultaneous old scroll key held so renderer scheduling cannot
+  // expire the hold before the queued trackpad sequence is delivered.
+  await page.keyboard.down("PageDown");
+  await page.evaluate(() => {
+    document.addEventListener("wheel", () => {
+      document.body.dataset.oldWheelSeen = "true";
+    }, { once: true });
+  });
+  const timestamp=Date.now()/1000;
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:40,timestamp});
+  await expect(page.locator("body")).toHaveAttribute("data-old-wheel-seen","true");
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.keyboard.down("Control");
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:20,modifiers:2,timestamp:timestamp+0.03});
+  await page.keyboard.up("Control");
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:100,timestamp:timestamp+0.06});
+  await page.waitForTimeout(50);
+  expect(await owner.evaluate(el=>el.scrollTop)).toBe(0);
+  await page.keyboard.up("PageDown");
+});
+
+test("386 repeat of an old key after blur does not release the warning", async ({page}) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  await page.keyboard.down("PageDown");
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.evaluate(()=>{
+    document.addEventListener("keydown", event => {
+      if (event.repeat && event.key === "PageDown") document.body.dataset.repeatPrevented=String(event.defaultPrevented);
+    });
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.keyboard.down("PageDown");
+  await expect(page.locator("body")).toHaveAttribute("data-repeat-prevented","true");
+  expect(await owner.evaluate(el=>el.scrollTop)).toBe(0);
+  await page.keyboard.up("PageDown");
+});
+
+test("386 repeated focus loss does not prolong warning hold", async ({page}) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  await page.keyboard.down("PageDown");
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+  await page.waitForTimeout(100);
+  await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+  await page.waitForTimeout(90);
+  await owner.evaluate(el=>el.scrollTop=100);
+  await page.waitForTimeout(30);
+  expect(await owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.up("PageDown");
+});
