@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { raiseAlarm } from "@/lib/server/scam-check/alarm";
+import { alarmRecordingEnabled, raiseAlarm } from "@/lib/server/scam-check/alarm";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { isHelperEmailEnabled } from "@/lib/server/helper-email/enabled";
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
@@ -13,7 +13,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const gate = guardPaidRoute(request, "helper_email", { maxBodyBytes: HELPER_EMAIL_MAX_BODY_BYTES });
   if (!gate.ok) {
-    if (gate.breaker) {
+    if (gate.breaker && alarmRecordingEnabled()) {
       const at = Date.now();
       // The shared breaker refuses before body parsing. Classify only the
       // bounded trigger after the response; the alarm layer never sees the body.

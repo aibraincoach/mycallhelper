@@ -39,6 +39,8 @@ export function raiseAlarm(input: { kind: AlarmKind; operation?: AlarmOperation;
   return first;
 }
 
+export function alarmRecordingEnabled(): boolean { return recorder !== undefined; }
+
 export function recordAlarmSuccess(operation: AlarmOperation, provider: AlarmProvider, at = Date.now()): void {
   const current = recorder;
   if (current) defer(() => current.success(operation, provider, at), operation, at);

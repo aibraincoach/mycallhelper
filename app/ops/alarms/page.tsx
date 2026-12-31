@@ -17,15 +17,19 @@ export default async function AlarmPage({ searchParams }: { searchParams: Promis
     notFound();
   }
   const now = Date.now();
-  const records = Object.entries(alarmOperations).flatMap(([kind, operations], index) =>
-    operations.map((operation, n) => ({
-      kind: kind as AlarmKind, operation: operation as AlarmOperation,
-      firstAt: now - 86400000 - index * 1000, lastAt: now - 60000 - index * 1000 - n,
-      count: index === 0 ? 999 : index === 1 ? 1 : index + 2,
-      successAt: index % 3 === 0 ? now - 10000 : null,
-      backupAt: index % 3 === 1 && kind.startsWith("nexus") ? now - 10000 : null,
-    })));
-  const startedAt = now - (fixture === "empty-old" ? 31 : 2) * 86400000;
+  const records = Object.entries(alarmOperations).flatMap(([kind, operations]) =>
+    operations.map(operation => ({ kind: kind as AlarmKind, operation: operation as AlarmOperation })))
+    .map(({kind, operation}, index) => {
+      const lastAt = now - (5 + index * 18) * 60000;
+      return {
+        kind, operation,
+        firstAt: lastAt - (3 + index * 5) * 3600000,
+        lastAt, count: index === 0 ? 37 : index === 1 ? 1 : index === 2 ? 999 : index * 3 + 2,
+        successAt: index % 3 === 0 ? lastAt + 120000 : null,
+        backupAt: index % 3 === 1 && kind.startsWith("nexus") ? lastAt + 120000 : null,
+      };
+    });
+  const startedAt = now - (fixture === "empty-old" ? 31 : 7) * 86400000;
   const store: AlarmStore = {
     async readStart() { return startedAt; },
     async createStart() { return false; },
