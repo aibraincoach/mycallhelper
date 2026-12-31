@@ -338,3 +338,37 @@ test("restored STOP sheet explains refused reconnect and clears on success",asyn
   await expect(page.getByTestId("status-stop")).toBeVisible();
   await expect(page.getByText("A lot of people are using My Call Helper",{exact:false})).toHaveCount(0);
 });
+
+for(const [status,error,body] of [
+  [429,"rate_limited","The practice call was started many times in the last few minutes. Please wait up to 10 minutes, then press Try again."],
+  [503,"busy","A lot of people are using My Call Helper at the moment. Please try again later."],
+  [502,"unavailable","Something went wrong on our side. Please try again in a few minutes."],
+] as const){
+  test(`practice first refusal ${status}`,async({page})=>{
+    await installFakeCall(page);
+    await routeFakeCall(page,sampleReply);
+    await page.route("**/api/transcription/start",r=>r.fulfill({status,json:{ok:false,error}}));
+    await page.goto(APP+"my-calls");
+    await waitForHydration(page);
+    await page.getByTestId("try-sample-call").click();
+    const card=page.getByTestId("problem-d");
+    await expect(card.getByRole("heading")).toHaveText("I can't start the practice call right now");
+    await expect(card.locator("p").first()).toHaveText(body);
+    await expect(card).not.toContainText("If you're on a call now");
+  });
+}
+test("practice refusal after a real connection says continue",async({page})=>{
+  await installFakeCall(page);
+  await routeFakeCall(page,sampleReply);
+  await page.goto(APP+"my-calls");
+  await waitForHydration(page);
+  await page.getByTestId("try-sample-call").click();
+  await waitConnected(page);
+  await page.evaluate(()=>{(window as any).__fake.pcs.at(-1).setState("failed");});
+  await page.route("**/api/transcription/start",r=>r.fulfill({status:503,json:{ok:false,error:"busy"}}));
+  await settledCallPress(page.getByTestId("listening-try-again"));
+  const card=page.getByTestId("problem-d");
+  await expect(card.getByRole("heading")).toHaveText("I can't continue the practice call right now");
+  await expect(card.locator("p").first()).toHaveText("A lot of people are using My Call Helper at the moment. Please try again later.");
+  await expect(page.getByTestId("listening-problem-status")).toHaveText("I can't continue the practice call right now");
+});

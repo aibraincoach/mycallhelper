@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n/react";
 import styles from "./HelpSheet.module.css";
 
 /** Help can be read or the current recovery action retried without ending the call. */
-export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery?: { busy: boolean; onTryAgain: () => void; refusal?: StartRefusal } }) {
+export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery?: { busy: boolean; onTryAgain: () => void; refusal?: StartRefusal; refusalRestart?: boolean; practice?: boolean } }) {
   const t = useT();
   const words = t.listening.helpSheet;
   const titleId = useId();
@@ -47,7 +47,7 @@ export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery
         <div ref={scrollRef} className={styles.scroll} data-testid="help-scroll">
           <div className={styles.content}>
             <h2 id={titleId} ref={titleRef} tabIndex={-1}>{words.title}</h2>
-            {recovery?.refusal && <p className={styles.refusal}>{recovery.refusal === "fault" ? t.problems.d.text : startRefusalCopy(recovery.refusal, true).text}</p>}
+            {recovery?.refusal && <p className={styles.refusal}>{recovery.refusal === "fault" && recovery.refusalRestart && !recovery.practice ? t.problems.d.text : startRefusalCopy(recovery.refusal, !!recovery.refusalRestart, !!recovery.practice).text}</p>}
             {!recovery?.refusal && <ol role="list">{words.steps.map((step, index) => <li key={step}><span aria-hidden="true">{index + 1}.</span><span>{step}</span></li>)}</ol>}
             <a className={styles.readAll} href="/help" target="_blank" rel="noopener noreferrer">{words.readAll}</a>
           </div>

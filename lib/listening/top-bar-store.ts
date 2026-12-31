@@ -46,6 +46,7 @@ export type ListeningBar = {
    */
   problem?: "c" | "d" | "f" | null;
   startRefusal?: StartRefusal | null;
+  refusalRestart?: boolean;
   /**
    * Issue 435: the app isn't hearing the call (microphone stopped, connection lost, listening
    * stopped itself). The pill says "Not listening". Not set when only the advice fails: the

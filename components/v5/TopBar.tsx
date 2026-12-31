@@ -80,7 +80,7 @@ export function TopBar() {
     : listening?.stopped ? spokenStoppedElapsed(elapsed, t)
     : listening?.sampleDemo ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t));
   const showCalls = !helperVisitor && hasCall && pathname !== "/my-calls" && !ended;
-  const liveStatus = ended ? t.listening.v5.callEnded : inCall ? (listening?.problem && !reconnecting ? (listening.problemTitleAlreadySpoken ? "" : (listening.startRefusal ? startRefusalCopy(listening.startRefusal, true).title : t.problems[listening.problem].title)) : status ?? t.topBar.spokenListening) : "";
+  const liveStatus = ended ? t.listening.v5.callEnded : inCall ? (listening?.problem && !reconnecting ? (listening.problemTitleAlreadySpoken ? "" : (listening.startRefusal ? startRefusalCopy(listening.startRefusal, !!listening.refusalRestart, !!listening.sampleDemo).title : t.problems[listening.problem].title)) : status ?? t.topBar.spokenListening) : "";
 
   // Keep the row single-line: measure the full label first, then compact it,
   // then retain only the named mark if the complete wordmark still cannot fit.

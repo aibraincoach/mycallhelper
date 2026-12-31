@@ -40,14 +40,14 @@ export type StopEmailUi =
  */
 /** Slice 48 (issue 144): f, the phone cut the microphone off, follows the same rules as c and d. */
 export type ListeningProblem =
-  | { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean; refusal?: StartRefusal }
+  | { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean; refusal?: StartRefusal; refusalRestart?: boolean; practice?: boolean }
   /** Slice 37 Part B (B3): listening stopped itself; the same slot, never "Something went wrong". */
   | { kind: "stopped"; reason: "max" | "quiet" | "closed"; busy: boolean; onStartAgain: () => void }
   | null;
 
 export type AfterCallUi = { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean; waiting?: boolean };
 
-type Recovery = { busy: boolean; onTryAgain: () => void; refusal?: StartRefusal };
+type Recovery = { busy: boolean; onTryAgain: () => void; refusal?: StartRefusal; refusalRestart?: boolean; practice?: boolean };
 
 type Props = {
   state: LevelState;
@@ -106,7 +106,7 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
       </Card>
     );
   }
-  const copy = problem.refusal ? startRefusalCopy(problem.refusal, true) : problemsCopy(t)[problem.kind];
+  const copy = problem.refusal ? startRefusalCopy(problem.refusal, !!problem.refusalRestart, !!problem.practice) : problemsCopy(t)[problem.kind];
   return (
     <Card tone="plain" data-testid={`problem-${problem.kind}`}>
       <h2 tabIndex={-1}>{copy.title}</h2>
