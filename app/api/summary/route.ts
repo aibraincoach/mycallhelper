@@ -1,3 +1,5 @@
+import { admissionFor } from "@/lib/server/deploy-gate/admission-context";
+import { verifyCallPass } from "@/lib/server/transcription-call";
 import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
 import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
@@ -17,5 +19,7 @@ export async function POST(request: Request): Promise<Response> {
     maxBodyBytes: SUMMARY_MAX_BODY_BYTES,
   });
   if (!gate.ok) return gate.response;
-  return handleSummaryRequest(request, { safetyId: safetyIdentifier(request, gate.tokenId) });
+  const admission=admissionFor(request,"summary",gate.tokenId);
+  const validPass=admission.mode !== "off" && !!verifyCallPass(request.headers.get("x-mch-call-pass"));
+  return handleSummaryRequest(request, { safetyId: safetyIdentifier(request, gate.tokenId), admission, validPass });
 }

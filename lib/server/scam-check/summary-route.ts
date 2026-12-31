@@ -1,3 +1,4 @@
+import type { AdmissionContext } from "@/lib/server/deploy-gate/admission-context";
 // POST /api/summary — injectable handler for tests (npm test never calls a paid API).
 
 import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
@@ -28,10 +29,16 @@ export type SummaryLogEntry = {
   fellBack: boolean;
   /** What Nexus did on this summary, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  capExceeded?: boolean;
+  capTruncated?: boolean;
 };
 
 export type SummaryRouteDeps = {
   safetyId?: string;
+  admission?: AdmissionContext;
+  validPass?: boolean;
   /** Stub the providers inside the fallback (Nexus, then Astra). */
   providers?: SummaryProviders;
   /** Replace the whole summary (tests of the route alone). */
@@ -76,9 +83,10 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
 
   const log = deps.log ?? defaultLog;
   const now = deps.now ?? Date.now;
-  const summarize = deps.summarize ?? ((input) => summaryWithFallback({ ...input, providers: deps.providers, now }));
+  const summarize = deps.summarize ?? ((input) => summaryWithFallback({ ...input, providers: deps.providers, now, admission:deps.admission, validPass:deps.validPass }));
 
   if (!takeProviderCall("summary", now())) return breakerResponse();
+  if (deps.admission && deps.admission.mode !== "off" && !deps.validPass && await deps.admission.admit() !== "granted") return breakerResponse();
   const reqLang = (lang as SummaryLang | undefined) ?? "en";
   const outcome = await summarize({ text, lang: reqLang, ...(deps.safetyId ? { safetyId: deps.safetyId } : {}) });
   // #326: the summary's reasons replace the live ones, so facts attach here too.
@@ -94,6 +102,9 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
     status: statusOf(outcome),
     fellBack: outcome.fellBack ?? false,
     nexusStatus: outcome.nexusStatus ?? null,
+    ...(outcome.capExceeded!==undefined?{capExceeded:outcome.capExceeded}:{}),
+    ...(outcome.capTruncated!==undefined?{capTruncated:outcome.capTruncated}:{}),
+    ...(outcome.provider === "astra" && outcome.usage ? { outputTokens:outcome.usage.outputTokens, reasoningTokens:outcome.usage.reasoningTokens } : {}),
   });
 
   if (!outcome.ok || !outcome.result) return json({ ok: false, error: "service_unavailable" }, 503);

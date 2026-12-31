@@ -1,3 +1,5 @@
+import type { AdmissionContext } from "../deploy-gate/admission-context";
+import { admitNexus, admitAstra, settleAstra } from "./admission";
 // The after-call summary with its fallback (slice 50), the same shape as the
 // in-call check (check-with-fallback.ts).
 //
@@ -84,6 +86,8 @@ export async function summaryWithFallback(input: {
   lang?: SummaryLang;
   safetyId?: string;
   providers?: SummaryProviders;
+  admission?: AdmissionContext;
+  validPass?: boolean;
   /** Defaults to SUMMARY_PROVIDER. */
   primary?: SummaryProviderName;
   /** The clock for the `summary_astra` breaker (tests). */
@@ -97,12 +101,15 @@ export async function summaryWithFallback(input: {
 
   const astra = async (fellBack: boolean, nexusStatus: NexusStatus): Promise<SummaryFallbackResult> => {
     if (!takeProviderCall("summary_astra", now())) return { ...total(ASTRA_CEILING), provider: "astra", fellBack, nexusStatus };
+    if (!await admitAstra(input.admission,"summary",input.text,input.lang,undefined,input.validPass)) return { ...total(ASTRA_CEILING), provider:"astra",fellBack,nexusStatus };
     const outcome = await safely(() => providers.astra({ text: input.text, timeoutMs: ASTRA_SUMMARY_TIMEOUT_MS, lang: input.lang, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
+    await settleAstra(input.admission,outcome.usage,outcome.providerStatus);
     return { ...total(outcome), provider: "astra", fellBack, nexusStatus };
   };
 
   if (primary === "astra") return astra(false, "skipped");
 
+  if (!await admitNexus(input.admission,"summary",input.validPass)) return {...total({ok:false,raw:"",latencyMs:0,attempt:1,error:"shared_admission"}),provider:"nexus-auto",fellBack:false,nexusStatus:"skipped"};
   const nexus = await safely(() => providers.nexus({ text: input.text, timeoutMs: NEXUS_SUMMARY_TIMEOUT_MS, lang: input.lang }));
   if (nexus.ok) return { ...total(nexus), provider: "nexus-auto", fellBack: false, nexusStatus: "ok" };
 

@@ -13,9 +13,9 @@ function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update("mch-transcription-call-v1:").update(payload).digest("base64url");
 }
 
-export function mintCallPass(callId: string, startedAt = Date.now(), secret = getSessionSecret()): string {
+export function mintCallPass(callId: string, startedAt = Date.now(), secret = getSessionSecret(), operationId = randomBytes(32).toString("hex")): string {
   if (!CALL_ID.test(callId)) throw new Error("Invalid transcription call id");
-  const value: CallPass = { callId, operationId: randomBytes(32).toString("hex"), startedAt, expiresAt: startedAt + PASS_TTL };
+  const value: CallPass = { callId, operationId, startedAt, expiresAt: startedAt + PASS_TTL };
   const payload = Buffer.from(JSON.stringify(value)).toString("base64url");
   return `${payload}.${sign(payload, secret)}`;
 }
@@ -59,26 +59,39 @@ export async function hangupTranscriptionCall(callId: string): Promise<number | 
 
 // Local protection only; independent server instances do not share this cache.
 // Keep terminal results distinct (404 is not confirmation of a successful end).
-const endAttempts = new Map<string, { expiresAt: number; attempts: number; terminal?: number; pending?: Promise<number | null> }>();
-export async function endTranscriptionPass(pass: CallPass): Promise<number | null> {
+const endAttempts = new Map<string, { expiresAt: number; attempts: number; terminal?: number; confirmedAt?: number; pending?: Promise<number | null> }>();
+export async function endTranscriptionPass(pass: CallPass, onConfirmed?: (at: number) => Promise<void>): Promise<number | null> {
   const now = Date.now();
   for (const [id, entry] of endAttempts) if (entry.expiresAt <= now && !entry.pending) endAttempts.delete(id);
   let entry = endAttempts.get(pass.operationId);
   if (!entry) {
-    if (endAttempts.size >= 4096) return null;
+    if (endAttempts.size >= 4096) {
+      const oldest = [...endAttempts].find(([, cached]) => !cached.pending);
+      if (oldest) endAttempts.delete(oldest[0]);
+      else {
+        const status = await hangupTranscriptionCall(pass.callId);
+        if (status === 200) await onConfirmed?.(Date.now());
+        return status;
+      }
+    }
     entry = { expiresAt: pass.expiresAt, attempts: 0 };
     endAttempts.set(pass.operationId, entry);
   }
-  if (entry.terminal !== undefined) return entry.terminal;
-  if (entry.pending) return entry.pending;
+  const settleConfirmed = async (status: number | null) => {
+    if (status === 200 && entry!.confirmedAt !== undefined) await onConfirmed?.(entry!.confirmedAt);
+    return status;
+  };
+  if (entry.terminal !== undefined) return settleConfirmed(entry.terminal);
+  if (entry.pending) return settleConfirmed(await entry.pending);
   if (entry.attempts >= 3) return null;
   entry.attempts++;
   const state = entry;
   state.pending = hangupTranscriptionCall(pass.callId).then(status => {
     if (status === 404 || (status !== null && status >= 200 && status < 300)) state.terminal = status;
+    if (status === 200) state.confirmedAt=Date.now();
     return status;
   }).finally(() => { delete state.pending; });
-  return state.pending;
+  return settleConfirmed(await state.pending);
 }
 
 function callIdFromLocation(location: string | null): string | null {
@@ -93,18 +106,20 @@ function callIdFromLocation(location: string | null): string | null {
 
 /** The upstream secret and SDP are never logged or returned to the browser together. */
 export async function openTranscriptionCall(
-  offer: string, lang: TranscriptionLang, safetyId: string | undefined, signal: AbortSignal,
+  offer: string, lang: TranscriptionLang, safetyId: string | undefined, signal: AbortSignal, operationId?: string,
+  onConfirmed?: (at: number, startedAt: number) => Promise<void>,
+  onUnused?: () => Promise<void>,
 ): Promise<{ sdp: string; pass: string }> {
-  if (signal.aborted) throw new Error("Start cancelled");
+  if (signal.aborted) { await onUnused?.(); throw new Error("Start cancelled"); }
   let secret: Awaited<ReturnType<typeof mintTranscriptionSecret>>;
   try { secret = await mintTranscriptionSecret(lang, safetyId, AbortSignal.timeout(15_000)); }
-  catch (error) { logFailure("secret", error instanceof Error ? Number(error.message.match(/^client_secrets HTTP (\d{3}):/)?.[1]) || null : null); throw error; }
-  if (signal.aborted) throw new Error("Start cancelled");
+  catch (error) { logFailure("secret", error instanceof Error ? Number(error.message.match(/^client_secrets HTTP (\d{3}):/)?.[1]) || null : null); await onUnused?.(); throw error; }
+  if (signal.aborted) { await onUnused?.(); throw new Error("Start cancelled"); }
   let callId: string | null = null;
   let stage: "call" | "answer" = "call";
   let status: number | null = null;
+  const startedAt = Date.now();
   try {
-    const startedAt = Date.now();
     // Don't abort this fetch on client disconnect: if the provider creates a
     // session, we still need its Location so it can be closed.
     const response = await fetch(CALLS, {
@@ -115,14 +130,17 @@ export async function openTranscriptionCall(
     });
     status = response.status;
     callId = callIdFromLocation(response.headers.get("Location"));
-    if (!response.ok || !callId || signal.aborted) throw new Error("Transcription call creation failed");
+    if (!response.ok || !callId || signal.aborted) {
+      if (!callId && response.status >= 400 && response.status < 500) await onUnused?.();
+      throw new Error("Transcription call creation failed");
+    }
     stage = "answer";
     const sdp = await response.text();
     if (!sdp.startsWith("v=0") || signal.aborted) throw new Error("Transcription call answer invalid");
-    return { sdp, pass: mintCallPass(callId, startedAt) };
+    return { sdp, pass: mintCallPass(callId, startedAt, undefined, operationId) };
   } catch (error) {
     logFailure(stage, status);
-    if (callId) await hangupTranscriptionCall(callId);
+    if (callId && await hangupTranscriptionCall(callId) === 200) await onConfirmed?.(Date.now(), startedAt);
     throw error;
   }
 }

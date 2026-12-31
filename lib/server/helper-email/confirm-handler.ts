@@ -1,3 +1,4 @@
+import type { AdmissionContext } from "@/lib/server/deploy-gate/admission-context";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
@@ -16,6 +17,7 @@ if (typeof window !== "undefined") {
 export const HELPER_CONFIRM_MAX_BODY_BYTES = 8_192;
 
 export type HelperConfirmDeps = {
+  admission?: AdmissionContext;
   fetchImpl?: typeof fetch;
   contactsKey?: string;
   log?: (entry: Record<string, unknown>) => void;
@@ -106,6 +108,7 @@ export async function handleHelperConfirmRequest(
     contactsKey: deps.contactsKey,
     signal: AbortSignal.timeout(CONSENT_WRITE_TIMEOUT_MS),
   });
+  if (deps.admission?.mode !== "off") void deps.admission?.reserve("resend","helper_confirm","resend",1n,true);
   log({
     t: new Date().toISOString(),
     route: "helper_confirm",

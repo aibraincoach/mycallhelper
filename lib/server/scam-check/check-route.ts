@@ -1,3 +1,4 @@
+import type { AdmissionContext } from "@/lib/server/deploy-gate/admission-context";
 // The /api/check handler, as a function with injectable dependencies so tests
 // can stub the providers (npm test never calls a paid API). The Next route
 // (app/api/check/route.ts) is a thin wrapper.
@@ -38,10 +39,16 @@ export type CheckLogEntry = {
   fellBack: boolean;
   /** What Nexus did on this check, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  capExceeded?: boolean;
+  capTruncated?: boolean;
 };
 
 export type CheckRouteDeps = {
   safetyId?: string;
+  admission?: AdmissionContext;
+  validPass?: boolean;
   providers?: CheckProviders;
   /** Replace the whole check (tests of the route alone). */
   check?: (input: { text: string; lastLevel: Level; seq: number; lang?: CheckLang; safetyId?: string }) => Promise<FallbackResult>;
@@ -87,9 +94,10 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
 
   const log = deps.log ?? defaultLog;
   const now = deps.now ?? Date.now;
-  const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers, now }));
+  const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers, now, admission:deps.admission, validPass:deps.validPass }));
 
   if (!takeProviderCall("check", now())) return breakerResponse();
+  if (deps.admission && deps.admission.mode !== "off" && !deps.validPass && await deps.admission.admit() !== "granted") return breakerResponse();
   const reqLang = (lang as CheckLang | undefined) ?? "en";
   const result = await check({ text, lastLevel, seq, lang: reqLang, ...(deps.safetyId ? { safetyId: deps.safetyId } : {}) });
   // Issue 384 (designer, 2026-12-26): a quote that is not in the text this check was given is
@@ -111,6 +119,9 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
     status: statusOf(result),
     fellBack: result.fellBack,
     nexusStatus: result.nexusStatus ?? null,
+    ...(result.capExceeded!==undefined?{capExceeded:result.capExceeded}:{}),
+    ...(result.capTruncated!==undefined?{capTruncated:result.capTruncated}:{}),
+    ...(result.provider === "astra" && result.usage ? { outputTokens:result.usage.outputTokens, reasoningTokens:result.usage.reasoningTokens } : {}),
   });
 
   if (!result.ok) return json({ ok: false, seq, error: "service_unavailable" }, 503);

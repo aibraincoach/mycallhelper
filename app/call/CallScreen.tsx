@@ -480,7 +480,7 @@ export function CallScreen() {
           await markSummaryFailed(id);
         } else {
           const inCallVerdict = record.verdict;
-          const result = await requestSummary(record.fullText, record.lang ?? "en");
+          const result = await requestSummary(record.fullText, record.lang ?? "en", record.id);
           if (result.ok) {
             await applySummary(id, {
               title: result.title,

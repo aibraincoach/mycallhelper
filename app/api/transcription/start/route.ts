@@ -1,3 +1,4 @@
+import { admissionFor, SPEECH_RESERVATION, speechCost } from "@/lib/server/deploy-gate/admission-context";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
@@ -7,6 +8,12 @@ import { endTranscriptionPass, openTranscriptionCall, verifyCallPass } from "@/l
 export const dynamic = "force-dynamic";
 const MAX_BODY = 32_768;
 const noStore = { "Cache-Control": "no-store" };
+
+function admissionRefusal(decision: string): Response {
+  return decision === "unavailable"
+    ? Response.json({ ok: false, error: "unavailable" }, { status: 503, headers: noStore })
+    : breakerResponse();
+}
 
 export async function POST(request: Request): Promise<Response> {
   finishAlarmsAfterAnswer();
@@ -24,8 +31,35 @@ export async function POST(request: Request): Promise<Response> {
     const previous = input.previousPass === undefined ? null : verifyCallPass(input.previousPass);
     if (request.signal.aborted) return new Response(null, { status: 502, headers: noStore });
     if (!takeProviderCall("transcription_secret")) return breakerResponse();
-    if (previous) await endTranscriptionPass(previous);
-    const result = await openTranscriptionCall(input.sdp, lang, safetyIdentifier(request, gate.tokenId), request.signal);
+    const admission = admissionFor(request,"transcription_secret",gate.tokenId);
+    const running = !!previous || (admission.mode !== "off" && !!verifyCallPass(request.headers.get("x-mch-call-pass")));
+    if (previous) await endTranscriptionPass(previous, async at => {
+      admission.resetWaitBudget(500);
+      await admission.settle(previous.operationId,speechCost(previous.startedAt,at));
+    });
+    admission.resetWaitBudget(running ? 500 : 2000);
+    const speech = admission.operation("speech");
+    if (admission.mode !== "off") {
+      const allowed = (decision: string) => decision === "granted" || (running && decision === "unavailable");
+      if (!running) {
+        const decision = await admission.admit();
+        if (decision === "denied") return Response.json({ok:false,error:"rate_limited"},{status:429,headers:noStore});
+        if (!allowed(decision)) return admissionRefusal(decision);
+      }
+      const speechDecision = await admission.reserve("speech","transcription_secret","openai",SPEECH_RESERVATION);
+      if (!allowed(speechDecision)) return admissionRefusal(speechDecision);
+      if (running) void admission.reserve("nexus","check","nexus",1n,true);
+      else {
+        const decision = await admission.reserve("nexus","check","nexus",1n);
+        if (!allowed(decision)) {
+          if (speech) await admission.settle(speech,0n,true);
+          return admissionRefusal(decision);
+        }
+      }
+    }
+    const result = await openTranscriptionCall(input.sdp, lang, safetyIdentifier(request, gate.tokenId), request.signal, speech,
+      async (at,startedAt) => { if(speech) await admission.settle(speech,speechCost(startedAt,at),true); },
+      async () => { if(speech) await admission.settle(speech,0n,true); });
     return Response.json(result, { headers: noStore });
   } catch {
     // Never log SDP, provider identifiers, the secret, or an upstream body.
