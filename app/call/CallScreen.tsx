@@ -38,6 +38,7 @@ import {
   getHelper,
   hasSummaryAttempt,
   markSummaryFailed,
+  setCallOutcome,
   setCallTitle,
   setTodoChecked,
   type CallRecord,
@@ -112,6 +113,7 @@ export function CallScreen() {
   const call = useMemo(() => {
     if (!storedCall) return storedCall;
     if (endingSave.status === "saved") {
+      if (endingSave.metadataFailed && endingSave.outcome) return { ...storedCall, ...endingSave.outcome, summaryFailed: true };
       // A completed in-document operation can still have a failed metadata
       // write. Its real transcript and check are available for the existing retry.
       return storedCall.endingPending && hasEndingSave(storedCall.id)
@@ -182,7 +184,7 @@ export function CallScreen() {
   const summaryStarted = useRef<string | null>(null);
   const [slowSaveFailedId, setSlowSaveFailedId] = useState<string | null>(null);
   const [saveRetryId, setSaveRetryId] = useState<string | null>(null);
-  const slowSaveFailed = !!id && slowSaveFailedId === id;
+  const slowSaveFailed = !!id && (slowSaveFailedId === id || (endingSave.status === "saved" && endingSave.metadataFailed && saveRetryId !== id));
   const retrySlowSave = () => {
     summaryStarted.current = null;
     setSlowSaveFailedId(null);
@@ -432,12 +434,17 @@ export function CallScreen() {
     void (async () => {
       const saved = await waitForEndingSave(id);
       if (cancelled) return;
+      if (saved.status === "saved" && saved.metadataFailed && saveRetryId !== id) {
+        setSlowSaveFailedId(id);
+        finish();
+        return;
+      }
       if (saved.status !== "saved") {
         if (saved.status === "pending") setSlowSaveFailedId(id);
         finish();
         return;
       }
-      const record = await getCall(id).catch(() => undefined);
+      let record = await getCall(id).catch(() => undefined);
       if (cancelled) return;
       if (!record) {
         // The final-record observer owns state when another view has begun
@@ -445,6 +452,11 @@ export function CallScreen() {
         if (getEndingSave(id).summary === "owed" || !hasEndingSave(id)) setCall(null);
         finish();
         return;
+      }
+      if (saved.metadataFailed && saved.outcome) {
+        record = { ...record, ...saved.outcome };
+        // Retry must persist the actual warning before a summary can use it.
+        try { await setCallOutcome(id, saved.outcome); } catch { finish(); return; }
       }
       if ((record.endingPending && !hasEndingSave(id)) || lostCallWords(record)) {
         setCall(record);

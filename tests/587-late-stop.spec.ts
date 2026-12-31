@@ -1,11 +1,11 @@
 import { expect, test } from "./fixtures";
-import { installFakeCall, routeFakeCall, hear, waitConnected } from "./73-real-path";
+import { installFakeCall, routeFakeCall, hear, waitConnected, setConnection } from "./73-real-path";
 import { SAMPLE_LINES, sampleReply, SARAH } from "./listening-script";
 import { APP, waitForHydration } from "./helpers";
 
 const LAST = SAMPLE_LINES[4];
 
-for (const stage of ["words", "check", "save", "reload", "deleted", "changed helper", "new call"] as const) {
+for (const stage of ["words", "check", "save", "reload", "deleted", "changed helper", "new call", "missing live record", "helper read hangs", "final write fails", "reconnect held"] as const) {
   test(`587 ending survives ${stage === "reload" ? "reload during check" : "Back during " + stage}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installFakeCall(page);
@@ -58,6 +58,48 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
     await speak(SAMPLE_LINES[0]);
     await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
     const read = () => page.evaluate(id => (window as any).__myCallHelperDb.getCall(id), id);
+    if (stage === "missing live record") {
+      await page.evaluate(() => {
+        const get = IDBObjectStore.prototype.get;
+        IDBObjectStore.prototype.get = function (key) {
+          return get.call(this, this.name === "calls" ? "absent-test-record" : key);
+        };
+      });
+      await speak(LAST);
+      await expect.poll(() => checkSeen).toBe(true);
+      release();
+      await expect(page.getByTestId("status-stop")).toBeVisible();
+      await expect.poll(() => posts).toBe(1);
+      return;
+    }
+    if (stage === "reconnect held") {
+      let releaseConnect!: () => void;
+      let connecting = false;
+      const connectHold = new Promise<void>(resolve => { releaseConnect = resolve; });
+      await page.route("**/api/transcription/secret", async route => {
+        if (!connecting) { connecting = true; await connectHold; }
+        await route.fallback();
+      });
+      await setConnection(page, "failed");
+      await expect(page.getByTestId("listening-try-again")).toBeVisible();
+      await page.waitForTimeout(650);
+      await page.getByTestId("listening-try-again").click();
+      await expect.poll(() => connecting).toBe(true);
+      await page.getByTestId("stop-listening").click();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/allow-microphone/);
+      await page.getByTestId("allow-continue").click();
+      await page.waitForURL(/\/listening/);
+      await waitConnected(page, 2);
+      const active = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+      releaseConnect();
+      await page.waitForTimeout(1200);
+      expect(await page.evaluate(() => sessionStorage.getItem("mch.activeCall"))).toBe(active);
+      expect(active).not.toBe(id);
+      expect(await page.evaluate(() => (window as any).__fake.pcs.filter((pc: any) => !pc.closed).length)).toBe(1);
+      await expect(page.getByTestId("listening-problem-status")).toHaveText("Listening");
+      return;
+    }
     if (stage === "words") {
       const before = await commits();
       await audio(0.2);
@@ -71,6 +113,15 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
       await page.getByTestId("stop-listening").click();
     }
     await expect.poll(() => page.evaluate(() => (window as any).__fake.tracks.every((track: MediaStreamTrack) => track.readyState === "ended"))).toBe(true);
+    if (stage === "final write fails") {
+      await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, key) {
+          if (this.name === "calls" && value.length > 0 && value.endingPending === false) throw new DOMException("Forced final metadata write failure", "QuotaExceededError");
+          return put.call(this, value, key);
+        };
+      });
+    }
     if (stage === "save") {
       await page.evaluate(() => {
         const descriptor = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
@@ -106,6 +157,22 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
     await page.goBack();
     await expect(page).toHaveURL(/\/allow-microphone/);
     expect(await page.evaluate(() => (window as any).__document587)).toBe(true);
+    if (stage === "helper read hangs") {
+      await page.evaluate(() => {
+        const get = IDBObjectStore.prototype.get;
+        const descriptor = Object.getOwnPropertyDescriptor(IDBRequest.prototype, "onsuccess")!;
+        const held = new WeakSet<IDBRequest>();
+        IDBObjectStore.prototype.get = function (key) {
+          const request = get.call(this, key);
+          if (this.name === "helper") held.add(request);
+          return request;
+        };
+        Object.defineProperty(IDBRequest.prototype, "onsuccess", {
+          configurable: true, get() { return descriptor.get!.call(this); },
+          set(fn) { descriptor.set!.call(this, held.has(this) ? () => {} : fn); },
+        });
+      });
+    }
     if (stage === "deleted") {
       await page.evaluate(id => (window as any).__myCallHelperDb.deleteCall(id), id);
     } else if (stage === "changed helper") {
@@ -129,6 +196,17 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
     }
     await expect.poll(async () => (await read())?.verdict, { timeout: 12000 }).toBe("stop");
     const record = await read();
+    if (stage === "final write fails") {
+      await page.getByTestId("top-bar-brand").click();
+      await page.waitForURL(/\/my-calls/);
+      await page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`)).click();
+      await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "stop");
+      await expect(page.getByTestId("summary-save-retry")).toBeVisible();
+      expect((await read()).endingPending).toBeTruthy();
+      expect(summaries).toBe(0);
+      await expect.poll(() => posts).toBe(1);
+      return;
+    }
     expect(record.fullText).toContain(LAST);
     expect(JSON.stringify(record.reasons)).toContain("That code unlocks your account");
     await expect.poll(async () => (await read()).length).toBeGreaterThan(0);
@@ -146,3 +224,69 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
     }
   });
 }
+
+test("587 stale interrupted marker settles without summary; partial speech never looks silent", async ({ page }) => {
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as any).__myCallHelperDb;
+    const now = Date.now();
+    await db.putCall({ id: "expired587", startTime: new Date(now - 60000).toISOString(), length: 0,
+      endingPending: now - 31000, endingHeardWords: true, title: "", fullText: "",
+      about: [], notes: [], verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false });
+  });
+  let summaries = 0;
+  await page.route("**/api/summary", route => {
+    summaries++;
+    return route.fulfill({ json: { ok: true, title: "Incorrect summary", about: [], verdict: "ok", reasons: [], todo: [] } });
+  });
+  await page.goto(APP + "call?id=expired587&writing=1");
+  await expect(page.getByRole("heading", { name: "I couldn't check this call", exact: true })).toBeVisible();
+  const stored = await page.evaluate(() => (window as any).__myCallHelperDb.getCall("expired587"));
+  expect(stored.endingPending).toBeFalsy();
+  expect(stored.summaryFailed).toBe(true);
+  expect(stored.length).toBe(29);
+  expect(summaries).toBe(0);
+});
+
+test("587 sample with failed final write keeps STOP and can retry summary without email", async ({ page }) => {
+  const { routeChecks, say } = await import("./listening-script");
+  await routeChecks(page, sampleReply);
+  let summaries = 0, posts = 0;
+  await page.route("**/api/helper-email", route => {
+    posts++;
+    return route.fulfill({ json: { ok: true, id: "test" } });
+  });
+  await page.route("**/api/summary", route => {
+    summaries++;
+    return route.fulfill({ json: { ok: true, title: "Practice result", about: ["Practice words."], verdict: "ok", reasons: [], todo: [] } });
+  });
+  await page.goto(APP + "listening?demoSample=1&audioSource=script");
+  await page.getByTestId("listening-pill").waitFor();
+  await page.waitForFunction(() => !!(window as any).__myCallHelperScript);
+  const id = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+  await say(page, SAMPLE_LINES[0]);
+  await say(page, LAST);
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    (window as any).__restore587 = () => { IDBObjectStore.prototype.put = put; };
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === "calls" && value.length > 0 && value.endingPending === false) throw new DOMException("Forced final write failure", "QuotaExceededError");
+      return put.call(this, value, key);
+    };
+  });
+  await page.getByTestId("i-hung-up").click();
+  await page.waitForTimeout(650);
+  await page.getByTestId("after-open").click();
+  await expect(page.getByTestId("practice-bar")).toBeVisible();
+  await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "stop");
+  await expect(page.getByTestId("summary-save-retry")).toBeVisible();
+  expect(summaries).toBe(0);
+  await page.evaluate(() => (window as any).__restore587());
+  await page.getByTestId("summary-save-retry").click();
+  await expect.poll(() => summaries).toBe(1);
+  await expect.poll(() => page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).summaryFailed, id)).toBe(false);
+  expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).endingPending, id)).toBeFalsy();
+  expect(posts).toBe(0);
+});

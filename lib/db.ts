@@ -60,6 +60,7 @@ export type CallRecord = {
   summaryFailed?: boolean;
   /** Stop was pressed, final transcription/check/save may still be incomplete. */
   endingPending?: number | false;
+  endingHeardWords?: boolean;
   /** Issue 378: a check answered during the call. Missing: no check answered (never checked). */
   checked?: boolean;
   /** Length of the finished text when the last answered check was sent. Missing on older records. */
@@ -214,14 +215,32 @@ export async function getAllCalls(): Promise<CallRecord[]> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
   const calls = await requestResult(tx.objectStore(CALLS).getAll() as IDBRequest<CallRecord[]>);
-  return calls.map(normalizeCall).sort((a, b) => b.startTime.localeCompare(a.startTime));
+  return (await Promise.all(calls.map(settleInterruptedEnding))).sort((a, b) => b.startTime.localeCompare(a.startTime));
 }
 
 export async function getCall(id: string): Promise<CallRecord | undefined> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
   const record = await requestResult(tx.objectStore(CALLS).get(id) as IDBRequest<CallRecord | undefined>);
-  return record ? normalizeCall(record) : undefined;
+  return record ? settleInterruptedEnding(record) : undefined;
+}
+
+/** An expired marker belongs to an interrupted ending, not a new check. */
+async function settleInterruptedEnding(record: CallRecord): Promise<CallRecord> {
+  const call = normalizeCall(record);
+  const expired = (c: CallRecord) => !!c.endingPending &&
+    Date.now() - c.endingPending >= 30_000 && !hasEndingSave(c.id);
+  if (!expired(call)) return call;
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const current = await requestResult(store.get(call.id) as IDBRequest<CallRecord | undefined>);
+  if (!current || !expired(current)) return current ? normalizeCall(current) : call;
+  const settled = { ...normalizeCall(current), endingPending: false as const, summaryFailed: true,
+    length: Math.max(0, Math.round((Number(current.endingPending) - Date.parse(current.startTime)) / 1000)) };
+  store.put(settled);
+  await txDone(tx);
+  return settled;
 }
 
 export async function putCall(call: CallRecord): Promise<void> {
@@ -271,11 +290,15 @@ export async function deleteUnfinishedSamples(options: { keepId?: string; olderT
   return doomed.map((c) => c.id);
 }
 
+const deletedCalls = new Set<string>();
+export function wasCallDeleted(id: string): boolean { return deletedCalls.has(id); }
+
 export async function deleteCall(id: string): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   tx.objectStore(CALLS).delete(id);
   await txDone(tx);
+  deletedCalls.add(id);
   forgetEndingSave(id);
 }
 
@@ -298,7 +321,10 @@ export async function deleteAllCalls(now = Date.now()): Promise<void> {
     deleted.push(call.id);
   }
   await txDone(tx);
-  for (const id of deleted) forgetEndingSave(id);
+  for (const id of deleted) {
+    deletedCalls.add(id);
+    forgetEndingSave(id);
+  }
 }
 
 /**
@@ -375,12 +401,12 @@ export function callSegments(call: Pick<CallRecord, "segments" | "fullText">): C
 
 /** Record how long the call was, in seconds (when listening stops). */
 /** Persist the actual end at the press, before waiting for providers or storage. */
-export async function beginEndingCall(callId: string, endedAt: number, hungUp: boolean): Promise<void> {
+export async function beginEndingCall(callId: string, endedAt: number, hungUp: boolean, heardWords: boolean): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...normalizeCall(existing), endingPending: endedAt, hungUp });
+  if (existing) store.put({ ...normalizeCall(existing), endingPending: endedAt, endingHeardWords: heardWords, hungUp });
   await txDone(tx);
 }
 
@@ -389,8 +415,33 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...normalizeCall(existing), length: Math.max(0, Math.round(lengthSeconds)), endingPending: false });
+  if (existing) store.put({ ...normalizeCall(existing), length: Math.max(0, Math.round(lengthSeconds)) });
   await txDone(tx);
+}
+
+export async function finishEndingCall(callId: string, lengthSeconds: number,
+  outcome: Parameters<typeof setCallOutcome>[1]): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const done = txDone(tx);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([(async () => {
+      const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+      if (existing) {
+        const base = normalizeCall(existing);
+        store.put(withMore({ ...base, ...outcome, length: Math.max(0, Math.round(lengthSeconds)),
+          endingPending: false, endingHeardWords: !!base.endingHeardWords && !base.fullText.trim() && !base.notes.length }, outcome.moreReasons));
+      }
+      await done;
+    })(), new Promise<never>((_, reject) => {
+      timer = setTimeout(() => { try { tx.abort(); } catch {} reject(new Error("Final call write timed out")); }, 3000);
+    })]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    void done.catch(() => {});
+  }
 }
 
 /** The call with this many more warning signs than its list holds; with none, the key isn't there, nor an old one. */
@@ -487,6 +538,8 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
     ),
     todoStates,
     summaryFailed: false,
+    endingPending: false,
+    endingHeardWords: false,
   };
   store.put(withMore(summed, kept.more));
   await txDone(tx);
@@ -497,7 +550,7 @@ export async function markSummaryFailed(callId: string): Promise<void> {
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...normalizeCall(existing), summaryFailed: true });
+  if (existing) store.put({ ...normalizeCall(existing), summaryFailed: true, endingPending: false });
   await txDone(tx);
 }
 

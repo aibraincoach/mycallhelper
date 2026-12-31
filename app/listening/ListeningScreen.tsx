@@ -629,7 +629,7 @@ export function ListeningScreen() {
             // Issue 415: superseding this attempt empties its microphone hold.
             signal: controller.signal,
           });
-      if (!current()) {
+      if (!current() || savingRef.current || departedRef.current) {
         // Superseded while it connected: close it; the newer attempt owns the screen.
         listening.close();
         return false;
@@ -762,7 +762,7 @@ export function ListeningScreen() {
     try {
       source = await openMicrophone();
     } catch (error) {
-      if (before !== connectRunRef.current) return "superseded";
+      if (before !== connectRunRef.current || savingRef.current || departedRef.current) return "superseded";
       // The browser now refuses or has no microphone: that is a, or b, with its own page.
       const kind = error instanceof AudioSourceError ? error.kind : "b";
       router.replace(`/problem?kind=${kind}`);
@@ -778,7 +778,7 @@ export function ListeningScreen() {
     const attempt = connect();
     const run = connectRunRef.current;
     const ok = await attempt;
-    if (run !== connectRunRef.current) return "superseded";
+    if (run !== connectRunRef.current || savingRef.current || departedRef.current) return "superseded";
     if (!ok) {
       // The new microphone opened but listening did not start: do not leave it live while f says stopped.
       source.stop();
@@ -868,7 +868,7 @@ export function ListeningScreen() {
       if (source && sourceRef.current === source) sourceRef.current = null;
       return;
     }
-    if (savingRef.current) return;
+    if (savingRef.current || departedRef.current) return;
     setMicStopped(false);
     setRetryFailed(false);
   }, [connect, router]);
@@ -885,6 +885,11 @@ export function ListeningScreen() {
         if (call && sessionStorage.getItem(ACTIVE_CALL_KEY) === call.id) sessionStorage.removeItem(ACTIVE_CALL_KEY);
       };
       clearActiveSession();
+      // A pending connection has no established final audio to preserve.
+      if (!listeningRef.current) {
+        connectRunRef.current += 1;
+        connectAbortRef.current?.abort();
+      }
       setSaving(true);
       const bar = listeningBarStore.get();
       if (bar) listeningBarStore.set({ ...bar, saving: true });
@@ -907,9 +912,9 @@ export function ListeningScreen() {
       // V4-5: the after-call card shows AT ONCE (never through the 3s queue) and the save
       // starts at once too: the countdown never delays saving. Open now, the count reaching 0
       // or See the summary navigates.
-      void writesRef.current.track(beginEndingCall(call.id, endedAt, hungUp));
-      let resolveEnding!: () => void;
-      const ending = new Promise<void>(resolve => { resolveEnding = resolve; });
+      void writesRef.current.track(beginEndingCall(call.id, endedAt, hungUp, !!runningText().trim()));
+      let resolveEnding!: () => void, rejectEnding!: (error: unknown) => void;
+      const ending = new Promise<void>((resolve, reject) => { resolveEnding = resolve; rejectEnding = reject; });
       trackEndingSave(call.id, ending, callOutcome(levelRef.current), !call.demo, () => {
         if (!writesRef.current.wordsFailed) return null;
         const outcome = callOutcome(levelRef.current);
@@ -999,9 +1004,10 @@ export function ListeningScreen() {
           },
           clearBar: () => listeningBarStore.set(null),
           pending: writesRef.current,
+          outcome: () => callOutcome(levelRef.current),
         },
       });
-      void saveDone.then(resolveEnding, resolveEnding);
+      void saveDone.then(resolveEnding, rejectEnding);
       // The last-check result must be visible as soon as it is known, even
       // while storage is still saving the call.
       if (waitingForLastWords && !departedRef.current) {
@@ -1582,14 +1588,10 @@ export function ListeningScreen() {
         // #73: the record still says "ok" mid-call; send what STOP is showing now.
         // Issue 383: the line follows the send result (sent or failed), never "a send was started";
         // the request has a time limit, so a hung send leaves "Emailing…" and shows the failure line.
-        if (savingRef.current && departedRef.current) {
-          const current = await getHelper().catch(() => null);
-          if (!current || current.email.trim() !== helperRecord.email.trim() || !hasEndingSave(call.id)) return;
-        }
         const { result, sentAt, error, consent } = await sendHelperEmailForCallDetailed(call, helperRecord, "stop", {
           verdict: "stop",
           reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
-        });
+        }, savingRef.current && departedRef.current);
         // The result and timestamp come from the send itself, even if a storage
         // read or the record of the email is still waiting.
         if (sentAt) {

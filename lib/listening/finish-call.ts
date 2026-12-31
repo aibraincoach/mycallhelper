@@ -67,7 +67,7 @@ export async function finishCall(steps: {
     // Save what we have.
   }
   await steps.pending.settle();
-  await steps.setLength().catch(() => {});
+  await steps.setLength();
 }
 
 // In-page only. Retain a real transcript failure and its live verdict while
@@ -76,7 +76,7 @@ type EndingOutcome = ReturnType<typeof callOutcome>;
 type SummaryState = "none" | "owed" | "writing" | "done";
 export type EndingSaveResult =
   | { status: "pending"; outcome: EndingOutcome; summary: SummaryState }
-  | { status: "saved"; summary: SummaryState }
+  | { status: "saved"; summary: SummaryState; outcome?: EndingOutcome; metadataFailed?: boolean }
   | { status: "words-failed"; outcome: EndingOutcome; summary: "none" };
 const SAVED: EndingSaveResult = { status: "saved", summary: "none" };
 const endingSaves = new Map<string, { result: EndingSaveResult; promise: Promise<EndingSaveResult> }>();
@@ -114,13 +114,17 @@ export function trackEndingSave(
     const failure = failedWords();
     return failure ? { status: "words-failed", outcome: failure, summary: "none" } : { status: "saved", summary };
   };
-  const tracked = { result: pending as EndingSaveResult, promise: save.then(settle, settle) };
+  const tracked: { result: EndingSaveResult; promise: Promise<EndingSaveResult> } = { result: pending, promise: save.then(settle, () => {
+    const result = settle();
+    if (result.status === "words-failed" || endingSaves.get(callId) !== tracked) return result;
+    return { status: "saved", summary: "none", outcome: tracked.result.status === "pending" ? tracked.result.outcome : outcome, metadataFailed: true } as EndingSaveResult;
+  }) };
   endingSaves.set(callId, tracked);
   notify();
   void tracked.promise.then(result => {
     if (endingSaves.get(callId) !== tracked) return;
     tracked.result = result;
-    if (result.status === "saved" && result.summary === "none") endingSaves.delete(callId);
+    if (result.status === "saved" && result.summary === "none" && !result.metadataFailed) endingSaves.delete(callId);
     notify();
   });
 }
@@ -143,7 +147,7 @@ export function claimEndingSummary(callId: string, explicit = false): boolean {
     const result: EndingSaveResult = { status: "saved", summary: "writing" };
     endingSaves.set(callId, { result, promise: Promise.resolve(result) });
   } else {
-    if (tracked.result.status !== "saved" || tracked.result.summary !== "owed") return false;
+    if (tracked.result.status !== "saved" || (tracked.result.summary !== "owed" && !(explicit && tracked.result.metadataFailed))) return false;
     tracked.result = { status: "saved", summary: "writing" };
   }
   notify();
