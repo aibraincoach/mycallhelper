@@ -47,7 +47,10 @@ export async function POST(request: Request): Promise<Response> {
         if (!allowed(decision)) return admissionRefusal(decision);
       }
       const speechDecision = await admission.reserve("speech","transcription_secret","openai",SPEECH_RESERVATION);
-      if (!allowed(speechDecision)) return admissionRefusal(speechDecision);
+      if (!allowed(speechDecision)) {
+        if (!running && speech && admission.outcomeUnknown("speech")) void admission.settle(speech, 0n, true);
+        return admissionRefusal(speechDecision);
+      }
       if (running) void admission.reserve("nexus","check","nexus",1n,true);
       else {
         const decision = await admission.reserve("nexus","check","nexus",1n);
