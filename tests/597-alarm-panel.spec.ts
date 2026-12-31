@@ -55,7 +55,10 @@ for (const width of [320, 390, 1366]) for (const textStep of [0, 4]) for (const 
     const folder = "/tmp/mch-597-pictures";
     fs.mkdirSync(folder, { recursive: true });
     await page.screenshot({ path: `${folder}/full-${width}-${textStep}-${contrast}.png` });
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 100000);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeLessThanOrEqual(1);
+    await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
     await page.screenshot({ path: `${folder}/end-${width}-${textStep}-${contrast}.png` });
     for (const state of ["empty", "empty-old", "failure", "stale"]) {
       await page.goto(APP + "ops/alarms?fixture=" + state);
@@ -68,3 +71,22 @@ for (const width of [320, 390, 1366]) for (const textStep of [0, 4]) for (const 
     }
   });
 }
+
+test("597 real touch scrolling to the end clears More below", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP + "ops/alarms?fixture=full");
+  await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const remaining = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+  for (let swipe = 0; swipe < 30 && await remaining() > 1; swipe++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 195, y: 720 }] });
+    for (const y of [620, 510, 400, 290, 180]) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 195, y }] });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(100);
+  }
+  await expect.poll(remaining).toBeLessThanOrEqual(1);
+  await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
+});
