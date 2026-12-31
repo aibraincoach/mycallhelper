@@ -46,35 +46,47 @@ export function isPaidHost(url: string): boolean {
 type Guarded = typeof fetch & { __mchPaidCallGuard?: true };
 
 /**
- * Wrap globalThis.fetch so paid hosts throw. Returns an uninstall function.
+ * Wrap globalThis.fetch and WebSocket so paid hosts throw. Returns an uninstall function.
  * `blockedLog`: append each blocked call to this file (the test server passes the run's log).
  */
 export function installTestFetchGuard(options: { blockedLog?: string; env?: NodeJS.ProcessEnv } = {}): () => void {
   if (!testGuardActive(options.env)) return () => {};
   const current = globalThis.fetch as Guarded;
   if (current.__mchPaidCallGuard) return () => {};
+  const block = (url: string, method: string): never => {
+    const { origin, pathname } = new URL(url);
+    const line = `${GUARD_MESSAGE}: ${method} ${origin}${pathname}`;
+    console.error(line);
+    if (options.blockedLog) {
+      try {
+        mkdirSync(path.dirname(options.blockedLog), { recursive: true });
+        appendFileSync(options.blockedLog, `${new Date().toISOString()} ${line}\n`);
+      } catch {
+        // The throw below still fails the call.
+      }
+    }
+    throw new Error(line);
+  };
   const guarded: Guarded = async (input, init) => {
     const url = urlOf(input);
-    if (isPaidHost(url)) {
-      const { origin, pathname } = new URL(url);
-      const line = `${GUARD_MESSAGE}: ${(init?.method ?? "GET").toUpperCase()} ${origin}${pathname}`;
-      console.error(line);
-      if (options.blockedLog) {
-        try {
-          mkdirSync(path.dirname(options.blockedLog), { recursive: true });
-          appendFileSync(options.blockedLog, `${new Date().toISOString()} ${line}\n`);
-        } catch {
-          // The throw below still fails the call.
-        }
-      }
-      throw new Error(line);
-    }
+    if (isPaidHost(url)) block(url, (init?.method ?? "GET").toUpperCase());
     return current(input, init);
   };
+  const socket = globalThis.WebSocket;
+  const guardedSocket = typeof socket === "function" ? new Proxy(socket, {
+    construct(target, args, newTarget) {
+      const url = String(args[0]);
+      if (isPaidHost(url)) block(url, "WEBSOCKET");
+      return Reflect.construct(target, args, newTarget);
+    },
+  }) : undefined;
+
   guarded.__mchPaidCallGuard = true;
   globalThis.fetch = guarded;
+  if (guardedSocket) globalThis.WebSocket = guardedSocket;
   return () => {
     if (globalThis.fetch === guarded) globalThis.fetch = current;
+    if (guardedSocket && globalThis.WebSocket === guardedSocket) globalThis.WebSocket = socket;
   };
 }
 
