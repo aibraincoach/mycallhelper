@@ -1,4 +1,7 @@
-import { expect,test } from "@playwright/test";
+import { expect,test } from "./fixtures";
+import { APP, waitForHydration } from "./helpers";
+import { installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
+import { sampleReply, settledCallPress } from "./listening-script";
 import { POST as start } from "../app/api/transcription/start/route";
 import { POST as checkLink } from "../app/api/helper-email/check-link/route";
 import { POST as end } from "../app/api/transcription/end/route";
@@ -192,5 +195,55 @@ test("Nexus reservation denial reports busy and releases speech",async()=>{
     for(const job of jobs)await job();
     expect(store.open.size).toBe(0);
     expect([...store.settled.values()]).toEqual([0n]);
+  });
+});
+
+test.describe("admission responses reach the listening cards",()=>{
+  test.use({allowedConsoleErrors:[/Failed to load resource/]});
+  for(const kind of ["daily","household","unavailable"] as const){
+    test(`first start ${kind} shows its actual admission reason`,async({page})=>{
+      await installFakeCall(page);
+      await routeFakeCall(page,sampleReply);
+      await scenario(async(store,open,_close,calls)=>{
+        if(kind==="household")store.refuseAdmit=true;
+        if(kind==="unavailable")store.unavailableAdmit=true;
+        await page.route("**/api/transcription/start",async route=>{
+          const response=await open();
+          await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
+        });
+        await page.goto(APP+"allow-microphone");
+        await waitForHydration(page);
+        await page.getByTestId("allow-continue").click();
+        const card=page.getByTestId("listen-connect-failed");
+        await expect(card.getByRole("heading")).toHaveText("I can't start listening right now");
+        await expect(card).toContainText(kind==="daily"?"A lot of people are using My Call Helper at the moment.":kind==="household"?"Listening was started many times in the last few minutes.":"Something went wrong on our side.");
+        expect(calls.starts).toBe(0);
+      },kind==="daily"?SPEECH_RESERVATION-1n:undefined);
+    });
+  }
+  test("a running call's shared reservation refusal uses restart words",async({page})=>{
+    await installFakeCall(page);
+    await routeFakeCall(page,sampleReply);
+    await scenario(async(_store,open,close,calls)=>{
+      await page.route("**/api/transcription/start",async route=>{
+        const input=route.request().postDataJSON();
+        const response=await open(input.previousPass,route.request().headers()["x-mch-call-pass"]);
+        await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
+      });
+      await page.route("**/api/transcription/end",async route=>{
+        const response=await close(route.request().postDataJSON().pass);
+        await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
+      });
+      await page.goto(APP+"allow-microphone");
+      await waitForHydration(page);
+      await page.getByTestId("allow-continue").click();
+      await waitConnected(page);
+      await page.evaluate(()=>{(window as any).__fake.pcs.at(-1).setState("failed");});
+      await settledCallPress(page.getByTestId("listening-try-again"));
+      const card=page.getByTestId("problem-d");
+      await expect(card.getByRole("heading")).toHaveText("I can't start listening again right now");
+      await expect(card).toContainText("A lot of people are using My Call Helper at the moment.");
+      expect(calls.starts).toBe(1);
+    },SPEECH_RESERVATION);
   });
 });
