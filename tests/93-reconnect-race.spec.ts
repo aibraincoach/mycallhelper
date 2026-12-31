@@ -269,6 +269,8 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
     await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
     await expect(page.getByTestId("after-card")).toBeVisible();
     await expect(page.getByTestId("listening-timer")).toHaveCount(0);
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
+    await expect(page.getByTestId("top-bar").getByRole("timer")).toHaveCount(0);
     await expect(page).toHaveURL(/\/listening/);
     expect(await page.evaluate(()=>!!(window as any).__myCallHelperScript)).toBe(false);
     await page.waitForTimeout(1_000);
@@ -292,6 +294,8 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
     await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
     await expect(page.getByTestId("after-card")).toBeVisible();
     await expect(page.getByTestId("listening-timer")).toHaveCount(0);
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
+    await expect(page.getByTestId("top-bar").getByRole("timer")).toHaveCount(0);
     await expect(page).toHaveURL(/\/listening/);
     await release(page, false);
     await page.waitForTimeout(1_000);
