@@ -676,7 +676,7 @@ export function ListeningScreen() {
       return true;
     } catch (error) {
       if (!current() || savingRef.current) return false;
-      setStartRefusal(error instanceof TranscriptionStartRefusal && call.lang !== "fr" && call.lang !== "es" ? error.reason : null);
+      setStartRefusal(error instanceof TranscriptionStartRefusal && call.lang !== "fr" && call.lang !== "es" && (error.reason !== "fault" || !everConnectedRef.current) ? error.reason : null);
       if (!everConnectedRef.current) {
         // The connecting state's own problem card ("I couldn't start listening").
         if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
@@ -2282,12 +2282,12 @@ export function ListeningScreen() {
     controls = <Button kind="plain" data-call-action="cancel-connecting" ref={cancelRef} onClick={goBack} data-testid="cancel-connecting">{words.connecting.cancel}</Button>;
   }
   const stopControls = stopShowing && !afterCall && showStatus;
-  const endControls = showStatus && !afterCall && !afterStop;
+  const endControls = (showStatus && !afterCall && !afterStop) || connectFailed;
   const actionBar = controls ? <div ref={observeDock} className={`v5-call-actions${stopControls ? " v5-stop-actions" : ""}${endControls ? " v5-end-actions" : ""}`} data-testid="listen-bar">{controls}</div> : null;
   const recovery = !callEnded && restoredWarning && connectFailed
     ? { busy: connectRetrying, onTryAgain: () => void retryConnect() }
     : notHearing && problemNow
-      ? { busy: !!problemNow.busy, onTryAgain: problemNow.kind === "stopped" ? problemNow.onStartAgain : problemNow.onTryAgain }
+      ? { busy: !!problemNow.busy, onTryAgain: problemNow.kind === "stopped" ? problemNow.onStartAgain : problemNow.onTryAgain, refusal: problemNow.kind === "stopped" ? undefined : problemNow.refusal }
       : null;
 
   return (

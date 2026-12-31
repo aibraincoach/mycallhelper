@@ -171,3 +171,104 @@ for(const [width,height,kind] of [[390,844,"stop"],[1366,768,"stop"],[390,844,"b
     await page.screenshot({path:`/tmp/mch-next/600-refusal-cards/extra-${kind}-${width}.png`});
   });
 }
+
+test("failed start phone order matches reading order",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await installFakeCall(page);
+  await routeFakeCall(page,()=>({level:"ok",notes:[]}));
+  await page.route("**/api/transcription/start",r=>r.abort());
+  await page.goto(APP+"allow-microphone");
+  await waitForHydration(page);
+  await page.getByTestId("allow-continue").click();
+  const retry=page.getByTestId("connect-try-again"), close=page.getByTestId("connect-close");
+  await expect(retry).toBeVisible();
+  expect((await retry.boundingBox())!.y).toBeLessThan((await close.boundingBox())!.y);
+  await retry.focus();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+});
+
+test("server answered with a fault at first start",async({page})=>{
+  await installFakeCall(page);
+  await routeFakeCall(page,()=>({level:"ok",notes:[]}));
+  await page.route("**/api/transcription/start",r=>r.fulfill({status:502,body:""}));
+  await page.goto(APP+"allow-microphone");
+  await waitForHydration(page);
+  await page.getByTestId("allow-continue").click();
+  const card=page.getByTestId("listen-connect-failed");
+  await expect(card.getByRole("heading")).toHaveText("I can't start listening right now");
+  await expect(card).toContainText("Something went wrong on our side. Please try again in a few minutes. If you're on a call now and something feels wrong, please hang up and call back on a number you trust.");
+  await expect(page.getByTestId("connect-try-again")).toHaveAttribute("data-v5-button","plain");
+});
+
+test("STOP recovery sheet gives the refusal reason",async({page})=>{
+  await installFakeCall(page);
+  await routeFakeCall(page,sampleReply);
+  await page.goto(APP+"allow-microphone");
+  await waitForHydration(page);
+  await page.getByTestId("allow-continue").click();
+  await waitConnected(page);
+  await hear(page,"Please install AnyDesk or read me the code.");
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await page.evaluate(()=>{(window as any).__fake.pcs.at(-1).setState("failed");});
+  await page.route("**/api/transcription/start",r=>r.fulfill({status:503,json:{error:"busy"}}));
+  await settledCallPress(page.getByTestId("not-hearing-try-again"));
+  await expect(page.getByTestId("listening-problem-status")).toHaveText("I can't start listening again right now");
+  await page.getByTestId("not-hearing-help").click();
+  await expect(page.getByRole("dialog")).toContainText("A lot of people are using My Call Helper at the moment. Please try again later. I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.");
+});
+
+for(const [route,status,error,kind] of [
+  ["start",400,"bad_request","fault"],["start",401,"unauthorized","fault"],["start",403,"forbidden","fault"],["start",413,"too_long","fault"],
+  ["session",429,"rate_limited","rate_limited"],["session",503,"busy","busy"],["session",503,"unavailable","fault"],
+  ["start",511,"","internet"],["start",503,"html","internet"],["session",403,"html","internet"],
+] as const){
+  test(`HTTP classification ${route} ${status} ${error}`,async({page})=>{
+    await installFakeCall(page);
+    await routeFakeCall(page,()=>({level:"ok",notes:[]}));
+    const path=route==="session"?"**/api/session":"**/api/transcription/start";
+    await page.route(path,r=>error==="html"?r.fulfill({status,contentType:"text/html",body:"<html>Wi-Fi login</html>"}):r.fulfill({status,json:{ok:false,error}}));
+    await page.goto(APP+"allow-microphone");
+    await waitForHydration(page);
+    await page.getByTestId("allow-continue").click();
+    const card=page.getByTestId("listen-connect-failed");
+    await expect(card.getByRole("heading")).toHaveText(kind==="internet"?"I couldn't start listening":"I can't start listening right now");
+    if(kind==="fault")await expect(card).toContainText("Something went wrong on our side.");
+    if(kind==="busy")await expect(card).toContainText(busy);
+    if(kind==="rate_limited")await expect(card).toContainText(frequent);
+    if(kind==="internet")await expect(card).toContainText("Check your internet");
+  });
+}
+
+for(const [width,height,step] of [[390,844,0],[320,568,4],[1366,768,0]] as const){
+  for(const kind of ["busy","internet","fault","sheet"] as const){
+    test(`signed picture ${kind} ${width}`,async({page})=>{
+      await page.setViewportSize({width,height});
+      await seedSettings(page,{textStep:step,contrast:"normal"});
+      await installFakeCall(page);
+      await routeFakeCall(page,sampleReply);
+      if(kind!=="sheet")await page.route("**/api/transcription/start",r=>kind==="internet"?r.abort():r.fulfill({status:kind==="busy"?503:502,json:{ok:false,error:kind==="busy"?"busy":"unavailable"}}));
+      await page.goto(APP+"allow-microphone");
+      await waitForHydration(page);
+      await page.getByTestId("allow-continue").click();
+      if(kind==="sheet"){
+        await waitConnected(page);
+        await hear(page,"Please install AnyDesk or read me the code.");
+        await expect(page.getByTestId("status-stop")).toBeVisible();
+        await page.evaluate(()=>{(window as any).__fake.pcs.at(-1).setState("failed");});
+        await page.route("**/api/transcription/start",r=>r.fulfill({status:503,json:{error:"busy"}}));
+        await settledCallPress(page.getByTestId("not-hearing-try-again"));
+        await expect(page.getByTestId("listening-problem-status")).toHaveText("I can't start listening again right now");
+        await page.getByTestId("not-hearing-help").click();
+        await expect(page.getByRole("dialog")).toContainText("A lot of people are using My Call Helper");
+      }else{
+        await expect(page.getByTestId("listen-connect-failed")).toBeVisible();
+        const retry=page.getByTestId("connect-try-again"), close=page.getByTestId("connect-close");
+        expect((await retry.boundingBox())!.y).toBeLessThan((await close.boundingBox())!.y);
+      }
+      await page.evaluate(()=>document.fonts.ready);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+      await page.screenshot({path:`/tmp/mch-next/600-refusal-cards/signed-${kind}-${width}.png`});
+    });
+  }
+}

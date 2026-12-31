@@ -47,7 +47,7 @@ export type ListeningProblem =
 
 export type AfterCallUi = { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean; waiting?: boolean };
 
-type Recovery = { busy: boolean; onTryAgain: () => void };
+type Recovery = { busy: boolean; onTryAgain: () => void; refusal?: StartRefusal };
 
 type Props = {
   state: LevelState;

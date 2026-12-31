@@ -3,6 +3,7 @@ import type { StartRefusal } from "@/lib/transcription/server-client";
 export const earlyEndCopy = "My listening stopped earlier than it should have. Your notes and the words so far are kept. Please press Start again to keep going.";
 
 export function startRefusalCopy(reason: StartRefusal, restart: boolean) {
+  if (reason === "fault") return {title: "I can't start listening right now", text: "Something went wrong on our side. Please try again in a few minutes. If you're on a call now and something feels wrong, please hang up and call back on a number you trust."};
   const prefix = reason === "busy"
     ? "A lot of people are using My Call Helper at the moment. Please try again later."
     : "Listening was started many times in the last few minutes. Please wait up to 10 minutes, then press Try again.";

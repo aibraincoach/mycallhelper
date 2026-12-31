@@ -364,7 +364,8 @@ test.describe("what a visitor sees", () => {
     await page.getByRole("button", { name: "Allow the microphone" }).click();
     const failed = page.getByTestId("listen-connect-failed");
     await expect(failed).toBeVisible({ timeout: 15_000 });
-    await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
+    await expect(failed.getByRole("heading")).toHaveText("I can't start listening right now");
+    await expect(failed).toContainText("A lot of people are using My Call Helper at the moment.");
     await expect(page.getByTestId("connect-try-again")).toBeVisible();
   });
 

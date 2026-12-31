@@ -32,8 +32,8 @@ test("§4.3 copy; the service failing to start -> the connecting failed card, no
   // and Go back; no timer, pill or Stop, and nothing claims to hear the call.
   const failed = page.getByTestId("listen-connect-failed");
   await expect(failed).toBeVisible();
-  await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
-  await expect(failed).toContainText("Check your internet, then press Try again.");
+  await expect(failed.getByRole("heading")).toHaveText("I can't start listening right now");
+  await expect(failed).toContainText("Something went wrong on our side. Please try again in a few minutes. If you're on a call now and something feels wrong, please hang up and call back on a number you trust.");
   // PR #349 (frame 12): the actions sit below the white problem card.
   await expect(failed.getByRole("button")).toHaveCount(0);
   const actions = page.getByTestId("listen-bar");

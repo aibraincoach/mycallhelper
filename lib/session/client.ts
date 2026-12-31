@@ -1,3 +1,4 @@
+import { appResponseRefusal, TranscriptionStartRefusal } from "./response-error";
 const SESSION_ROUTE = "/api/session";
 const RENEW_MS = 8 * 60 * 1000;
 const SKEW_MS = 30_000;
@@ -49,7 +50,11 @@ async function fetchSession(): Promise<void> {
   } finally {
     if (timer) clearTimeout(timer);
   }
-  if (!response.ok) throw new Error(`session: HTTP ${response.status}`);
+  if (!response.ok || response.redirected) {
+    const refusal = await appResponseRefusal(response);
+    if (refusal) throw new TranscriptionStartRefusal(refusal);
+    throw new Error(`session: HTTP ${response.status}`);
+  }
   const data = (await response.json()) as { token?: unknown; expiresAt?: unknown };
   if (typeof data.token !== "string" || typeof data.expiresAt !== "number") {
     throw new Error("session: bad payload");
