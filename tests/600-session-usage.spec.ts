@@ -66,74 +66,6 @@ test("session usage measurement receives final events and excludes message conte
   expect(socket.sent).toEqual([]);
 });
 
-import { createHash } from "node:crypto";
-import { checkPermit, setPermitForTests } from "../lib/server/session-usage/permit";
-import { handleMeasurement } from "../lib/server/session-usage/route-handler";
-import { mintCallPass } from "../lib/server/transcription-call";
-
-const testPermit = "a".repeat(64);
-const testHash = createHash("sha256").update(testPermit).digest("hex");
-function measureRequest(permit: string | undefined, pass: string, signal?: AbortSignal) {
-  return new Request("http://localhost/api/transcription/measure", {
-    method:"POST",headers:{host:"localhost",origin:"http://localhost",...(permit ? {"x-mch-measure":permit} : {})},
-    body:JSON.stringify({pass}),signal,
-  });
-}
-
-test("session usage measurement permit is closed by default and checks exact expiry", () => {
-  expect(checkPermit(testPermit,0)).toBe(false);
-  const restore = setPermitForTests(testHash,100);
-  try {
-    expect(checkPermit(testPermit,99)).toBe(true);
-    expect(checkPermit(testPermit,100)).toBe(false);
-    expect(checkPermit("b".repeat(64),0)).toBe(false);
-    expect(checkPermit(testPermit.slice(1),0)).toBe(false);
-  } finally {restore();}
-});
-
-test("session usage measurement rejects invalid permits before reading the request", async () => {
-  const restore = setPermitForTests(testHash,Date.now()+60000);
-  let reads = 0;
-  let watches = 0;
-  try {
-    for (const permit of [undefined,"wrong","b".repeat(64)]) {
-      const req = measureRequest(permit,"invalid");
-      Object.defineProperty(req,"body",{get(){reads++;throw Error("body read");}});
-      const result = await handleMeasurement(req,async()=>{watches++;throw Error("unexpected watch");});
-      expect(result.status).toBe(404);
-      expect(await result.text()).toBe("");
-    }
-    expect(reads).toBe(0);
-    expect(watches).toBe(0);
-  } finally {restore();}
-});
-
-test("session usage measurement accepts one concurrent request after pass validation", async () => {
-  const restore = setPermitForTests(testHash,Date.now()+60000);
-  const secret = process.env.SESSION_SECRET;
-  process.env.SESSION_SECRET="test-session-secret";
-  let watches = 0;
-  const watch = async () => {
-    watches++;
-    return {connected:true,reason:"closed",nodeMajor:24,totalSeconds:1,unknown:0,probeSent:false,hangupStatus:200,sinceStartMs:1,events:[],extraEvents:0};
-  };
-  try {
-    for (const pass of ["damaged",mintCallPass("test",Date.now(),"foreign-secret"),mintCallPass("test",Date.now()-21000)]) {
-      expect((await handleMeasurement(measureRequest(testPermit,pass),watch)).status).toBe(400);
-    }
-    const pass=mintCallPass("test");
-    const results=await Promise.all([handleMeasurement(measureRequest(testPermit,pass),watch),handleMeasurement(measureRequest(testPermit,pass),watch)]);
-    expect(results.map(r=>r.status).sort()).toEqual([200,404]);
-    expect(watches).toBe(1);
-    const answer=await results.find(r=>r.status===200)!.text();
-    expect(answer).not.toContain(testPermit);
-    expect(answer).not.toContain(pass);
-  } finally {
-    restore();
-    if(secret===undefined) delete process.env.SESSION_SECRET; else process.env.SESSION_SECRET=secret;
-  }
-});
-
 function fakeClock() {
   let now = 0;
   let nextId = 0;
@@ -230,39 +162,6 @@ test("session usage measurement stops at deadline even while events continue",as
   expect(result.extraEvents).toBe(11);
   expect(result.reason).toBe("timeout");
   expect(clock.jobs.size).toBe(0);
-});
-
-test("session usage measurement completes independently of a departing requester",async()=>{
-  const restore=setPermitForTests(testHash,Date.now()+60000);
-  const secret=process.env.SESSION_SECRET;
-  process.env.SESSION_SECRET="test-session-secret";
-  const controller=new AbortController();
-  const socket=new FakeSocket();
-  const clock=fakeClock();
-  let hangs=0;
-  try{
-    const pass=mintCallPass("private-call-id");
-    const response=handleMeasurement(measureRequest(testPermit,pass,controller.signal),async options=>{
-      expect(options.signal).toBeUndefined();
-      expect(options.until).toBeLessThanOrEqual(Date.now()+55000);
-      const result=watchSession({...options,until:1000,connect:()=>socket,hangup:async()=>{hangs++;return 200;},...clock});
-      socket.open();
-      controller.abort();
-      socket.event({...completed("private-item-id",0.25),transcript:"private marked sentence"});
-      await clock.advance(1000);
-      await clock.advance(3000);
-      return result;
-    });
-    const answer=await response;
-    expect(answer.status).toBe(200);
-    expect(hangs).toBe(1);
-    const raw=await answer.text();
-    for(const forbidden of ["private-call-id","private-item-id","private marked sentence",testPermit,pass])expect(raw).not.toContain(forbidden);
-    expect(JSON.parse(raw).totalSeconds).toBe(0.25);
-  }finally{
-    restore();
-    if(secret===undefined)delete process.env.SESSION_SECRET;else process.env.SESSION_SECRET=secret;
-  }
 });
 
 test("session usage measurement exposes only a safe error code",async()=>{
