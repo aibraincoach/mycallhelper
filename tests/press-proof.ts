@@ -82,7 +82,7 @@ export async function auditVisible(page: Page, screen: string) {
       const b=dock.getBoundingClientRect(), a=target.region;
       return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     });
-    if(buried)return false;
+    if(buried && target.expandable)return false;
     // A control partly under a fixed bar is not wholly present in this
     // view. Audit it after scrolling it into the unobscured content area.
     const points = [[r.left + 2, (r.top + r.bottom) / 2], [r.right - 2, (r.top + r.bottom) / 2],

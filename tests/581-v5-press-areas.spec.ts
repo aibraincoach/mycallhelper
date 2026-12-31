@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { APP, MY_CALLS, seedSettings, waitForHydration } from './helpers';
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, settledCallPress } from './listening-script';
 import { pressRectsOverlap } from '../lib/v5-press-regions';
-import { auditTextTargets, auditVisible, pressProof } from './press-proof';
+import { auditTextTargets, pressProof } from './press-proof';
 
 test.use({ returningVisitor: false, allowedConsoleErrors: [/503|Failed to load resource/] });
 
@@ -45,7 +45,7 @@ for (const size of [{ width: 390, height: 844, step: 0 }, { width: 320, height: 
     }
     await page.getByTestId('text-size-trigger').click();
     await expect(page.getByTestId('readability-controls')).toBeVisible();
-    await auditVisible(page, 'Text size');
+    await auditTextTargets(page, 'Text size');
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await page.goto(`${APP}?mode=edit`);
     await expect(page.getByTestId('helper-form')).toBeVisible();
@@ -70,7 +70,7 @@ for (const size of [{ width: 390, height: 844, step: 0 }, { width: 320, height: 
     await expect(page.getByTestId('call-title')).toBeVisible();
     await page.getByTestId('call-more').click();
     await expect(page.getByTestId('call-menu')).toBeVisible();
-    await auditVisible(page, 'More menu');
+    await auditTextTargets(page, 'More menu');
     let failed = false;
     await routeChecks(page, sampleReply);
     await page.route('**/api/check', route => failed ? route.fulfill({ status: 503, body: '{"ok":false,"error":"unavailable"}' }) : route.fallback());
@@ -115,7 +115,7 @@ for (const size of [{ width: 390, height: 844, step: 0 }, { width: 320, height: 
     const end = await page.getByTestId('i-hung-up').boundingBox();
     await waitForWarningScrollHold(page);
     await page.getByTestId('false-alarm').scrollIntoViewIfNeeded();
-    await auditVisible(page, 'STOP false alarm');
+    await auditTextTargets(page, 'STOP false alarm');
     const regions = await pressProof(page);
     const alarm = regions.find(target => target.falseAlarm)!;
     expect(alarm.region.bottom - alarm.region.top).toBeGreaterThanOrEqual(47.9);

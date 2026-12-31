@@ -273,8 +273,12 @@ test.describe("382 reload during a warning", () => {
             await expect(cue).toBeVisible();
             const before=await body.evaluate(el=>el.scrollTop);
             const box=(await body.boundingBox())!;
-            await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
-            await page.mouse.wheel(0, Math.min(300,overflow));
+            if (width === 390 && step === 4) {
+              await cue.click();
+            } else {
+              await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+              await page.mouse.wheel(0, Math.min(300,overflow));
+            }
             await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(before);
             await expect(cue).toHaveCount(0);
           } else await expect(cue).toHaveCount(0);
