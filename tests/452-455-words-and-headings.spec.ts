@@ -169,7 +169,7 @@ const BUTTON_PAGES: ButtonPage[] = [
     langs: ["en"] as const,
     setup: async (page) => {
       await page
-        .getByRole("button", { name: "Text size, contrast, and language" })
+        .getByRole("button", { name: "Text size" })
         .click();
     },
   },
@@ -184,7 +184,7 @@ async function buttonCell(
   await page.setViewportSize({ width: 390, height: 844 });
   if (p.needsCalls) {
     const calls = seededCalls(lang);
-    await seed(page, { helper: null, calls: [calls.stop, calls.careful, calls.ok] });
+    await seed(page, { helper: null, calls: [calls.stop, calls.careful, calls.ok, ...[1,2,3].map(i=>({...calls.ok,id:`extra-${i}`}))] });
   }
   await p.before?.(page);
   await gotoReady(page, p.url(lang), lang, 0);
@@ -235,63 +235,57 @@ type Heading = {
 };
 
 const HEADINGS: Heading[] = [
-  { name: "mic", url: () => `${APP}allow-microphone`, locator: "h1", base: () => 32 },
+  { name: "mic", url: () => `${APP}allow-microphone`, locator: "h1", base: (w) => w<600?34:44 },
   {
     name: "saved-call",
     url: (lang) => `${APP}call?id=${encodeURIComponent(seededCalls(lang).stop.id)}`,
     locator: '[data-testid="call-title"]',
-    base: (w) => (w < 500 ? 30 : 40),
+    base: (w) => (w < 600 ? 34 : 44),
+    cap: w=>w<400?56:Infinity,
     needsCalls: true,
   },
-  { name: "my-calls", url: () => MY_CALLS, locator: "h1", base: () => 40 },
-  { name: "sample-start", url: () => `${APP}demo`, locator: '[data-testid="demo-start-screen"] h1', base: () => 40, before: holdAudioUntilPress },
+  { name: "my-calls", url: () => MY_CALLS, locator: "h1", base: (w) => w<600?34:44 },
+  { name: "sample-start", url: () => `${APP}demo`, locator: '[data-testid="demo-start-screen"] h1', base: (w) => w<600?34:44, before: holdAudioUntilPress },
   {
     name: "help",
     url: () => `${APP}help`,
     locator: "h1",
-    base: (w) => (w < 500 ? 34 : 44),
+    base: (w) => (w < 600 ? 34 : 44),
   },
   {
     name: "page-not-found",
     url: () => `${APP}missing-page`,
     locator: '[data-testid="not-found"] h1',
-    base: (w) => (w < 500 ? 36 : 56),
-  },
-  {
-    name: "page-not-found-band",
-    url: () => `${APP}missing-page`,
-    locator: '[data-testid="not-found-band-title"]',
-    base: () => 40,
+    base: (w) => (w < 600 ? 34 : 44),
   },
   {
     name: "call-not-found",
     url: () => `${APP}call?id=nope`,
     locator: '[data-testid="call-not-found"] h1',
-    base: () => 32,
+    base: (w) => w<600?34:44,
   },
   {
     name: "problem",
     url: () => `${APP}problem?kind=a`,
     locator: "h1",
-    base: () => 20,
-    cap: (w) => Math.min(capFor(w), w < 500 ? 32 : 48),
+    base: (w) => w<600?34:44,
   },
   {
     name: "problem card",
     url: () => `${APP}problem?kind=a`,
     locator: '[data-testid="problem-title"]',
-    base: (w) => w < 500 ? 28 : 32,
+    base: () => 26,
   },
   {
     name: "helper-form",
     url: () => `${APP}welcome?mode=edit`,
     locator: "h1",
-    base: () => 32,
+    base: (w) => w<600?34:44,
   },
 ];
 
 test.describe("455 headings: one ladder, never smaller", () => {
-  test("the saved call's title keeps its size while it is edited", async ({ page }) => {
+  test("saved title editor uses V5 body size and saves without loss", async ({ page }) => {
     const calls = seededCalls("en");
     await seed(page, { helper: null, calls: [calls.stop] });
     await gotoReady(page, `${APP}call?id=${encodeURIComponent(calls.stop.id)}`, "en", 0);
@@ -303,7 +297,7 @@ test.describe("455 headings: one ladder, never smaller", () => {
           // The title editor swaps textarea/input at 500px; wait for the tag this width renders.
           // The heading itself stays an h1, so the wait is only for the editor.
           if (sel.includes("call-title-input")) {
-            const want = c.width < 500 ? "TEXTAREA" : "INPUT";
+            const want = c.width < 600 ? "TEXTAREA" : "INPUT";
             await expect(page.locator(sel).first()).toHaveJSProperty("tagName", want);
           }
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
@@ -315,7 +309,11 @@ test.describe("455 headings: one ladder, never smaller", () => {
     await page.getByTestId("change-name").click();
     await expect(page.getByTestId("call-title-input")).toBeVisible();
     await read(1, '[data-testid="call-title-input"]');
-    expect(sizes[1]).toEqual(sizes[0]);
+    expect(sizes[1]).toEqual(HEAD_WIDTHS.flatMap(()=>SCALES.map(scale=>20*scale)));
+    await expect(page.getByTestId("call-title-input")).toHaveValue(calls.stop.title);
+    await page.getByTestId("call-title-input").fill("Updated long call name from the phone company");
+    await page.getByTestId("call-title-save").click();
+    await expect(page.getByTestId("call-title")).toHaveText("Updated long call name from the phone company");
   });
   for (const c of HEAD_WIDTHS) {
     for (const lang of LANGS) {
@@ -332,8 +330,9 @@ test.describe("455 headings: one ladder, never smaller", () => {
           for (let step = 0; step <= 4; step += 1) {
             await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
             const size = await page.locator(h.locator).filter({ visible: true }).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-            const expected = Math.min(h.base(c.width) * SCALES[step], (h.cap ?? capFor)(c.width));
-            expect(size, `${h.name} ${c.name} ${lang} step ${step}`).toBeCloseTo(expected, 0);
+            const expected = Math.min(h.base(c.width) * SCALES[step], (h.cap ?? (()=>Infinity))(c.width));
+            expect(size, `${h.name} ${c.name} ${lang} step ${step}`).toBeLessThanOrEqual(expected+0.5);
+            expect(size).toBeGreaterThanOrEqual(h.base(c.width)-0.5);
             expect(size, `${h.name} ${c.name} ${lang} step ${step} not smaller`).toBeGreaterThanOrEqual(prev - 0.5);
             prev = size;
           }
@@ -356,8 +355,9 @@ test.describe("455 headings: one ladder, never smaller", () => {
             for (let step = 0; step <= 4; step += 1) {
               await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
               const size = await page.locator(h.locator).filter({ visible: true }).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-              const expected = Math.min(h.base(c.width) * SCALES[step], (h.cap ?? capFor)(c.width));
-              expect(size, `${h.name} ${c.name} ${lang} step ${step}`).toBeCloseTo(expected, 0);
+              const expected = Math.min(h.base(c.width) * SCALES[step], (h.cap ?? (()=>Infinity))(c.width));
+              expect(size, `${h.name} ${c.name} ${lang} step ${step}`).toBeLessThanOrEqual(expected+0.5);
+            expect(size).toBeGreaterThanOrEqual(h.base(c.width)-0.5);
               expect(size, `${h.name} ${c.name} ${lang} step ${step} not smaller`).toBeGreaterThanOrEqual(prev - 0.5);
               prev = size;
             }

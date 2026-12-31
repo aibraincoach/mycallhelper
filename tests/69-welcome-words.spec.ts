@@ -41,7 +41,7 @@ for (const size of [
             await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
           } else {
             // Issue 263 (designer direction): the first-visit Welcome is the one-page front page.
-            await page.getByRole("heading", { name: "I warn you when a phone call is a scam." }).waitFor();
+            await expect(page.getByTestId("front-page").getByRole("heading",{level:1})).toHaveText("Put the call on speaker. I'll listen and tell you if it sounds like a scam.");
           }
 
           expect(await midWordBreaks(page), "words broken mid-word").toEqual([]);

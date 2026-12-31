@@ -1,14 +1,11 @@
-import type { Metadata } from "next";
-import { WelcomeScreen } from "./WelcomeScreen";
+import { redirect } from "next/navigation";
 
-// Slice 25 (issue 104): the page title names the screen.
-export const metadata: Metadata = { title: "Welcome" };
-
-export default async function WelcomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ mode?: string }>;
-}) {
-  const params = await searchParams;
-  return <WelcomeScreen editMode={params?.mode === "edit"} />;
+export default async function WelcomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const values = await searchParams;
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(values)) {
+    if (typeof value === "string") query.append(name, value);
+    else if (value) for (const item of value) query.append(name, item);
+  }
+  redirect(query.size ? `/?${query.toString()}` : "/");
 }

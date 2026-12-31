@@ -12,13 +12,15 @@ const CONSENT_MAIL = "sarah@example.test";
 async function seedHelper(
   page: Page,
   helper: Record<string, unknown>,
+  withCall = false,
 ) {
   await page.goto(MY_CALLS);
   await waitForHydration(page);
-  await page.evaluate(async (h) => {
+  await page.evaluate(async ({ h, call }) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
     await db.setHelper(h);
-  }, helper);
+    if (call) await db.putCall(call);
+  }, { h: helper, call: withCall ? FILLED_CALL : null });
   await page.reload();
   await waitForHydration(page);
 }
@@ -148,7 +150,7 @@ test.describe("328 person side", () => {
     await page.route("**/api/helper-email/status", async (route) => {
       await route.fulfill({ status: 200, json: { ok: true, status: "waiting" } });
     });
-    await seedHelper(page, waitingHelper());
+    await seedHelper(page, waitingHelper(), true);
     await expect(page.getByTestId("helper-line")).toContainText(
       "Waiting for Sarah's yes. Until then I only email them if a call looks like a scam.",
     );
@@ -156,7 +158,7 @@ test.describe("328 person side", () => {
 
   test("a helper who said no shows the no line on My calls", async ({ page }) => {
     await page.route("**/api/helper-email/status", (route) => route.fulfill({ status: 200, json: { ok: true, status: "no" } }));
-    await seedHelper(page, { ...waitingHelper(), helperConsentState: "no" });
+    await seedHelper(page, { ...waitingHelper(), helperConsentState: "no" }, true);
     await expect(page.getByTestId("helper-line")).toContainText(
       "Sarah asked not to get emails. I'll still tell you to call them.",
     );
@@ -164,7 +166,7 @@ test.describe("328 person side", () => {
 
   test("a hanging status check does not slow down My calls", async ({ page }) => {
     await page.route("**/api/helper-email/status", () => new Promise(() => {}));
-    await seedHelper(page, waitingHelper());
+    await seedHelper(page, waitingHelper(), true);
     await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.", { timeout: 10_000 });
   });
 
@@ -176,7 +178,7 @@ test.describe("328 person side", () => {
       if (++checks === 1) await new Promise<void>(() => {});
       else await route.fulfill({ status: 200, json: { ok: true, status: "yes" } });
     });
-    await seedHelper(page, waitingHelper());
+    await seedHelper(page, waitingHelper(), true);
     await expect.poll(() => checks).toBe(1);
     await page.clock.fastForward(16_000);
     await expect.poll(() => page.evaluate(async () => {
@@ -187,7 +189,11 @@ test.describe("328 person side", () => {
     await page.getByTestId("top-bar-help").click();
     await expect(page.getByTestId("help-screen")).toBeVisible();
     await page.clock.fastForward(5 * 60_000 + 1_000);
-    await page.getByTestId("help-back-button").click();
+    const home = page.getByTestId("top-bar-brand");
+    await expect(home).toBeVisible();
+    await expect(home).toHaveAttribute("href", "/my-calls");
+    await home.click();
+    await expect(page).toHaveURL(/\/my-calls$/);
     await expect.poll(() => checks).toBe(2);
     await expect.poll(() => page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -255,7 +261,7 @@ test.describe("328 person side", () => {
     await seedHelper(page, {
       ...waitingHelper(),
       helperConsentCheckedAt: new Date().toISOString(),
-    });
+    }, true);
     await page.goto("/welcome?mode=edit");
     await waitForHydration(page);
     await page.getByLabel("Their phone number (optional)").fill("555-0100");
@@ -286,8 +292,12 @@ test.describe("328 person side", () => {
   // A missing contact key returns the quiet disabled response.
   test.describe("switch off", () => {
     test("with the switch off every screen is as today, even with a stored no", async ({ page }) => {
-    await seedHelper(page, { ...waitingHelper(), helperConsentState: "no", helperConsentSwitchOn: false });
-    await expect(page.getByTestId("helper-line")).toContainText("Your person to email");
+    await seedHelper(page, { ...waitingHelper(), helperConsentState: "no", helperConsentSwitchOn: false }, true);
+    // The actual email feature remains live when only contact consent is off.
+    await expect(page.getByTestId("helper-line")).toContainText("Your person");
+    await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+    await expect(page.getByTestId("helper-line")).toContainText(CONSENT_MAIL);
+    await expect(page.getByTestId("helper-line")).toContainText("Change");
     await expect(page.getByTestId("helper-line")).not.toContainText("asked not to get emails");
 
     await page.goto(MY_CALLS);
@@ -509,7 +519,7 @@ test.describe("actual helper email switch off", () => {
     });
     await page.route("**/api/helper-email/status", route => route.fulfill({ json: { ok: true, status: "waiting" } }));
     const saved = { name: "Sarah", email: CONSENT_MAIL, phone: "416-555-0123" };
-    await seedHelper(page, saved);
+    await seedHelper(page, saved, true);
     await expect(page.getByTestId("helper-line")).toContainText("Sarah");
     await page.getByTestId("helper-line").click();
     await expect(page.getByLabel("Their name")).toHaveValue("Sarah");

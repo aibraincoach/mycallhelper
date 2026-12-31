@@ -23,6 +23,14 @@ async function getHelper(page: Page) {
   });
 }
 
+async function rawHelper(page: Page) {
+  return page.evaluate(async () => new Promise<unknown>((resolve,reject)=>{
+    const open=indexedDB.open("mycallhelper");
+    open.onsuccess=()=>{const db=open.result;const req=db.transaction("helper").objectStore("helper").getAll();req.onsuccess=()=>{resolve(req.result);db.close();};req.onerror=()=>{reject(req.error);db.close();};};
+    open.onerror=()=>reject(open.error);
+  }));
+}
+
 async function seedHelper(page: Page) {
   await page.goto(MY_CALLS);
   await waitForHydration(page);
@@ -52,9 +60,10 @@ async function allowHelperReads(page: Page) {
 }
 
 test.describe("390 helper load", () => {
-  test("a failed load shows the white card, Save stays off, and an empty Save cannot delete", async ({ page }) => {
+  test("a failed load shows the white card, Save checks the required fields, and an empty Save cannot delete", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedHelper(page);
+    const original = await rawHelper(page);
     await failHelperReads(page);
     await page.goto(EDIT);
     await waitForHydration(page);
@@ -72,17 +81,21 @@ test.describe("390 helper load", () => {
       };
     });
     expect(look.bg).toBe("rgb(255, 255, 255)");
-    expect(look.edge).toBe("solid rgb(110, 104, 92)");
+    expect(look.edge).toBe("solid rgb(226, 221, 211)");
     expect(look.radius).toBe("16px");
-    expect(look.size).toBe("18px");
-    expect(look.padding).toEqual(["16px", "16px", "16px", "16px"]);
+    expect(look.size).toBe("20px");
+    expect(look.padding).toEqual(["24px", "24px", "24px", "24px"]);
 
     await expect(page.getByLabel("Their name")).toHaveValue("");
     await expect(page.getByLabel("Their email")).toHaveValue("");
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
 
-    await page.getByTestId("helper-form").evaluate((form: HTMLFormElement) => form.requestSubmit());
-    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("name-error")).toHaveText("Please type their name.");
+    await expect(page.getByTestId("email-error")).toHaveText("Please type their email.");
+    await expect(page.getByLabel("Their name")).toBeFocused();
+    await expect(page).toHaveURL(/\/\?mode=edit$/);
+    expect(await rawHelper(page)).toEqual(original);
     await allowHelperReads(page);
     expect(await getHelper(page)).toEqual(SARAH);
   });
@@ -90,14 +103,23 @@ test.describe("390 helper load", () => {
   test("filling name and email and saving replaces the unreadable entry", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedHelper(page);
+    const original = await rawHelper(page);
     await failHelperReads(page);
     await page.goto(EDIT);
     await waitForHydration(page);
     await expect(page.getByTestId("helper-unreadable")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
 
     await page.getByLabel("Their name").fill("Jordan");
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("email-error")).toHaveText("Please type their email.");
+    await expect(page.getByLabel("Their email")).toBeFocused();
+    await page.getByLabel("Their email").fill("wrong");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
+    expect(await rawHelper(page)).toEqual(original);
+    await allowHelperReads(page);
+    expect(await getHelper(page)).toEqual(SARAH);
     await page.getByLabel("Their email").fill("jordan@example.com");
     await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
     await page.getByRole("button", { name: "Save" }).click();
@@ -162,10 +184,8 @@ test.describe("390 helper load", () => {
       const card = page.getByTestId("helper-unreadable");
       await expect(card).toHaveText(CARD);
       await expect(card).toBeVisible();
-      await expect(card).toHaveCSS("padding-top", "16px");
-      await expect(card).toHaveCSS("padding-right", "16px");
-      await expect(card).toHaveCSS("padding-bottom", "16px");
-      await expect(card).toHaveCSS("padding-left", "16px");
+      const padding = cell.w < 360 && cell.step >= 3 ? "12px" : "24px";
+      for (const side of ["top", "right", "bottom", "left"]) await expect(card).toHaveCSS(`padding-${side}`, padding);
       const box = await card.boundingBox();
       expect(box, cell.name).toBeTruthy();
       expect(box!.x, cell.name).toBeGreaterThanOrEqual(0);

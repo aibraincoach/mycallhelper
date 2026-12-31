@@ -33,16 +33,22 @@ export async function endCall(input: {
   navigate?: (callId: string) => void;
 }): Promise<void> {
   const { listen, hungUp, router, clearActiveSession, navigate } = input;
-  await setHungUp(listen.callId, hungUp).catch(() => {});
+  // The transcription must finish independently of storage. Track the
+  // hang-up write alongside the final transcript writes rather than waiting
+  // on it before committing the last words.
+  void listen.pending.track(setHungUp(listen.callId, hungUp));
   await finishCall({
-    finish: listen.finish,
+    finish: async () => {
+      try { await listen.finish(); } finally {
+        listen.close();
+        listen.stopSource();
+      }
+    },
     pending: listen.pending,
     setLength: async () => {
       await setCallLength(listen.callId, (Date.now() - listen.startedAt) / 1000);
     },
   });
-  listen.close();
-  listen.stopSource();
   clearActiveSession();
   if (navigate) {
     navigate(listen.callId);

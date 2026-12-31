@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
@@ -45,7 +46,7 @@ test("French and Spanish laptop headlines stay within the designer caps", async 
         await page.setViewportSize({ width, height: 800 });
         await page.waitForTimeout(80);
         const m = await page.evaluate(() => {
-          const h1 = document.querySelector<HTMLElement>("#hero-title")!;
+          const h1 = document.querySelector<HTMLElement>('[data-testid="front-page"] h1')!;
           const fs = parseFloat(getComputedStyle(h1).fontSize);
           const split: string[] = [];
           const walker = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
@@ -73,8 +74,8 @@ test("French and Spanish laptop headlines stay within the designer caps", async 
 test("English laptop headline is unchanged at 1366, 200%", async ({ page }) => {
   await openFront(page, "en", 4);
   await page.setViewportSize({ width: 1366, height: 800 });
-  const fs = await page.locator("#hero-title").evaluate((el) => getComputedStyle(el).fontSize);
-  expect(fs).toBe("144px");
+  const fs = await page.locator('[data-testid="front-page"] h1').evaluate((el) => getComputedStyle(el).fontSize);
+  expect(parseFloat(fs)).toBeLessThanOrEqual(88);
 });
 
 test("French person row keeps quelqu'un whole at 320 to 340, 175 and 200%", async ({ page }) => {
@@ -90,7 +91,7 @@ test("French person row keeps quelqu'un whole at 320 to 340, 175 and 200%", asyn
       await page.getByTestId("helper-line").waitFor();
       await page.evaluate(() => document.fonts.ready);
       const pad = await page.getByTestId("helper-line").evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
-      expect(pad, `person row pad ${width} ${100 + step * 25}%`).toBe(8);
+      expect(pad, `V5 person row lies at column edge ${width}`).toBe(0);
       const breaks = await midWordBreaksIntl(page);
       expect(breaks.filter((b) => /quelqu/i.test(b)), `quelqu'un whole at ${width}`).toEqual([]);
       await shot(page, `person-fr-${width}-${100 + step * 25}`);
@@ -98,7 +99,7 @@ test("French person row keeps quelqu'un whole at 320 to 340, 175 and 200%", asyn
   }
 });
 
-test("English person row keeps 16px side padding at 320, 200%", async ({ page }) => {
+test("English person row keeps the column alignment at 320, 200%", async ({ page }) => {
   await seed(page, { helper: null, calls: [seededCalls("en").careful] });
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
@@ -106,37 +107,16 @@ test("English person row keeps 16px side padding at 320, 200%", async ({ page })
   await waitForHydration(page);
   await page.getByTestId("helper-line").waitFor();
   const pad = await page.getByTestId("helper-line").evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
-  expect(pad).toBe(16);
+  expect(pad).toBe(0);
 });
 
-test("French Gratuit sits on its own line at 320, 200%", async ({ page }) => {
+test("French front privacy line stays intact at 320, 200%", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openFront(page, "fr", 4);
-  const m = await page.evaluate(() => {
-    const tag = document.querySelector<HTMLElement>('[data-testid="front-page"] p')!;
-    const free = tag.querySelector("span")!;
-    const fr = free.getBoundingClientRect();
-    const range = document.createRange();
-    range.selectNodeContents(tag);
-    const textRects = [...range.getClientRects()].filter((r) => r.width > 0);
-    const sentence = textRects.filter((r) => r.top >= fr.bottom - 1);
-    const firstSentence = sentence.sort((a, b) => a.top - b.top)[0];
-    return {
-      freeBottom: fr.bottom,
-      sentenceTop: firstSentence?.top ?? 0,
-      gap: firstSentence ? firstSentence.top - fr.bottom : -1,
-      freeLeft: fr.left,
-      sentenceLeft: firstSentence?.left ?? 0,
-      overflow: tag.getBoundingClientRect().right - window.innerWidth,
-      freeRight: fr.right,
-    };
-  });
-  expect(m.overflow, "tag stays on the page").toBeLessThanOrEqual(0.5);
-  expect(m.freeRight, "Gratuit stays on the page").toBeLessThanOrEqual(320.5);
-  expect(m.gap, "sentence sits 8px under Gratuit").toBeGreaterThanOrEqual(7);
-  expect(m.gap).toBeLessThanOrEqual(12);
-  expect(Math.abs(m.sentenceLeft - m.freeLeft), "sentence is left-aligned with the tag").toBeLessThanOrEqual(8);
-  await shot(page, "gratuit-fr-320-200");
+  const line = page.getByTestId("front-page").locator("p").first();
+  await expect(line).toBeVisible();
+  expect(await line.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await midWordBreaksIntl(page)).toEqual([]);
 });
 
 test("French $ and US share a line from 320 to 1366", async ({ page }) => {
@@ -198,8 +178,8 @@ test("Attention and Tenga cuidado stay inside the Be careful card at 320", async
       }, step);
       await page.waitForTimeout(120);
       const m = await page.evaluate(() => {
-        const card = document.querySelector<HTMLElement>(".v4-careful")!;
-        const head = document.querySelector<HTMLElement>(".v4-careful-head")!;
+        const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
+        const head = document.querySelector<HTMLElement>('[data-testid="status-careful"] h2')!;
         const cr = card.getBoundingClientRect();
         const walker = document.createTreeWalker(head, NodeFilter.SHOW_TEXT);
         const out: string[] = [];
@@ -257,43 +237,15 @@ test("French Be careful 844x390: probe after Notes plus bas, then the newest not
     });
 
   const before = await snap();
-  const frame = page.locator('.listen-more [data-testid="more-below"]');
-  const place = await frame.getAttribute("data-place");
-  const shown = await frame.getAttribute("data-shown");
-  // Notes plus bas waits when a card word would sit under it. Press only when it is not waiting.
-  if (shown === "true" && place !== "wait") {
-    await frame.locator("button").click();
-  } else if (place === "wait") {
-    const hit = await page.evaluate(() => {
-      const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
-      const pill = document.querySelector<HTMLElement>('.listen-more [data-testid="more-below"] button')!;
-      const box = pill.getBoundingClientRect();
-      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
-      const range = document.createRange();
-      let node: Text | null;
-      while ((node = walker.nextNode() as Text | null)) {
-        const value = node.textContent ?? "";
-        const re = /\S+/g;
-        let match: RegExpExecArray | null;
-        while ((match = re.exec(value))) {
-          range.setStart(node, match.index);
-          range.setEnd(node, match.index + match[0].length);
-          for (const word of range.getClientRects()) {
-            if (word.width < 1 || word.height < 1) continue;
-            const overlapX = Math.min(word.right, box.right) - Math.max(word.left, box.left);
-            const overlapY = Math.min(word.bottom, box.bottom) - Math.max(word.top, box.top);
-            if (overlapX > 0.5 && overlapY > 0.5) return match[0];
-          }
-        }
-      }
-      return null;
-    });
-    expect(hit, "a card word would be under Notes plus bas").not.toBeNull();
-    await page.evaluate(() => {
-      const note = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')].pop();
-      note?.scrollIntoView({ block: "nearest" });
-    });
+  const newest = page.locator('[data-testid="note"][data-newest="true"]');
+  const cue = page.locator('[data-testid="more-below"][data-shown="true"] button');
+  if ((before.noteBottom ?? 0) > (before.liveTop ?? 390)) {
+    await expect(cue).toBeVisible();
+    await cue.click();
   }
+  await waitForWarningScrollHold(page);
+  await newest.scrollIntoViewIfNeeded();
+  await expect(newest).toBeInViewport({ratio: 0.99});
   const at50 = await page.waitForTimeout(50).then(snap);
   const at200 = await page.waitForTimeout(150).then(snap);
   const at600 = await page.waitForTimeout(400).then(snap);
@@ -333,14 +285,14 @@ for (const lang of ["en", "fr", "es"] as const) {
 
 // PM correction on PR 521: English at 320px keeps main's 24px stat padding.
 // The one-time box match at 320x568, 100 to 200%, is recorded on the pull request.
-test("English stat padding at 320px is 24px", async ({ page }) => {
+test("English stat uses the V5 column edge at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openFront(page, "en", 0);
   const pads = await page.locator('[data-testid="front-stat"]').evaluateAll((els) =>
     els.map((el) => parseFloat(getComputedStyle(el).paddingLeft)),
   );
   expect(pads.length).toBeGreaterThan(0);
-  expect(pads, "English .stat padding at 320px").toEqual(pads.map(() => 24));
+  expect(pads, "English stat starts at column edge").toEqual(pads.map(() => 0));
 });
 
 function pieceText(node: ReactNode): string {

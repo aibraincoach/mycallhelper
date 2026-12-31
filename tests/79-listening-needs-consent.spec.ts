@@ -536,3 +536,16 @@ test("issue 190: after a reload resumes a live call, the call ends, then Back (s
   expect(await gum(page), "no getUserMedia after Back").toBe(before);
   expect(await liveTracks(page)).toBe(0);
 });
+
+test("a full-document /listening arrival preserves a fresh authorized start", async ({ page }) => {
+  await setUp(page);
+  await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
+  // A valid Start press can reach /listening by Next's full-document fallback.
+  // A subsequent cold visit, after this one-shot token is spent, is still gated.
+  await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+  await page.goto(`${APP}listening`);
+  await expectListening(page);
+  expect(await gum(page)).toBe(1);
+  expect(await token(page)).toBeNull();
+});

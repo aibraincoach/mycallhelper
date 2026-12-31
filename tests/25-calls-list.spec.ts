@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
+import { previewLang } from "./i18n-helpers";
 
 test("My calls list: groups, search, clear, empty search message", async ({ page }) => {
   await page.goto(MY_CALLS);
@@ -37,6 +38,10 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
         falseAlarm: false,
         hungUp: false,
       });
+      for (let i=0;i<4;i++) await db.putCall({
+        id:`list-extra-${i}`,startTime:new Date(Date.parse(yesterdayIso)-86400000*(i+1)).toISOString(),
+        length:120,title:`Appointment ${i}`,notes:[],about:[],fullText:"Other words",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:false
+      });
     },
     { todayIso: today, yesterdayIso: yesterday },
   );
@@ -44,7 +49,7 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
   await waitForHydration(page);
   await expect(page.getByTestId("call-day-group").filter({ hasText: "Today" })).toBeVisible();
   await expect(page.getByTestId("call-day-group").filter({ hasText: "Yesterday" })).toBeVisible();
-  await expect(page.getByTestId("call-row-label").filter({ hasText: "Scam warning" })).toBeVisible();
+  await expect(page.getByTestId("call-row-label").filter({ hasText: "STOP" })).toBeVisible();
   const rowTimeStyle = await page
     .getByTestId("call-row")
     .first()
@@ -62,7 +67,7 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
   await page.getByTestId("call-search-input").fill("Thursday");
   await expect(page.getByTestId("call-row")).toHaveCount(1);
   await page.getByTestId("call-search-clear").click();
-  await expect(page.getByTestId("call-row")).toHaveCount(2);
+  await expect(page.getByTestId("call-row")).toHaveCount(6);
   await page.getByTestId("call-search-input").fill("zzzznotfound");
   await expect(page.getByTestId("call-search-no-results")).toHaveText('No calls match "zzzznotfound".');
   await page.screenshot({ path: proofPath("calls-list-seeded-1180.png"), fullPage: true });
@@ -93,7 +98,7 @@ test("empty state when no calls stored", async ({ page }) => {
   await waitForHydration(page);
   const empty = page.getByTestId("call-list-empty");
   await expect(empty).toBeVisible();
-  await expect(empty).not.toContainText("No calls yet");
+  await expect(empty).toContainText("No calls yet");
   await expect(empty).toContainText("Phone on speaker");
   await expect(empty).toContainText("I write the call down");
   await expect(empty).toContainText("Hang up on STOP");
@@ -137,7 +142,14 @@ for (const vp of [
       });
       await page.reload();
       await waitForHydration(page);
-      await expect(page.getByTestId("call-search")).toHaveCount(0);
+      await expect(page.getByTestId("search-button")).toHaveCount(0);
+      await page.evaluate(async()=>{
+        const db=(window as any).__myCallHelperDb;
+        for(let i=0;i<5;i++) await db.putCall({id:`search-extra-${i}`,startTime:new Date().toISOString(),length:120,title:`Other call ${i}`,about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:false});
+      });
+      await page.reload();
+      await waitForHydration(page);
+      await expect(page.getByTestId("call-search-input")).toHaveCount(0);
       await page.getByTestId("search-button").click();
       const input = page.getByTestId("call-search-input");
       await expect(input).toBeVisible();
@@ -186,3 +198,166 @@ test("How to use this is gone from My calls (390x844 with three calls)", async (
   await expect(page.getByTestId("call-row")).toHaveCount(3);
   await expect(page.getByTestId("how-to-use")).toHaveCount(0);
 });
+
+for (const lang of ["en", "fr", "es"] as const) for (const contrast of ["normal", "high"] as const) {
+  test(`V5 search field has room and stable typing at 320x568 200% ${lang} ${contrast}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast });
+    if (lang !== "en") await previewLang(page, lang);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: object): Promise<void> } }).__myCallHelperDb;
+      for(let i=0;i<6;i++) await db.putCall({id:`search-layout-${i}`, title:`Call ${i}`, startTime:new Date().toISOString(), length:60, about:[], notes:[], fullText:"", verdict:"ok", reasons:[], todoStates:{}, falseAlarm:false, hungUp:true});
+    });
+    await page.reload();
+    await waitForHydration(page);
+    await page.getByTestId("search-button").click();
+    const input=page.getByTestId("call-search-input");
+    await expect(input).toBeFocused();
+    const before=(await input.boundingBox())!;
+    await input.pressSequentially("Call");
+    await expect(input).toBeFocused();
+    const after=(await input.boundingBox())!;
+    const header=(await page.getByTestId("search-open").boundingBox())!;
+    const clear=page.getByTestId("call-search-clear");
+    const close=page.getByTestId("search-open").getByRole("button").last();
+    const clearBox=(await clear.boundingBox())!, closeBox=(await close.boundingBox())!;
+    console.log("SEARCH",lang,contrast,{before,after,header,clearBox,closeBox});
+    expect(after.width).toBeGreaterThanOrEqual(200);
+    expect(Math.abs(before.width-after.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(before.y-after.y)).toBeLessThanOrEqual(1);
+    expect(after.width).toBeCloseTo(header.width,0);
+    expect(clearBox.y).toBeGreaterThanOrEqual(after.y+after.height+7);
+    expect(Math.abs(closeBox.y-clearBox.y)).toBeLessThanOrEqual(1);
+    expect(closeBox.x-clearBox.x-clearBox.width).toBeGreaterThanOrEqual(7);
+    for(const button of [clear,close]) {
+      await expect(button).toBeVisible();
+      expect(await button.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return [[r.x+r.width/2,r.y+r.height/2-23.5],[r.x+r.width/2,r.y+r.height/2+23.5],[r.x+r.width/2-23.5,r.y+r.height/2],[r.x+r.width/2+23.5,r.y+r.height/2]].every(([x,y])=>el.contains(document.elementFromPoint(x,y)));
+      })).toBe(true);
+    }
+    await page.keyboard.press("Tab");
+    await expect(clear).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(clear).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(input).toHaveValue("");
+    expect((await input.boundingBox())!.width).toBeCloseTo(before.width,0);
+  });
+}
+
+for (const width of [320, 390] as const) {
+  test(`V5 open search follows Aa size changes at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 568 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: object): Promise<void> } }).__myCallHelperDb;
+      for(let i=0;i<6;i++) await db.putCall({id:`search-aa-${i}`,title:i===0?"Earlier call":`Call ${i}`,startTime:new Date().toISOString(),length:60,about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:true});
+    });
+    await page.reload();
+    await waitForHydration(page);
+    await page.getByTestId("search-button").click();
+    const input=page.getByTestId("call-search-input");
+    await expect(input).toBeFocused();
+    const same=await input.elementHandle();
+    const fieldWidth=()=>input.evaluate(el=>el.getBoundingClientRect().width);
+    const headerWidth=()=>page.getByTestId("search-open").evaluate(el=>el.getBoundingClientRect().width);
+    const initial=await fieldWidth();
+    if(width===320)expect(initial).toBeCloseTo(await headerWidth(),0);
+    else expect(initial).toBeLessThan(await headerWidth());
+    await page.getByTestId("text-size-trigger").click();
+    for(let i=0;i<4;i++) await page.getByRole("button",{name:"Bigger",exact:true}).click();
+    await page.getByTestId("display-close").click();
+    await expect(page.locator("html")).toHaveAttribute("data-text-step","4");
+    await expect.poll(fieldWidth).toBeCloseTo(await headerWidth(),0);
+    await expect(input).toHaveValue("");
+    expect(await input.evaluate((el,previous)=>el===previous,same)).toBe(true);
+    await expect(page.getByTestId("text-size-trigger")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(input).toBeFocused();
+    if(width===320)await page.screenshot({path:"/tmp/mch-final-look/search-empty-320.png"});
+    await input.pressSequentially("Earlier");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("Earlier");
+    await expect(page.getByTestId("call-row")).toHaveCount(1);
+    if(width===320)await page.screenshot({path:"/tmp/mch-final-look/search-earlier-320.png"});
+    await page.getByTestId("text-size-trigger").click();
+    for(let i=0;i<4;i++) await page.getByRole("button",{name:"Smaller",exact:true}).click();
+    await page.getByTestId("display-close").click();
+    await expect(page.locator("html")).toHaveAttribute("data-text-step","0");
+    await expect(input).toHaveValue("Earlier");
+    expect(await input.evaluate((el,previous)=>el===previous,same)).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(input).toBeFocused();
+    await page.keyboard.press("End");
+    await input.pressSequentially(" call");
+    await expect(input).toHaveValue("Earlier call");
+    if(width===390)expect(await fieldWidth()).toBeLessThan(await headerWidth());
+    else {
+      expect(await fieldWidth()).toBeCloseTo(await headerWidth(),0);
+      const clear=page.getByTestId("call-search-clear");
+      const close=page.getByTestId("search-open").getByRole("button").last();
+      for(const button of [clear,close]){
+        expect(await button.evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          return [[r.x+r.width/2,r.y+r.height/2-23.5],[r.x+r.width/2,r.y+r.height/2+23.5],[r.x+r.width/2-23.5,r.y+r.height/2],[r.x+r.width/2+23.5,r.y+r.height/2]].every(([x,y])=>el.contains(document.elementFromPoint(x,y)));
+        })).toBe(true);
+      }
+      expect(await input.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return [r.left+10,r.left+r.width/2,r.right-10].every(x=>el.contains(document.elementFromPoint(x,r.bottom-.5)));
+      })).toBe(true);
+    }
+  });
+}
+
+for (const lang of ["en","fr","es"] as const) for (const step of [0,2] as const) for (const width of [320,360] as const) {
+  test(`V5 Clear press area appears after typing ${lang} ${100+step*25}% ${width}px`, async ({ page }) => {
+    await page.setViewportSize({width,height:width===320?568:700});
+    await seedSettings(page,{textStep:step,contrast:"normal"});
+    if(lang!=="en") await previewLang(page,lang);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async()=>{
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: object): Promise<void> } }).__myCallHelperDb;
+      for(let i=0;i<6;i++)await db.putCall({id:`clear-hit-${i}`,title:`Call ${i}`,startTime:new Date().toISOString(),length:60,about:[],notes:[],fullText:"",verdict:"ok",reasons:[],todoStates:{},falseAlarm:false,hungUp:true});
+    });
+    await page.reload();
+    await waitForHydration(page);
+    await page.getByTestId("search-button").click();
+    const input=page.getByTestId("call-search-input");
+    const initial=(await input.boundingBox())!;
+    for(const offset of [-22,22]){
+      await input.fill("a");
+      await expect(page.getByTestId("call-row")).toHaveCount(6);
+      const clear=page.getByTestId("call-search-clear");
+      await expect(clear).toBeVisible();
+      const rect=(await clear.boundingBox())!;
+      const target={x:rect.x+rect.width/2,y:rect.y+rect.height/2+offset};
+      await expect.poll(()=>clear.evaluate((el,{x,y})=>el.contains(document.elementFromPoint(x,y)),target)).toBe(true);
+      const field=(await input.boundingBox())!;
+      expect(field).toEqual(initial);
+      const close=page.getByTestId("search-open").getByRole("button").last();
+      const closeRect=(await close.boundingBox())!;
+      const gap=rect.y-field.y-field.height;
+      console.log("SEARCH HIT",lang,step,width,{field,clear:rect,close:closeRect,gap});
+      if(gap>0) {
+        expect(gap).toBeCloseTo(8,0);
+        expect(target.y).toBeGreaterThanOrEqual(field.y+field.height);
+        expect(await close.evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          return [-22,22].every(offset=>el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2+offset)));
+        })).toBe(true);
+      }
+      await page.mouse.click(target.x,target.y);
+      await expect(input).toHaveValue("");
+      expect(await input.boundingBox()).toEqual(initial);
+    }
+  });
+}

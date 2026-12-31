@@ -252,6 +252,20 @@ test("the status follows the answer: yes after agree, no after stop, unknown whe
   expect(await unknown.json()).toEqual({ ok: true, status: "unknown" });
 });
 
+test("the same still-valid invitation can turn a no into yes", async () => {
+  const standIn = makeStandIn();
+  const response = await gateCall("helper_invite", "/api/helper-email/invite", inviteBody(), standIn.fetchImpl);
+  const ticket = ((await response.json()) as { ticket: string }).ticket;
+  const token = ticketFromInvite(standIn);
+  for (const action of ["stop", "agree"] as const) {
+    const answer = await gateCall("helper_confirm", "/api/helper-email/confirm", { token, action }, standIn.fetchImpl);
+    expect(answer.status).toBe(200);
+    const status = await gateCall("helper_status", "/api/helper-email/status", { ticket }, standIn.fetchImpl);
+    expect(await status.json()).toEqual({ ok: true, status: action === "stop" ? "no" : "yes" });
+  }
+  expect(standIn.mail).toHaveLength(1);
+});
+
 function ticketFromInvite(standIn: { mail: SentMail[] }): string {
   const link = standIn.mail[0].text.match(/https?:\/\/\S+/)?.[0] ?? "";
   return (link.split("#t=")[1] ?? "").split("&")[0] ?? "";

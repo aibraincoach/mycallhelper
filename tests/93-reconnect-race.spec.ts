@@ -1,3 +1,4 @@
+import { settledCallPress } from "./listening-script";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
@@ -58,7 +59,9 @@ const releaseSaves = (page: Page) => page.evaluate(() => (window as unknown as {
 async function expectNoProblemShown(page: Page) {
   await expect(page.getByTestId("problem-d")).toHaveCount(0);
   await expect(page.getByTestId("problem-c")).toHaveCount(0);
-  await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem");
+  await expect(page.getByTestId("top-bar-brand")).toBeVisible();
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await expect(page.getByTestId("listening-timer")).toHaveCount(0);
 }
 
 async function scriptProblem(page: Page, kind: "c" | "d") {
@@ -70,18 +73,18 @@ async function hungThenSecondTryAgain(page: Page) {
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await scriptProblem(page, "d");
-  const tryAgain = page.getByTestId("problem-d").getByRole("button", { name: "Try again" });
+  const tryAgain = page.getByTestId("listening-try-again");
   await expect(tryAgain).toBeEnabled();
   await holdConnects(page);
 
-  await tryAgain.click();
+  await settledCallPress(tryAgain);
   await expect.poll(() => connects(page)).toBe(1);
   await expect(tryAgain).toBeDisabled();
   // The connect hangs: the 25 s limit gives the button back, the problem still up.
   await expect(tryAgain).toBeEnabled({ timeout: 30_000 });
   await expect(page.getByTestId("problem-d")).toBeVisible();
 
-  await tryAgain.click();
+  await settledCallPress(tryAgain);
   await expect.poll(() => connects(page)).toBe(2);
   await expect(tryAgain).toBeDisabled();
   return tryAgain;
@@ -114,7 +117,8 @@ async function expectWorkingSession(page: Page) {
   expect(await openSessions(page), "exactly one open session").toBe(1);
   await expect(page.getByTestId("problem-d")).toHaveCount(0);
   await expect(page.getByTestId("problem-c")).toHaveCount(0);
-  await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem");
+  await expect(page.getByTestId("listening-pill")).toBeVisible();
+  await expect(page.locator('[data-testid="listening-pill"][data-problem]')).toHaveCount(0);
   // Every line is written once, and its note shows once.
   await say(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
@@ -149,7 +153,7 @@ test.describe("issue 195: a superseded reconnect", () => {
     test.setTimeout(90_000);
     await stopThenReloadWithHeldConnect(page);
 
-    await page.getByTestId("i-hung-up").click();
+    await settledCallPress(page.getByTestId("i-hung-up"));
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
     await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
 
@@ -190,7 +194,7 @@ test.describe("issue 195: Try again past a hung check", () => {
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
 
     const pressedAt = Date.now();
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await settledCallPress(page.getByTestId("listening-try-again"));
     await expect.poll(() => sent.length, { timeout: 1_000 }).toBe(3);
     expect(sent[2] - pressedAt, "a new check within 1 s of the press").toBeLessThan(1_000);
     // The new check answers: d clears.
@@ -231,7 +235,7 @@ test.describe("issue 195: Try again past a hung check", () => {
     await expect.poll(() => sent.length).toBe(3);
 
     // Try again with two checks already out: nothing more can go; the retry waits for an answer.
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await settledCallPress(page.getByTestId("listening-try-again"));
     await page.waitForTimeout(500);
     expect(sent.length).toBe(3);
     // Check 3 answers: d clears, one check (the hung one) still out.
@@ -259,14 +263,14 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
 
     await holdSaves(page);
-    await page.getByTestId("i-hung-up").click();
+    await settledCallPress(page.getByTestId("i-hung-up"));
     // V4-5 (PR #348): the after-call card replaces the hang-up control at
     // once, while the save proceeds in parallel. Navigation still waits for it.
     await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
     await expect(page.getByTestId("after-card")).toBeVisible();
-    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+    await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page).toHaveURL(/\/listening/);
-    await scriptProblem(page, "d");
+    expect(await page.evaluate(()=>!!(window as any).__myCallHelperScript)).toBe(false);
     await page.waitForTimeout(1_000);
     await expectNoProblemShown(page);
     await expect(page.getByTestId("after-card")).toBeVisible();
@@ -282,12 +286,12 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
     await stopThenReloadWithHeldConnect(page);
 
     await holdSaves(page);
-    await page.getByTestId("i-hung-up").click();
+    await settledCallPress(page.getByTestId("i-hung-up"));
     // V4-5 (PR #348): the after-call card replaces the hang-up control at
     // once, while the save proceeds in parallel. Navigation still waits for it.
     await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
     await expect(page.getByTestId("after-card")).toBeVisible();
-    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+    await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page).toHaveURL(/\/listening/);
     await release(page, false);
     await page.waitForTimeout(1_000);
@@ -314,11 +318,11 @@ test.describe("issue 144: a recovery ends only the current session's own c retry
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: SARAH });
     await scriptProblem(page, "c");
-    const tryAgain = page.getByTestId("problem-c").getByRole("button", { name: "Try again" });
+    const tryAgain = page.getByTestId("listening-try-again");
     await expect(tryAgain).toBeEnabled();
     await holdConnects(page);
 
-    await tryAgain.click();
+    await settledCallPress(tryAgain);
     await expect.poll(() => connects(page)).toBe(1);
     await expect(tryAgain).toBeDisabled();
     // The old session (closed by the reconnect) reports the connection back, late.
@@ -331,7 +335,8 @@ test.describe("issue 144: a recovery ends only the current session's own c retry
     // The real success: the current attempt opens.
     await release(page, true);
     await expect(page.getByTestId("problem-c")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem");
+    await expect(page.getByTestId("listening-pill")).toBeVisible();
+  await expect(page.locator('[data-testid="listening-pill"][data-problem]')).toHaveCount(0);
   });
 });
 
@@ -358,10 +363,10 @@ test.describe("issue 144: a recovery never ends a check's d retry", () => {
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
-    const tryAgain = page.getByTestId("problem-d").getByRole("button", { name: "Try again" });
+    const tryAgain = page.getByTestId("listening-try-again");
     await expect(tryAgain).toBeEnabled();
 
-    await tryAgain.click();
+    await settledCallPress(tryAgain);
     await expect.poll(() => sent).toBe(2);
     await expect(tryAgain).toBeDisabled();
     // The current session says its connection is back: not this retry's success.

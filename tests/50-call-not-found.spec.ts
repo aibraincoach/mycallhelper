@@ -51,7 +51,7 @@ test("a real call still opens", async ({ page }) => {
   await expect(page.getByTestId("call-not-found")).toHaveCount(0);
 });
 
-// The six boards (design/fixes/critique-90-92-93/missing-*), drawn on the build, nothing scrolls.
+// The saved-call error boards retain the words and action. V5 allows vertical scrolling when large text needs it.
 const BOARDS: [string, number, number, number, "normal" | "high"][] = [
   ["missing-ipad", 1180, 820, 0, "normal"],
   ["missing-ipad-hc", 1180, 820, 0, "high"],
@@ -75,9 +75,14 @@ test.describe("boards", () => {
         x: document.documentElement.scrollWidth - innerWidth,
         y: document.documentElement.scrollHeight - innerHeight,
       }));
-      expect(scroll, "nothing scrolls").toEqual({ x: 0, y: 0 });
+      expect(scroll.x, "nothing scrolls sideways").toBe(0);
+      const go = page.getByTestId("call-not-found-go");
+      const hiddenAction = await go.evaluate(el => el.getBoundingClientRect().bottom > innerHeight + 1);
+      if (hiddenAction) await expect(page.getByTestId("more-below").getByRole("button", { includeHidden: true })).toBeVisible();
       fs.mkdirSync("proof/call-not-found", { recursive: true });
       await page.screenshot({ path: `proof/call-not-found/${id}.png` });
+      await go.scrollIntoViewIfNeeded();
+      await expect(go).toBeInViewport({ ratio: 0.99 });
     });
   }
 });

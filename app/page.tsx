@@ -13,6 +13,6 @@ export default async function HomePage({
   searchParams: Promise<{ mode?: string }>;
 }) {
   const params = await searchParams;
-  if (params?.mode === "edit") return <WelcomeScreen editMode />;
+  if (params?.mode === "edit") return <WelcomeScreen />;
   return <FrontPage />;
 }

@@ -14,8 +14,8 @@ import { STYLE_CHECKS, styleHits, withPlaceholders, type StyleRow } from "./styl
 // each is in the slice 54 audit table.
 
 const ROOT = path.resolve(__dirname, "..");
-
 const KNOWN: Array<{ rule: string; id: string; note: string }> = [
+
   // Designer Q3 (issue 172): the "Say this" line is spoken aloud to a caller; "just so you know"
   // stays. After slice 49 phase (a) the words live in the dictionary, one key for both screens.
   { rule: "no-filler-words", id: "lib/i18n/en:just-so-you-know-this-call", note: "Say this line, designer Q3: keep" },
@@ -23,21 +23,14 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-filler-words", id: "lib/i18n/en:said-just-now", note: "Main V3 live-strip label: keep" },
   { rule: "sentence-case-labels", id: "lib/i18n/en:questions-read-the-help", note: "Main front-page link: keep" },
   { rule: "sentence-case-labels", id: "lib/i18n/en:when-your-browser-asks-press", note: "Main mic-step copy: keep" },
-  { rule: "serial-comma", id: "lib/i18n/en:put-your-phone-on-speaker-next", note: "Main front-page copy: keep" },
   // Issue 463, PM ruling Dec 26: keep the approved names, exact browser label and leading tick.
-  { rule: "sentence-case-labels", id: "lib/i18n/en:no-warning-signs", note: "Issue 463: tick before the first word; keep" },
   { rule: "sentence-case-labels", id: "lib/i18n/en:ftc-report-to-congress-december-2025", note: "Issue 463: FTC, Congress and December are names; keep" },
-  { rule: "sentence-case-labels", id: "lib/i18n/en:ftc-report-to-congress-december-2025-2", note: "Issue 463: FTC, Congress and December are names; keep" },
   { rule: "sentence-case-labels", id: "lib/i18n/en:canadian-anti-fraud-centre-march-2026", note: "Issue 463: Canadian Anti-Fraud Centre and March are names; keep" },
   { rule: "sentence-case-labels", id: "lib/i18n/en:canadian-anti-fraud-centre-at", note: "Issue 463: Canadian Anti-Fraud Centre is its name; keep" },
   { rule: "sentence-case-labels", id: "lib/i18n/en:i-pressed-block-by-mistake", note: "Issue 463: Block is the browser button's exact label; keep" },
   { rule: "serial-comma", id: "lib/i18n/en:we-give-general-information-not-legal", note: "Issue 463: this is not a list; false hit" },
-  { rule: "serial-comma", id: "lib/i18n/en:a-kitchen-table-a-tablet-showing", note: "Issue 320, 17b8b9d: front page, owner's words; keep" },
-  { rule: "serial-comma", id: "lib/i18n/en:put-your-call-on-speaker-next", note: "Issue 320, 17b8b9d: front page, owner's words; keep" },
   // Slice 252 (issue 252) courteous voice: PM-approved English rows add "please" to asks.
   // docs/style.md conflict 6 is open for the designer; these stay until ruled.
-  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about-3", note: "Issue 328, owner rule #252: keep" },
-  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about-4", note: "Issue 328, owner rule #252: keep" },
   { rule: "no-please", id: "lib/i18n/en:i-couldn-t-save-your-answer", note: "Issue 328, owner rule #252: keep" },
   { rule: "no-please", id: "lib/i18n/en:please-ask-the-person-who-added", note: "Issue 328, owner rule #252: keep" },
   { rule: "no-please", id: "lib/i18n/en:on-a-call-please-turn-on", note: "Slice 252 PM-approved courteous voice: keep" },
@@ -70,6 +63,32 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/i18n/en:i-couldn-t-save-that-please", note: "owner rule #252" },
   { rule: "no-please", id: "lib/i18n/en:the-microphone-is-blocked-please-press", note: "owner rule #252" },
   { rule: "no-please", id: "lib/i18n/en:before-a-real-call-please-add", note: "Issue 311 designer line: keep" },
+  { rule: "no-please", id: "lib/i18n/en:please-type-their-name", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:please-type-their-email", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:please-type-their-phone-number", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:they-may-still-be-on-this", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:when-you-press-the-button-your", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about-2", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:one-moment-please", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about-5", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about-6", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:please-enter-a-name", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-m-still-saving-what-was", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-m-still-saving-this-call", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-m-still-writing-the-summary", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:please-wait-a-moment-i-ll", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-m-still-saving-what-was-2", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-checked-some-of-this-call", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:one-moment-please-i-m-checking", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:one-moment-please-i-m-checking-2", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-can-still-hear-the-call", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:if-they-ask-for-a-code", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:please-turn-up-your-phone-s", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:don-t-give-out-any-information", note: "Signed V5 wording" },
+  { rule: "no-please", id: "lib/i18n/en:i-have-no-notes-for-this", note: "Signed V5 summary line 1c86702b4, owner rule #252" },
+  { rule: "no-filler-words", id: "lib/i18n/en:said-just-now-2", note: "Signed V5 wording" },
+  { rule: "serial-comma", id: "lib/i18n/en:if-they-ask-for-a-code", note: "Signed V5 wording" },
 ];
 
 const rows = listAppStrings(ROOT);

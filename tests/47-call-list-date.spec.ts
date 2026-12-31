@@ -27,7 +27,7 @@ async function seed(page: Page, calls: Array<{ id: string; at: Date }>) {
   await expect(page.getByTestId("call-row").first()).toBeVisible();
 }
 
-const headings = (page: Page) => page.getByTestId("call-day-group").locator("h3");
+const headings = (page: Page) => page.getByTestId("call-day-group").locator("h2");
 
 test("calls all from one older day: the day is shown", async ({ page }) => {
   const day = daysAgo(3);
@@ -41,12 +41,12 @@ test("calls all from one older day: the day is shown", async ({ page }) => {
 
 test("calls only from today: no heading (the rows say Today)", async ({ page }) => {
   await seed(page, [{ id: "t", at: daysAgo(0, new Date().getHours()) }]);
-  await expect(headings(page)).toHaveCount(0);
+  await expect(headings(page)).toHaveText(["Today"]);
 });
 
 test("calls only from yesterday: no heading (the rows say Yesterday)", async ({ page }) => {
   await seed(page, [{ id: "y", at: daysAgo(1) }]);
-  await expect(headings(page)).toHaveCount(0);
+  await expect(headings(page)).toHaveText(["Yesterday"]);
 });
 
 test("two days: both headings, as before", async ({ page }) => {

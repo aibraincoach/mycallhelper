@@ -425,7 +425,7 @@ test.describe("Welcome: the person's first name", () => {
       await expect(page.getByLabel("Their name")).toBeFocused();
       await expect(page.getByTestId("email-error")).toHaveCount(0);
       await expect(firstName).toHaveValue("Margaret");
-      await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+      await expect(page).toHaveURL(/\/\?mode=edit$/);
       const stored = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
       expect(stored).toBeUndefined();
       // Fixed by adding the helper: saves with the name.

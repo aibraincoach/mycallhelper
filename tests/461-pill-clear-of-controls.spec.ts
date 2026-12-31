@@ -29,7 +29,7 @@ async function waitPillAndCardSettled(page: P, cardSel: string) {
       return {
         kind: frame?.dataset.kind ?? "",
         place: frame?.dataset.place ?? "",
-        pill: boxOf(frame?.querySelector("button") ?? null),
+        pill: boxOf(frame?.matches("button") ? frame : frame?.querySelector("button") ?? null),
         card: boxOf(document.querySelector(sel)),
       };
     }, cardSel);
@@ -49,8 +49,8 @@ async function waitPillAndCardSettled(page: P, cardSel: string) {
   }
 }
 
-async function sweep(page: P, scroller: string) {
-  return page.evaluate(async (sel) => {
+async function sweep(page: P, scroller: string, initialOnly=false) {
+  return page.evaluate(async ({sel,initialOnly}) => {
     const frames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     const box = document.querySelector<HTMLElement>(sel);
     const inBox = () => !!box && box.scrollHeight - box.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(box).overflowY);
@@ -61,7 +61,7 @@ async function sweep(page: P, scroller: string) {
     // below." only.
     const kept = () => {
       const card = document.querySelector('[data-testid="status-stop"]');
-      const els = card ? [...card.querySelectorAll('.v4-stop-word, .v4-stop-hangup, .v4-stop-quote, [data-testid="stop-why"] > span')] : [];
+      const els = card ? [...card.querySelectorAll('.v5-stop-word, .v5-stop-hangup, [data-testid="stop-quote"], [data-testid="stop-why"]')] : [];
       return els.flatMap((el) => [...el.getClientRects()]);
     };
     // A plain text link is its words: the touch area around them is empty.
@@ -75,20 +75,29 @@ async function sweep(page: P, scroller: string) {
     const read = (y: number) => {
       const area = inBox() ? box! : null;
       const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]');
-      if (!frame || frame.dataset.shown !== "true") return;
-      const pill = frame.querySelector("button")!;
+      if (!frame || (frame.dataset.shown !== "true" && !frame.matches("button"))) return;
+      const pill = frame.matches("button") ? frame : frame.querySelector("button")!;
       const p = pill.getBoundingClientRect();
       const visible = getComputedStyle(frame).visibility === "visible";
       const edge = area ? frame.parentElement!.getBoundingClientRect().bottom : innerHeight;
       const top = area ? area.getBoundingClientRect().top : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const row = frame.dataset.mode === "row" || frame.parentElement?.dataset.mode === "row";
       const all = [...(area ?? document).querySelectorAll<HTMLElement>("button, a[href], input")]
         .filter((el) => !frame.contains(el) && !el.closest('[data-testid="top-bar"]') && getComputedStyle(el).visibility === "visible")
-        .map((el) => ({ name: el.textContent!.trim().slice(0, 24), r: shape(el) }))
+        .map((el) => ({ el, name: el.textContent!.trim().slice(0, 24), r: shape(el) }))
         .filter(({ r }) => r.width > 2 && r.bottom > top && r.top < edge)
         .sort((a, b) => a.r.top - b.r.top);
       const end = frame.getBoundingClientRect().bottom;
       const start = end - parseFloat(getComputedStyle(frame, "::before").height);
-      for (const [i, { name, r }] of all.entries()) {
+      for (const [i, { el, name, r }] of all.entries()) {
+        if (row) {
+          const intersection = {left:Math.max(r.left,p.left),right:Math.min(r.right,p.right),top:Math.max(r.top,p.top),bottom:Math.min(r.bottom,p.bottom)};
+          if (intersection.right > intersection.left && intersection.bottom > intersection.top) {
+            const points = [intersection.left + 0.5, (intersection.left + intersection.right) / 2, intersection.right - 0.5].flatMap(x => [intersection.top + 0.5, (intersection.top + intersection.bottom) / 2, intersection.bottom - 0.5].map(y => [x, y]));
+            if (points.some(([x,y]) => el.contains(document.elementFromPoint(x,y)))) faults.add(`row exposes "${name}" under its press area`);
+          }
+          continue;
+        }
         if (visible && r.right > p.left && r.left < p.right && r.bottom > p.top + 0.5 && r.top < p.bottom - 0.5) faults.add(`pill over "${name}"`);
         if (visible && r.bottom > start + 1 && r.top < end - 1) faults.add(`fade over "${name}"`);
         if (r.bottom <= edge + 1) continue;
@@ -108,6 +117,7 @@ async function sweep(page: P, scroller: string) {
     to(0);
     await frames();
     read(0);
+    if(initialOnly) return {faults:[...faults],above:seen.above,waits:[...waits]};
     const max = inBox() ? box!.scrollHeight - box!.clientHeight : document.documentElement.scrollHeight - innerHeight;
     const by = Math.max(23, max / 24);
     const ys: number[] = [];
@@ -118,7 +128,7 @@ async function sweep(page: P, scroller: string) {
       read(Math.round(y));
     }
     return { faults: [...faults].slice(0, 6), above: seen.above, waits: [...waits] };
-  }, scroller);
+  }, {sel:scroller,initialOnly});
 }
 
 /** Every size at the given text steps, on the screen that is open. */
@@ -130,7 +140,7 @@ async function everySize(page: P, name: string, scroller: string, steps: number[
       await page.setViewportSize({ width, height });
       await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
       await page.waitForTimeout(200);
-      const m = await sweep(page, scroller);
+      const m = await sweep(page, scroller, name.startsWith("microphone blocked"));
       above += m.above;
       if (m.waits.length) console.log("461 waits", name, `${width}x${height} ${100 + step * 25}%`, m.waits.join(" | "));
       expect.soft(m.faults, `${name} ${width}x${height} ${100 + step * 25}%`).toEqual([]);
@@ -207,15 +217,15 @@ test("STOP arriving while a pill shows: STOP is whole at once, with nothing over
   await openCard(page, "careful", "en");
   await page.setViewportSize({ width: 320, height: 568 });
   await page.evaluate(() => (document.documentElement.dataset.textStep = "4"));
-  await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toBeVisible();
+  await expect(page.locator('[data-testid="more-below"]:is(button,[data-shown="true"])')).toBeVisible();
   for (let i = 2; i < 5; i += 1) await say(page, SAMPLE_LINES[i]);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator(".v4-stop-word")).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".v5-stop-word")).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("more-below")).toHaveCount(1);
   const clear = await page.evaluate(() => {
-    const pill = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();
-    return pill.top - document.querySelector(".v4-stop-word")!.getBoundingClientRect().bottom;
+    const pill = document.querySelector('button[data-testid="more-below"], [data-testid="more-below"] button')!.getBoundingClientRect();
+    return pill.top - document.querySelector(".v5-stop-word")!.getBoundingClientRect().bottom;
   });
   expect(clear).toBeGreaterThanOrEqual(0);
 });
@@ -223,7 +233,7 @@ test("STOP arriving while a pill shows: STOP is whole at once, with nothing over
 test("STOP at 100% on a 360x640 phone: a Try again out of sight has the pill", async ({ page }) => {
   await openCard(page, "stop, not hearing", "en");
   await page.setViewportSize({ width: 360, height: 640 });
-  await expect(page.locator('[data-testid="more-below"][data-shown="true"] button')).toBeVisible();
+  await expect(page.locator('[data-testid="more-below"]:is(button,[data-shown="true"]) button, button[data-testid="more-below"]')).toBeVisible();
 });
 
 // PR 470: over a cut button "Notes below" lies on none of the card's words: they could all be read
@@ -240,15 +250,21 @@ for (const lang of ["en", "fr", "es"] as const)
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
           await waitPillAndCardSettled(page, '[data-testid="advice"]');
           const covered = await page.evaluate(() => {
-            const frame = document.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"][data-kind="notes"][data-place="above"]');
+            const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]:is(button,[data-shown="true"])');
             if (!frame) return [];
-            const p = frame.querySelector("button")!.getBoundingClientRect();
+            const p = (frame.matches("button") ? frame : frame.querySelector("button")!).getBoundingClientRect();
             const walk = document.createTreeWalker(document.querySelector('[data-testid="advice"]')!, NodeFilter.SHOW_TEXT);
             const range = document.createRange();
             const hit: string[] = [];
             for (let n = walk.nextNode(); n; n = walk.nextNode()) {
               range.selectNodeContents(n);
-              if ([...range.getClientRects()].some((r) => r.width > 2 && r.top < p.bottom - 1 && r.bottom > p.top + 1 && r.left < p.right && r.right > p.left)) hit.push(n.textContent!.trim());
+              const owner=n.parentElement?.closest(".v5-status-scroll,[data-listening-body]");
+              const bounds=owner?.getBoundingClientRect();
+              if ([...range.getClientRects()].some(r => {
+                const top=Math.max(r.top,p.top,bounds?.top??0),bottom=Math.min(r.bottom,p.bottom,bounds?.bottom??innerHeight);
+                const left=Math.max(r.left,p.left),right=Math.min(r.right,p.right);
+                return right-left>1 && bottom-top>1 && document.elementsFromPoint((left+right)/2,(top+bottom)/2).some(el=>el===n.parentElement||n.parentElement?.contains(el));
+              })) hit.push(n.textContent!.trim());
             }
             return hit;
           });
@@ -272,13 +288,15 @@ for (const contrast of ["normal", "high"] as const)
       const at = await page.evaluate((sel) => {
         const card = document.querySelector<HTMLElement>(sel)!;
         const c = card.getBoundingClientRect();
-        const frame = document.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"]')!;
-        const end = Math.min(frame.getBoundingClientRect().bottom, c.bottom - 24);
-        return { x: Math.round(c.left), y: Math.round(end) - 50, line: Math.floor(card.clientLeft) };
+        const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]:is(button,[data-shown="true"])')!;
+        const row = frame.dataset.mode === "row" || frame.parentElement?.dataset.mode === "row";
+        const edge = row ? frame.getBoundingClientRect().top : frame.getBoundingClientRect().bottom;
+        const end = Math.min(edge, c.bottom - 24);
+        return { x: Math.round(c.left), y: Math.round(end) - 52, line: Math.floor(card.clientLeft) };
       }, where === "careful" ? '[data-testid="status-careful"]' : where === "problem" ? '[data-testid="problem-d"]' : '[data-testid="problem-a"]');
       const clip = { x: at.x, y: at.y, width: Math.max(1, at.line), height: 48 };
       const faded = await page.screenshot({ clip });
-      await page.addStyleTag({ content: '[data-testid="more-below"] { visibility: hidden !important; }' });
+      await page.addStyleTag({ content: '[data-testid="more-below"] { opacity: 0 !important; }' });
       await page.waitForTimeout(100);
       expect(faded.equals(await page.screenshot({ clip }))).toBe(true);
     });
@@ -318,3 +336,30 @@ test("pictures at 200%", async ({ browser }) => {
     await context.close();
   }
 });
+
+for(const lang of ["en","fr","es"] as const) for(const input of ["wheel","touch"] as const) {
+  test(`blocked microphone ${lang} ${input} removes cue after real scroll`,async({page,context})=>{
+    await page.setViewportSize({width:390,height:844});
+    await seedSettings(page,{textStep:4,contrast:"normal"});
+    if(lang!=="en")await previewLang(page,lang);
+    await page.addInitScript(()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("denied","NotAllowedError"));});
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    await page.getByTestId("allow-continue").click();
+    await expect(page.getByTestId("allow-blocked")).toBeVisible();
+    const cue=page.locator('[data-testid="more-below"][data-shown="true"] button');
+    await expect(cue).toBeVisible();
+    const before=await page.evaluate(()=>scrollY);
+    if(input==="wheel"){await page.mouse.move(150,300);await page.mouse.wheel(0,160);}
+    else {
+      const cdp=await context.newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:150,y:400}]});
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:150,y:230}]});
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }
+    await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(before);
+    await expect(cue).toHaveCount(0);
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await expect(page.getByTestId("privacy-footer")).toBeInViewport({ratio:0.99});
+  });
+}

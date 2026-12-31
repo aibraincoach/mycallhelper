@@ -44,11 +44,12 @@ async function releaseGum(page: import("@playwright/test").Page) {
   await page.evaluate(() => (window as unknown as { __gumHold: { release(): void } }).__gumHold.release());
 }
 
-/** Reach problem-d the way a failed Start again does, with the microphone already closed. */
+/** Reach problem-d after the signed Start again action has settled, with the microphone already closed. */
 async function reachFailedStartAgain(page: import("@playwright/test").Page) {
   await page.clock.fastForward(45 * MIN);
   await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 10_000 });
   await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+  await page.clock.fastForward(650);
   await page.getByTestId("start-again").click();
   await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
   await page.unroute("**/api/transcription/secret");
@@ -70,6 +71,7 @@ test.describe("a failed start turns the microphone off", () => {
       };
     });
     await page.goto(APP);
+    await waitForHydration(page);
     await page.evaluate(() => {
       sessionStorage.setItem("__failPut", "1");
       sessionStorage.setItem("mch.startIntent", String(Date.now()));
@@ -105,6 +107,7 @@ test.describe("a failed start turns the microphone off", () => {
     expect((await trackStates(page)).every((s) => s === "ended")).toBe(true);
 
     await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.clock.fastForward(650);
     await page.getByTestId("start-again").click();
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("start-again")).toHaveCount(0);
@@ -113,7 +116,8 @@ test.describe("a failed start turns the microphone off", () => {
     expect(afterFail.every((s) => s === "ended")).toBe(true);
 
     await page.unroute("**/api/transcription/secret");
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.clock.fastForward(650);
+    await page.getByTestId("listening-try-again").click();
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 15_000 });
     await waitConnected(page, 2);
     expect((await trackStates(page)).at(-1)).toBe("live");
@@ -134,7 +138,8 @@ test.describe("a failed start turns the microphone off", () => {
     await reachFailedStartAgain(page);
 
     await holdGetUserMedia(page);
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.clock.fastForward(650);
+    await page.getByTestId("listening-try-again").click();
     await expect.poll(() => heldGum(page)).toBe(1);
     await page.goBack();
     await expect(page).toHaveURL(/\/my-calls/);
@@ -155,11 +160,13 @@ test.describe("a failed start turns the microphone off", () => {
     await reachFailedStartAgain(page);
 
     await holdGetUserMedia(page);
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.clock.fastForward(650);
+    await page.getByTestId("listening-try-again").click();
     await expect.poll(() => heldGum(page)).toBe(1);
     await page.clock.fastForward(25_000);
-    await expect(page.getByTestId("problem-d").getByRole("button", { name: "Try again" })).toBeEnabled();
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByTestId("listening-try-again")).toBeEnabled();
+    await page.clock.fastForward(650);
+    await page.getByTestId("listening-try-again").click();
     await expect.poll(() => heldGum(page)).toBe(2);
     await releaseGum(page);
     await expect.poll(async () => (await trackStates(page)).filter((state) => state === "live").length).toBe(1);

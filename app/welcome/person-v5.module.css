@@ -1,0 +1,26 @@
+.welcomeRoot { width: 100%; min-width: 0; }
+.welcomeScroll { padding-bottom: var(--welcome-dock-h, 0px); }
+.editWrap { width: 100%; max-width: 640px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.personWhy { font-size: var(--t-body); line-height: 1.5; }
+.editForm, .editFields { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.unreadableCard { padding: var(--v5-card-padding); background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--r-card); }
+.field { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.field label { font-weight: 700; font-size: var(--t-body); }
+.field input { width: 100%; min-height: var(--h-button); padding: var(--s-1) var(--s-2); border: 1.5px solid var(--c-control); border-radius: var(--r-control); background: var(--c-card); color: var(--c-ink); font: inherit; line-height: 1.5; scroll-margin-top: var(--s-3); scroll-margin-bottom: 76px; }
+.field input[aria-invalid="true"] { border-color: var(--c-stop); }
+.hint, .fieldError { font-size: var(--t-small); line-height: calc(24 / 17); overflow-wrap: anywhere; }
+.hint { color: var(--c-muted); }
+.fieldError { color: var(--c-stop); font-weight: 700; scroll-margin-bottom: 76px; }
+.welcomeActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.welcomeActions [aria-disabled="true"] { color: var(--c-muted); background: var(--c-sunken); }
+.formEnd { display: block; height: 1px; }
+@media (max-width: 599.98px) {
+  .welcomeActions { position: fixed; inset: auto 0 0; z-index: 10; flex-flow: column-reverse nowrap; gap: var(--s-2); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--c-card); border-top: 1px solid var(--c-line); }
+  .welcomeActions[data-dock="flow"] { position: static; flex-direction: column; padding: 0; border-top: 0; background: none; }
+}
+
+.flowEnd { display: block; height: 1px; margin-top: calc(-1 * var(--s-3)); }
+
+@media (max-width: 599.98px) {
+  .welcomeActions { reading-flow: flex-visual; }
+}

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration, writeProofText } from "./helpers";
 import { clippedText, midWordBreaksIntl, previewLang, SARAH_PHONE, seed, seededCalls } from "./i18n-helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say, settledCallPress } from "./listening-script";
 import { messages } from "../lib/i18n";
 
 // Slice 49 (issue 14), phase (b): French and Spanish run longer than English. Packet §0
@@ -53,8 +53,8 @@ async function measureListening(page: Page): Promise<ListeningMeasure> {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   return page.evaluate(() => {
     const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
-    const advice = root.querySelector<HTMLElement>("[data-advice]")!;
-    const word = root.querySelector<HTMLElement>(".stop-word");
+    const advice = root.querySelector<HTMLElement>("[data-testid=\"advice\"]")!;
+    const word = root.querySelector<HTMLElement>(".v5-stop-word");
     const a = advice.getBoundingClientRect();
     const card = root.querySelector<HTMLElement>('[data-testid="recording-reminder"], [data-testid="tip-card"], [data-testid="status-careful"], [data-testid="status-stop"], [data-testid^="problem-"]')!;
     const rects = (el: Element) => {
@@ -69,7 +69,9 @@ async function measureListening(page: Page): Promise<ListeningMeasure> {
       return out;
     };
     const barEl = document.querySelector('[data-testid="listen-bar"]');
-    const barTop = Math.min(barEl?.getBoundingClientRect().top ?? window.innerHeight, window.innerHeight);
+    const body=root.querySelector("[data-listening-body]")!.getBoundingClientRect();
+    const status=root.querySelector(".v5-status-scroll")!.getBoundingClientRect();
+    const barTop = Math.min(body.bottom,status.bottom,window.innerHeight);
     const boxes = [card, ...document.querySelectorAll<HTMLElement>('[data-testid="listen-bar"] :is(button, a), [data-testid="top-bar"] button')].filter((b) => b.getBoundingClientRect().height > 0);
     const outside = new Set<string>();
     for (const box of boxes) {
@@ -79,7 +81,7 @@ async function measureListening(page: Page): Promise<ListeningMeasure> {
     return {
       barFit: root.dataset.barFit ?? "",
       hidden: Math.max(...rects(card).map(({ r }) => r.bottom)) - barTop,
-      pill: !!document.querySelector('[data-testid="more-below"][data-shown="true"]:not([data-kind="notes"])'),
+      pill: !!document.querySelector('[data-testid="more-below"]'),
       outside: [...outside],
       drops: root.dataset.drops ?? "",
       docOverflowX: document.documentElement.scrollWidth - window.innerWidth,
@@ -127,8 +129,8 @@ function listeningFailures(state: string, m: ListeningMeasure, breaks: string[])
 async function stopLinesShown(page: Page): Promise<string[]> {
   const f: string[] = [];
   for (const [what, loc] of [
-    ["the STOP word", page.locator(".stop-word")],
-    ["Hang up", page.locator(".v4-stop-hangup").first()],
+    ["the STOP word", page.locator(".v5-stop-word")],
+    ["Hang up", page.locator(".v5-stop-hangup").first()],
     ["I hung up", page.getByTestId("i-hung-up")],
     ["Call the helper", page.getByTestId("stop-call")],
     ["This is a false alarm", page.getByTestId("false-alarm")],
@@ -141,7 +143,10 @@ async function stopLinesShown(page: Page): Promise<string[]> {
 async function pageFailures(page: Page, name: string): Promise<string[]> {
   const f: string[] = [];
   const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  if (overflowX > 0) f.push(`${name}: page scrolls sideways by ${overflowX}px`);
+  if (overflowX > 0) {
+    const outside=await page.evaluate(()=>[...document.querySelectorAll("body *")].map(el=>({tag:el.tagName,testid:el.getAttribute("data-testid"),className:String(el.className),text:el.textContent?.slice(0,50),right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width,scroll:el.scrollWidth})).filter(x=>x.right>innerWidth+1).sort((a,b)=>b.right-a.right).slice(0,10));
+    f.push(`${name}: page scrolls sideways by ${overflowX}px: ${JSON.stringify(outside)}`);
+  }
   const clipped = await clippedText(page);
   if (clipped.length) f.push(`${name}: text cut off sideways: ${clipped.join("; ")}`);
   const breaks = await midWordBreaksIntl(page);
@@ -183,7 +188,7 @@ for (const { lang, size, step, contrast } of CELLS) {
             await page.getByTestId("note").first().waitFor({ state: "attached" });
             for (const state of ["calm-reminder", "calm-said"]) {
               if (state === "calm-said") {
-                await page.getByRole("button", { name: messages(lang).listening.advice.saidIt }).click();
+                await settledCallPress(page.getByRole("button", { name: messages(lang).listening.advice.saidIt }));
                 await expect(page.getByTestId("tip-card")).toBeVisible();
                 await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
                 await expect(page.getByTestId("note-scroll")).toBeVisible();
@@ -222,7 +227,7 @@ for (const { lang, size, step, contrast } of CELLS) {
             for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
             await expect(page.getByTestId("status-stop")).toBeVisible();
             await expect(page.getByTestId("stop-quote")).toBeVisible();
-            await expect(page.locator(".stop-word")).toHaveText(t.listening.v4.stop.word);
+            await expect(page.locator(".v5-stop-word")).toHaveText(t.listening.v4.stop.word);
             await page.waitForTimeout(300);
             await check("stop");
             failures.push(...(await stopLinesShown(page)));

@@ -1,0 +1,77 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  height: 72px;
+  min-width: 0;
+  padding-inline: var(--s-4);
+  background: var(--c-card);
+  color: var(--c-ink);
+  border-bottom: 1px solid var(--c-line);
+  font-family: var(--font);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--h-button-bar);
+  min-width: 32px;
+  color: var(--c-ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.brand img { flex: none; }
+.statusMark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1em; height: 1em; border: max(1.5px, 0.1em) solid currentColor; border-radius: 50%; font-size: var(--t-body); }
+.statusMark :global(.v4-mark-bang) { font-family: var(--font); font-size: 0.7em; font-weight: 800; line-height: 1; }
+.statusMark :global(.v4-mark-bang)::before { content: "!"; }
+.wordmarkText { font-variant-numeric: tabular-nums; font-size: var(--t-body); font-weight: 700; line-height: 1.5; white-space: nowrap; }
+.actions { display: flex; align-items: center; gap: var(--s-2); flex: none; }
+.action, .actionText {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--h-button-bar);
+  min-height: var(--h-button-bar);
+  color: var(--c-ink);
+  font-size: var(--t-small);
+  font-weight: 700;
+  line-height: calc(24 / 17);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand:focus-visible, .action:focus-visible { outline: none; box-shadow: var(--focus); }
+.measure { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.measure span { display: inline-block; width: max-content; }
+@media (max-width: 599.98px) {
+  .bar { padding-inline: var(--v5-phone-gutter); }
+  .calls { display: none; }
+}
+
+.bar[data-status-small="true"] .brand .wordmarkText { font-size: max(17px, min(var(--t-small), var(--v5-status-fit, var(--t-small)))); }
+
+@media (min-width: 640px) and (max-height: 499.98px) {
+  .bar[data-call-route="true"] {
+    position: fixed; inset: 16px 24px auto auto; width: 320px; height: auto;
+    min-height: 0; display: flex; flex-direction: column; align-items: flex-start;
+    gap: var(--s-1); padding: 0; background: transparent; border: 0;
+  }
+  .bar[data-call-route="true"] .brand { max-width: 100%; min-width: 0; white-space: normal; }
+  .bar[data-call-route="true"] .wordmarkText { min-width: 0; white-space: normal; line-height: 1.25; }
+  .bar[data-call-route="true"] .actions { justify-content: flex-start; max-width: 100%; }
+  .bar[data-call-route="true"] .calls { display: none; }
+}
+
+/* At these narrow, large-text sizes the signed bar is mark-only even
+   before the measured React fit has run. Keep live status words intact. */
+@media (max-width: 360px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .brand > [data-testid="top-bar-title"] { display: none; }
+}
+
+/* Keep the mark in the same position while expanding only its native hit area. */
+a.brand[data-mark-only="true"] { position: relative; }
+a.brand[data-mark-only="true"]::after { content: ""; position: absolute; inset: 0 -6px; min-height: 48px; }

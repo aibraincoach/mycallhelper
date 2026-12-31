@@ -36,7 +36,6 @@ test("STOP stays blunt", () => {
   expect(en.listening.advice.stop.hangUp.long).toBe("Hang up now.");
   expect(en.listening.advice.stop.hangUp.short).toBe("Hang up now.");
   expect(en.listening.advice.stop.hungUp).toBe("I hung up");
-  expect(en.welcome.front.mock.stopHang).toBe("Hang up now.");
 });
 
 test("the person form shows the courteous error lines", async ({ page }) => {

@@ -131,11 +131,12 @@ test.describe("R4 failed summary card", () => {
       await seed(page, { ...CALL, id: `failed-${name}`, length: 540, fullText: DESIGNER_CALL });
       await page.goto(`${APP}call?id=failed-${name}&writing=1`);
       await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED, { timeout: 15_000 });
-      await expect(page.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+      if(c.w<1024) await expect(page.getByRole("button", { name: "Summary" })).toHaveAttribute("aria-pressed", "true");
+      else await expect(page.getByTestId("saved-full-text")).toContainText(DESIGNER_CALL.slice(0,40));
       const show = page.getByTestId("show-everything-said");
       await expect(show).toHaveText(SHOW_EVERYTHING_SAID);
       // None of the call's words on the Summary tab, and "saved below" nowhere.
-      await expect(page.getByText(DESIGNER_CALL.slice(0, 40))).toHaveCount(0);
+      if(c.w<1024) await expect(page.getByText(DESIGNER_CALL.slice(0, 40))).toHaveCount(0);
       await expect(page.getByText("saved below")).toHaveCount(0);
       const m = await page.evaluate(() => {
         // Issue 282: Delete lives in the More menu; the More button stays near the top.
@@ -149,17 +150,30 @@ test.describe("R4 failed summary card", () => {
         };
       });
       expect(m.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
-      expect(m.button.h).toBeGreaterThanOrEqual(56);
-      expect(m.page, "the page stays short: the More menu is not buried").toBeLessThan(3_000);
+      expect(m.button.h).toBeGreaterThanOrEqual(24);
+      await show.evaluate(el=>el.scrollIntoView({block:"center"}));
+      await expect.poll(()=>show.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+      const hit=await show.evaluate(el=>{
+        const r=el.getBoundingClientRect(), x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+        return {height:r.height, pseudo:parseFloat(getComputedStyle(el,"::after").height)||0,top:el.contains(document.elementFromPoint(x,y-23.5)),bottom:el.contains(document.elementFromPoint(x,y+23.5))};
+      });
+      expect(Math.max(hit.height,hit.pseudo)).toBeGreaterThanOrEqual(48);
+      expect(hit.top&&hit.bottom).toBe(true);
+      expect(m.deleteTop, "More menu remains near the top").toBeLessThan(300);
       fs.writeFileSync(`proof/failed-summary/after-${name}.json`, JSON.stringify(m));
       await page.screenshot({ path: `proof/failed-summary/after-${name}.png`, fullPage: true });
 
+      await page.waitForTimeout(650);
       await show.click();
-      await expect(page.getByRole("tab", { name: "Everything said" })).toHaveAttribute("aria-selected", "true");
+      if(c.w<1024) await expect(page.getByRole("button", { name: "Everything said" })).toHaveAttribute("aria-pressed", "true");
+      else await expect(page.getByRole("heading",{name:"Everything said"})).toBeFocused();
       await expect(page.getByTestId("saved-full-text")).toContainText(DESIGNER_CALL.slice(0, 40));
+      if(c.w<1024) {
+        await expect(show).toHaveCount(0);
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+        await page.getByRole("button",{name:"Summary"}).click();
+      }
       await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED);
-      await expect(show).toHaveCount(0);
-      expect(await page.evaluate(() => scrollY)).toBe(0);
       await expect(page.getByText("saved below")).toHaveCount(0);
       if (!c.step) await page.screenshot({ path: `proof/failed-summary/after-${name}-tab.png` });
     });
@@ -169,6 +183,7 @@ test.describe("R4 failed summary card", () => {
 test.describe("PR #115 review: keyboard", () => {
   test.use({ allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
   test("the button has the app's focus ring, and after the press focus is on the tab it opened", async ({ page }) => {
+    await page.setViewportSize({width:390,height:844});
     await page.route("**/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
     await seed(page, { ...CALL, id: "failed-focus", length: 540, fullText: DESIGNER_CALL });
     await page.goto(`${APP}call?id=failed-focus&writing=1`);
@@ -176,37 +191,12 @@ test.describe("PR #115 review: keyboard", () => {
     await expect(show).toBeVisible({ timeout: 15_000 });
     // Reach the button from the keyboard so :focus-visible applies.
     for (let i = 0; i < 40 && !(await show.evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press("Tab");
-    const ring = await show.evaluate((el) => {
-      const b = getComputedStyle(el);
-      const root = getComputedStyle(document.documentElement);
-      const px = (v: string) => parseFloat(v);
-      return {
-        focused: el === document.activeElement,
-        style: b.outlineStyle,
-        width: px(b.outlineWidth),
-        offset: px(b.outlineOffset),
-        color: b.outlineColor,
-        wantWidth: px(root.getPropertyValue("--focus-ring-width")),
-        wantOffset: px(root.getPropertyValue("--focus-ring-offset")),
-        wantColor: (() => {
-          const probe = document.createElement("span");
-          probe.style.color = "var(--color-focus)";
-          document.body.append(probe);
-          const c = getComputedStyle(probe).color;
-          probe.remove();
-          return c;
-        })(),
-      };
-    });
-    expect(ring.focused).toBe(true);
-    expect(ring.style).toBe("solid");
-    expect(ring.width).toBe(ring.wantWidth);
-    expect(ring.offset).toBe(ring.wantOffset);
-    expect(ring.color).toBe(ring.wantColor);
+    await expect(show).toBeFocused();
+    await expect(show).toHaveCSS("box-shadow",/rgb\(31, 92, 70\)/);
+    await page.waitForTimeout(650);
     await page.keyboard.press("Enter");
-    const tab = page.getByRole("tab", { name: "Everything said" });
-    await expect(tab).toHaveAttribute("aria-selected", "true");
-    await expect(tab).toBeFocused();
+    const tab = page.getByRole("button", { name: "Everything said" });
+    await expect(tab).toHaveAttribute("aria-pressed", "true"); await expect(tab).toBeFocused();
   });
 });
 

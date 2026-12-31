@@ -1,353 +1,47 @@
-/* Mic step — board Missing-C frame 10: Literata title, lead line, a grey sample of the
-   browser's microphone prompt, a muted privacy line, the olive "Allow the microphone" button
-   at the bottom with the underlined "I pressed Block by mistake" link under it. */
-
-.micLayout {
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  height: calc(100dvh - var(--bar-height));
-  padding: var(--space-4) var(--space-4) 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-4);
-  overflow: hidden;
-}
-
-.micScroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-
-/* The title and lead sit at the top of the scroll container while everything
-   fits; when the words scroll, they scroll away with the rest. */
-.micHead {
-  flex: none;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--color-page);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-
-/* The Block link at the end of the scrolling words: only while the bar is pinned and the
-   words scroll above it. */
-.scrollLink {
-  display: none;
-}
-
-/* What the More below pill watches while the words scroll. */
-.wordsEnd {
-  flex: none;
-  width: 1px;
-  height: 1px;
-  margin-top: -1px;
-}
-
-/* The pill's place, straight above the pinned bar. */
-.pillAnchor {
-  position: relative;
-  flex: none;
-  height: 0;
-  margin-top: calc(-1 * var(--space-4));
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  font-size: min(calc(32px * var(--text-scale)), var(--heading-cap));
-  line-height: 1.15;
-  color: var(--color-ink);
-  /* No mid-word breaks: the title wraps at spaces only. */
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: none;
-}
-
-.lead {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale));
-  line-height: 1.45;
-  color: var(--color-ink);
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: none;
-}
-
-/* Grey sample of the browser's microphone prompt (never a real prompt). */
-.promptSample {
-  width: 100%;
-  max-width: 440px;
-  box-sizing: border-box;
-  padding: var(--space-4);
-  border-radius: 16px;
-  background: var(--color-list-bg);
-}
-
-.promptCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: 12px;
-  background: var(--color-sheet);
-  border: 1px solid var(--color-card-border);
-}
-
-.promptAsk {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale));
-  line-height: 1.35;
-  color: var(--color-ink);
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: none;
-}
-
-.promptActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.promptBlock,
-.promptAllow {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: var(--space-1) var(--space-3);
-  border-radius: 8px;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.promptBlock {
-  border: 1px solid var(--color-panel-border);
-  background: var(--color-sheet);
-  color: var(--color-ink);
-}
-
-.promptAllow {
-  border: none;
-  background: var(--color-mic-allow);
-  color: var(--color-on-brand);
-}
-
-/* Issue 344: the privacy notice sits above the drawing, directly after the lead line.
-   Designer Dec 25: 17px muted paragraphs, 12px between them; the micScroll gap keeps 16px
-   above the drawing. The muted color token already matches the designer's value. */
-.notice {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.quietNote {
-  margin: 0;
-  font-size: calc(17px * var(--text-scale));
-  line-height: 1.45;
-  color: var(--color-ink-muted);
-}
-
-.actionBar {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-  padding: var(--space-3) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-}
-
-.continue {
-  font-family: var(--font-family);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 56px;
-  padding: var(--space-2) var(--space-4);
-  border-radius: 999px;
-  border: none;
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  font-size: calc(var(--font-body) * var(--text-scale));
-  font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: none;
-}
-
-.continue:disabled {
-  /* PR 174 review S2: no opacity. White, muted ink and a dashed edge, drawn inside. */
-  background: var(--color-sheet);
-  color: var(--color-ink-muted);
-  outline: var(--rule-control) dashed var(--color-control-disabled);
-  outline-offset: calc(-1 * var(--rule-control));
-  cursor: not-allowed;
-}
-
-.continue:focus-visible,
-.blockedLink:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.blockedLink {
-  align-self: center;
-  min-height: 44px;
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: calc(16px * var(--text-scale));
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.blocked {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale));
-  line-height: 1.4;
-  color: var(--color-ink);
-}
-
-@media (max-width: 399.98px) {
-  /* Under 400px the title is capped at 40px like the other titles; the lead and the prompt
-     sample cap so no word breaks mid-word at 200%. */
-  .title {
-    font-size: min(calc(32px * var(--text-scale)), var(--heading-cap));
-  }
-  .lead {
-    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
-  }
-}
-
-@media (max-width: 359.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .lead {
-    font-size: min(calc(var(--font-body) * var(--text-scale)), 34px);
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .promptAsk {
-    font-size: min(calc(var(--font-body) * var(--text-scale)), 30px);
-  }
-}
-
-/* The bar stays pinned with an internal notice scroll at every text size (correction 3,
-   PR 406): the old 175% flow rule that unpinned it lived here and is gone. */
-
-/* Designer Dec 25 (PR 406 corrections 1-2): on phones under 500px wide the action bar
-   stays pinned at the bottom at every text size and height. 16px padding with a 1px
-   hairline on top; full-width 64px olive button (the text is already calc(22px * scale));
-   the Block link sits 12px under it (the bar's own gap). */
-@media (max-width: 499.98px) {
-  .actionBar {
-    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--color-card-border);
-  }
-  .continue {
-    width: 100%;
-    min-height: 64px;
-  }
-}
-
-/* Designer Dec 25 (PR 406 correction, 400-499px phones): absorb MAIN.page's own padding
-   with negative margins so the page is exactly the screen height with the bar on screen.
-   Title and sides stay as on main here; phones under 400px get their own values below. */
-@media (min-width: 400px) and (max-width: 499.98px) {
-  .micLayout {
-    margin-top: -16px;
-    margin-bottom: -32px;
-  }
-}
-
-/* Designer Dec 25 (PR 406 correction 1): on phones under 400px wide the column is 20px
-   each side, 24px above the title and 12px under the lead line. The negative margins
-   absorb MAIN.page's own padding, so the page is exactly the screen height with no outer
-   scroll and the whole notice shows at 360x640. */
-@media (max-width: 399.98px) {
-  .micLayout {
-    /* width:auto (not the base 100%) so the negative side margins widen the box. */
-    width: auto;
-    margin: -16px -32px -32px;
-    /* 20px is the designer's signed column; the guard leaves calc() alone. */
-    padding: var(--space-5) calc(20px) 0;
-  }
-  .micScroll {
-    gap: 12px;
-  }
-}
-
-/* Slice 49 shrinks the page sides to 12px in French and Spanish, so the -32px
-   side margins above overshoot by 20px there. Match the real page padding. */
-@media (max-width: 399.98px) {
-  html:lang(fr) .micLayout,
-  html:lang(es) .micLayout {
-    margin-left: -12px;
-    margin-right: -12px;
-  }
-}
-
-/* From 500px wide the page keeps its own padding (16px above, 32px below), so the column is that
-   much shorter: otherwise the Block link sits below the screen. */
-@media (min-width: 500px) {
-  .micLayout {
-    height: calc(100dvh - var(--bar-height) - 48px);
-  }
-}
-
-/* Issue 406, the three states of components/useBarFit.ts. No sizes here on purpose. */
-.micLayout:is([data-bar-fit="pinned"], [data-bar-fit="unpinned"]) .micHead {
-  position: static;
-}
-.micLayout[data-bar-fit="pinned"] .actionBar .blockedLink {
-  display: none;
-}
-.micLayout[data-bar-fit="pinned"] .scrollLink {
-  display: block;
-  flex: none;
-}
-.micLayout[data-bar-fit="unpinned"] {
-  height: auto;
-  overflow: visible;
-}
-.micLayout[data-bar-fit="unpinned"] .micScroll {
-  flex: none;
-  overflow: visible;
-}
-.micLayout[data-bar-fit="unpinned"] .actionBar {
-  padding-top: 0;
-  border-top: none;
-}
-.micLayout[data-bar-fit="unpinned"] .continue {
-  scroll-margin-bottom: 12px;
-}
-
-/* Correction 2: the grey drawing only illustrates, so it hides on phones shorter than
-   860px and at 175% and above. Tablets and laptops keep it. */
-@media (max-width: 599.98px) and (max-height: 859.98px) {
-  .promptSample {
-    display: none;
-  }
-}
+.screen { max-width: 640px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.small { font-size: var(--t-small); line-height: calc(24 / 17); color: var(--c-muted); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.blockedCard { scroll-margin-top: var(--s-1); }
+.actions .retryButton { display: grid; grid-template-columns: minmax(0, 1fr); }
+.retryButton::before { content: attr(data-retry-alt); visibility: hidden; grid-area: 1 / 1; }
+.retryLabel { grid-area: 1 / 1; }
+.notice { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-2); }
+.notice a { color: var(--c-accent); align-self: flex-start; }
+@media (min-width: 1024px) { .screen { padding-top: var(--s-3); } }
 @media (max-width: 599.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .promptSample {
-    display: none;
+  .screen { padding-bottom: calc(var(--v5-page-dock, 128px) + var(--s-2)); gap: var(--s-2); }
+  .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; flex-direction: column-reverse; gap: var(--s-2); background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-height: 599.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen { padding-bottom: 0; }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .actions {
+    position: static; flex-direction: column; background: none; border: 0; padding: 0; margin: 0; gap: var(--s-2);
   }
+}
+@media (max-height: 599.98px) and (max-width: 599.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .actions { margin-top: var(--s-1); }
+}
+@media (max-height: 599.98px) and (max-width: 399.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen h1 {
+    font-size: min(var(--t-display-phone), 56px); line-height: calc(40 / 34);
+  }
+}
+
+/* The narrow-phone order is a separate ruling, at 175% and above. */
+@media (max-width: 359.98px) {
+  .screen h1 { font-size: min(var(--t-display-phone), 44px); }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen h1 {
+    font-size: min(var(--t-display-phone), 44px); line-height: calc(40 / 34);
+  }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen { padding-bottom: 0; gap: var(--s-2); }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .actions {
+    position: static; flex-direction: column; background: none; border: 0; padding: 0; margin: 0; gap: var(--s-2);
+  }
+}
+
+@media (min-width: 600px) { .screen { width: 100%; margin-inline: auto; } }
+
+@media (max-width: 599.98px) {
+  .actions { reading-flow: flex-visual; }
 }

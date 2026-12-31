@@ -56,7 +56,7 @@ export function LiveWords({ place, segments, muted }: { place: "bar" | "flow"; s
   }, [done, from]);
   return (
     <div className="said-now" data-place={place} data-muted={muted ? "true" : undefined} aria-hidden="true" data-testid={place === "bar" ? "live-strip" : "live-strip-flow"}>
-      <p className="said-now-label">{t.listening.notes.saidJustNow}</p>
+      <p className="said-now-label">{t.listening.v5.saidJustNow}</p>
       <div className="said-now-view" ref={view}>
         <p className="said-now-words" data-testid="live-words">
           {done || live ? (

@@ -5,17 +5,17 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 const HELP = "/help";
 
 test.describe("Help area (issue #283 / #279)", () => {
-  test("phone (390x844): accordion sheet, one open at a time, #stop anchor, fits one screen at 100%, scrolls at 200%", async ({
+  test("phone (390x844): V5 accordion, one answer open, #stop anchor and reachable links", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(HELP);
     await waitForHydration(page);
 
-    // Phone top bar: back button + "Help" title; no "?" button on Help itself.
-    await expect(page.getByTestId("help-back-button")).toBeVisible();
-    await expect(page.getByTestId("top-bar-help")).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1, name: "Questions" })).toBeVisible();
+    // Help uses the shared V5 header and Display heading.
+    await expect(page.getByTestId("top-bar-brand")).toBeVisible();
+    await expect(page.getByTestId("top-bar-help")).toHaveText("Help");
+    await expect(page.getByRole("heading", { level: 1, name: "Help", exact: true })).toBeVisible();
 
     // 7 questions (#307).
     const buttons = page.locator('[data-testid^="help-q-"]');
@@ -28,18 +28,13 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(first).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("help-a-start")).toBeVisible();
     await expect(page.getByTestId("help-cta-start")).toHaveAttribute("href", /\/demo$/);
-    // #292 item 2: the Help "Try a sample call" pill uses the brand olive token (--color-brand).
-    const brandBg = await page.evaluate(() => {
-      const probe = document.createElement("span");
-      probe.style.background = "var(--color-brand)";
-      document.body.appendChild(probe);
-      const bg = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return bg;
-    });
-    expect(
-      await page.getByTestId("help-cta-start").evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).toBe(brandBg);
+    // V5 keeps both actions as text links with the shared accent and target.
+    const cta = page.getByTestId("help-cta-start");
+    await expect(cta).toHaveCSS("color", "rgb(31, 92, 70)");
+    await expect(cta).toHaveCSS("text-decoration-line", "underline");
+    expect((await cta.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await expect(page.getByTestId("help-try-sample")).toHaveAttribute("href", "/demo");
+    await expect(page.getByTestId("help-try-person")).toHaveAttribute("href", "/?mode=edit");
     const phone100 = await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="help-q-"]'));
       return {
@@ -48,15 +43,22 @@ test.describe("Help area (issue #283 / #279)", () => {
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    expect(phone100.minRowH).toBeGreaterThanOrEqual(52);
+    expect(phone100.minRowH).toBeGreaterThanOrEqual(48);
     expect(phone100.overflowX).toBeLessThanOrEqual(0);
-    expect(phone100.overflowY, "390x844 100% with one answer open fits one screen").toBeLessThanOrEqual(0);
+    const cue = page.getByTestId("more-below").locator("button");
+    if (phone100.overflowY > 1) await expect(cue).toBeVisible();
+    else await expect(cue).toBeHidden();
+    await page.getByTestId("help-try-person").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("help-try-person")).toBeInViewport();
 
     // One answer open at a time: opening "person" closes "start".
+    await expect(page.getByTestId("help-q-person")).toHaveText("How do I add someone to call?");
     await page.getByTestId("help-q-person").click();
+    await expect(page.getByTestId("help-cta-person")).toHaveText("Add someone to call");
+    await expect(page).toHaveURL(/#person$/);
     await expect(page.getByTestId("help-q-start")).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("help-q-person")).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByTestId("help-cta-person")).toHaveAttribute("href", /\/welcome\?mode=edit$/);
+    await expect(page.getByTestId("help-cta-person")).toHaveAttribute("href", "/?mode=edit");
 
     // Direct hash navigation /help#stop opens STOP already expanded.
     await page.goto(`${HELP}#stop`);
@@ -69,46 +71,45 @@ test.describe("Help area (issue #283 / #279)", () => {
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.reload();
     await waitForHydration(page);
+    console.log("HELP OVERFLOW",await page.evaluate(()=>[...document.querySelectorAll("main *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1).map(el=>({tag:el.tagName,text:el.textContent?.slice(0,100),right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width}))));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(await midWordBreaks(page)).toEqual([]);
   });
 
-  test("laptop (1280x800): two-column layout, question rail switches article, pills and still-stuck footer", async ({
+  test("laptop (1280x800): centered 640px accordion, privacy text and the two Try it links", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${HELP}#recorded`);
     await waitForHydration(page);
 
-    await expect(page.getByTestId("help-nav")).toBeVisible();
-    await expect(page.getByTestId("help-nav-recorded")).toHaveAttribute("aria-current", "true");
-    await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("Is it recorded?");
-    await expect(page.getByTestId("help-article")).toContainText("I don't keep a recording.");
-    await expect(page.getByTestId("help-article")).toContainText(
+    await expect(page.getByTestId("help-q-recorded")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("help-q-recorded")).toHaveText("Is it recorded?");
+    await expect(page.getByTestId("help-a-recorded")).toContainText("I don't keep a recording.");
+    await expect(page.getByTestId("help-a-recorded")).toContainText(
       "The sound goes to OpenAI, which turns it into words.",
     );
-    await expect(page.getByTestId("help-article")).toContainText(
+    await expect(page.getByTestId("help-a-recorded")).toContainText(
       "I also send OpenAI a random code for each time you open the app, so they can help stop misuse. The code doesn't say who you are.",
     );
-    await expect(page.getByTestId("help-article")).toContainText("We need this information in order to protect you.");
-    await expect(page.getByTestId("help-article")).toContainText(
+    await expect(page.getByTestId("help-a-recorded")).toContainText("We need this information in order to protect you.");
+    await expect(page.getByTestId("help-a-recorded")).toContainText(
       "What I keep to improve is how long each check took and whether it worked, never your words.",
     );
-    await expect(page.getByTestId("help-article")).toContainText(
-      "Still stuck? Ask your person, or try a sample call to see how it works.",
-    );
-
-    const wide = await page.evaluate(() => {
-      const nav = document.querySelector<HTMLElement>('[data-testid="help-nav"]')!.getBoundingClientRect();
-      const art = document.querySelector<HTMLElement>('[data-testid="help-article"]')!.getBoundingClientRect();
-      return { sideBySide: art.left >= nav.right, overflowX: document.documentElement.scrollWidth - window.innerWidth };
+    const wide = await page.getByTestId("help-screen").evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return { width: box.width, centre: Math.abs((box.left + box.right) / 2 - innerWidth / 2), overflowX: document.documentElement.scrollWidth - innerWidth };
     });
-    expect(wide.sideBySide).toBe(true);
+    expect(wide.width).toBe(640);
+    expect(wide.centre).toBeLessThanOrEqual(1);
     expect(wide.overflowX).toBeLessThanOrEqual(0);
-
-    await page.getByTestId("help-nav-start").click();
-    await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("How do I start?");
-    await expect(page.getByTestId("help-wide-cta-start")).toHaveAttribute("href", /\/demo$/);
+    await expect(page.getByRole("heading", { name: "Try it" })).toBeVisible();
+    await expect(page.getByTestId("help-try-sample")).toHaveAttribute("href", "/demo");
+    await expect(page.getByTestId("help-try-person")).toHaveAttribute("href", "/?mode=edit");
+    await page.getByTestId("help-q-start").click();
+    await expect(page.getByTestId("help-q-recorded")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("help-q-start")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("help-cta-start")).toHaveAttribute("href", /\/demo$/);
   });
 
   test("/help#who answers who made this (#307), on phone and laptop", async ({ page }) => {
@@ -130,8 +131,10 @@ test.describe("Help area (issue #283 / #279)", () => {
     // At 200% on 360x780: no sideways scroll and no mid-word breaks.
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
-    await page.goto(`${HELP}#who`);
+    await page.reload();
     await waitForHydration(page);
+    await expect(page.locator("html")).toHaveAttribute("data-text-step","4");
+    console.log("HELP OVERFLOW",await page.evaluate(()=>[...document.querySelectorAll("main *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1).map(el=>({tag:el.tagName,text:el.textContent?.slice(0,100),right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width}))));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(await midWordBreaks(page)).toEqual([]);
   });
@@ -143,7 +146,8 @@ test.describe("Help area (issue #283 / #279)", () => {
     await page.goto("/welcome");
     await waitForHydration(page);
     await expect(page.getByTestId("top-bar-help")).toHaveAttribute("href", /\/help$/);
-    await expect(page.getByTestId("welcome-help-link")).toHaveAttribute("href", /\/help$/);
+    await page.getByTestId("top-bar-help").click();
+    await expect(page).toHaveURL(/\/help$/);
 
     // My calls: "?" in top bar opens Help; the old how-to link is gone (#282 item 6).
     await page.goto(MY_CALLS);
@@ -159,6 +163,7 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("top-bar-help")).toHaveAttribute("href", /\/help$/);
     await expect(page.getByTestId("mic-more-privacy")).toHaveCount(0);
     await expect(page.getByTestId("allow-quiet-note")).toBeVisible();
+    await expect(page.getByTestId("allow-notice").getByRole("link")).toHaveAttribute("href", "/help");
 
     // Listening & STOP: no "?" button in top bar; quiet card shows "More help" -> /help#cant-hear.
     await seedSettings(page, { textStep: 0, contrast: "normal" });
@@ -180,4 +185,35 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("top-bar-help")).toHaveCount(0);
   });
+});
+
+test("Help who never overflows during slow font loading", async ({context})=>{
+  test.setTimeout(240000);
+  for(const width of [390,360,1280]) for(let load=0;load<10;load++){
+  const page=await context.newPage();
+  const cdp=await context.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate",{rate:6});
+  await page.route("**/*.woff2",async route=>{await new Promise(r=>setTimeout(r,350));await route.continue();});
+  await page.addInitScript(()=>{
+    const frames:any[]=[];
+    (window as any).__helpWidthFrames=frames;
+    const read=()=>{
+      const width=document.documentElement.scrollWidth;
+      frames.push({width,viewport:innerWidth,overflow:width>innerWidth?[...document.querySelectorAll("body *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1 || (el instanceof HTMLElement && el.scrollWidth>el.clientWidth+1 && el.getBoundingClientRect().left+el.scrollWidth>innerWidth+1)).map(el=>({tag:el.tagName,class:el.className,text:el.textContent?.slice(0,75),right:el.getBoundingClientRect().right,scroll:el.scrollWidth,client:el.clientWidth})):[]});
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  });
+    await page.setViewportSize({width,height:844});
+    await seedSettings(page,{textStep:width===360?4:0,contrast:"normal"});
+      await page.goto(`${HELP}#who`);
+      await waitForHydration(page);
+      await page.evaluate(()=>document.fonts.ready);
+      await page.waitForTimeout(100);
+      const samples=await page.evaluate(()=> (window as any).__helpWidthFrames as {width:number;viewport:number;overflow:unknown[]}[]);
+      const max=Math.max(...samples.map(x=>x.width-x.viewport));
+      console.log("HELP WIDTH",width,load,max,JSON.stringify(samples.filter(x=>x.width>x.viewport).slice(0,3)));
+      expect.soft(max).toBeLessThanOrEqual(0);
+      await page.close();
+  }
 });

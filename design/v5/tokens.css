@@ -1,0 +1,47 @@
+/* My Call Helper V5 tokens (design thread, Dec 29). These replace every earlier
+   colour, size and radius token. Every size is multiplied by --text-scale
+   (1, 1.25, 1.5, 1.75, 2) from the Text size sheet. */
+:root {
+  --text-scale: 1;
+
+  /* Colour: one accent, three warnings */
+  --c-page: #F6F4EF;
+  --c-card: #FFFFFF;
+  --c-sunken: #EFECE5;
+  --c-ink: #1C1B18;
+  --c-muted: #5A5750;        /* 7.0:1 on white */
+  --c-line: #E2DDD3;         /* card edges, dividers (decor, not a control) */
+  --c-control: #8C877D;      /* secondary button edge, 3.6:1 on white */
+  --c-accent: #1F5C46;       /* main button, links, focus ring. Nothing else. */
+  --c-accent-pressed: #163F31;
+  --c-stop: #B42318;         /* STOP only. White on it 6.5:1 */
+  --c-careful-bg: #FDF3DC;
+  --c-careful-edge: #E9C77A;
+  --c-careful-ink: #4A3300;
+  --c-careful-tag: #6B4A00;
+  --c-careful-dot: #9A6B00;   /* Be careful dot in lists; 4.27:1 on page, 4.69:1 on white (graphics need 3:1) */
+  --c-ok: #2F7A3B;           /* the dot beside "No warning signs" only */
+
+  /* High contrast (html[data-contrast="high"]) */
+  --hc-ink: #000000; --hc-line: #000000; --hc-control: #000000; --hc-muted: #1C1B18;
+
+  /* Type: one family, four sizes, plus STOP */
+  --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --t-display: calc(44px * var(--text-scale));   /* line 52/44 */
+  --t-display-phone: calc(34px * var(--text-scale)); /* under 600px wide, line 40/34 */
+  --t-title: calc(26px * var(--text-scale));     /* line 34/26 */
+  --t-body: calc(20px * var(--text-scale));      /* line 1.5 */
+  --t-small: calc(17px * var(--text-scale));     /* line 24/17 */
+  --t-stop: calc(64px * var(--text-scale));      /* phone 52px; weight 800 */
+
+  /* Spacing: five steps */
+  --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 40px; --s-5: 64px;
+
+  /* Shape */
+  --r-control: 12px;
+  --r-card: 16px;
+  --h-button: 56px;          /* min-height; grows when words wrap */
+  --h-button-bar: 48px;      /* top bar only */
+  --focus: 0 0 0 2px var(--c-card), 0 0 0 5px var(--c-accent);
+  --container: 1120px;
+}

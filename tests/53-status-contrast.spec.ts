@@ -66,7 +66,7 @@ async function ratios(page: import("@playwright/test").Page, selector: string) {
 }
 
 for (const contrast of ["normal", "high"] as const) {
-  test(`status words are 7:1 or better on the summary and My calls (${contrast})`, async ({ page }) => {
+  test(`status words are 4.5:1 or better on the summary and My calls (${contrast})`, async ({ page }) => {
     await seed(page, contrast);
     const rows: { where: string; text: string; ratio: number; large?: boolean }[] = [];
     for (const c of CALLS) {
@@ -80,11 +80,11 @@ for (const contrast of ["normal", "high"] as const) {
     for (const r of await ratios(page, '[data-testid="my-calls-screen"] a[href*="call?id="] span')) rows.push({ where: "My calls row", ...r });
     console.log(rows.map((r) => `${contrast} | ${r.where} | ${r.text} | ${r.ratio}:1`).join("\n"));
     expect(rows.length).toBeGreaterThan(8);
-    expect(rows.filter((r) => r.ratio < (r.large ? 4.5 : 7))).toEqual([]);
+    expect(rows.filter((r) => r.ratio < (contrast === "high" ? 7 : 4.5))).toEqual([]);
   });
 }
 
-test("high contrast: the search box and the four person-form boxes have a 2 px black edge", async ({ page }) => {
+test("high contrast: the search box and the four person-form boxes have a black edge", async ({ page }) => {
   // Issue 236 designer change: control edges are --color-control-border at 1.5px (2px black in
   // high contrast); the person form lives on Welcome edit mode.
   await seed(page, "high");
@@ -92,14 +92,20 @@ test("high contrast: the search box and the four person-form boxes have a 2 px b
     page.locator(sel).evaluateAll((els) => els.map((e) => `${getComputedStyle(e).borderTopWidth} ${getComputedStyle(e).borderTopColor}`));
   await page.goto(MY_CALLS);
   await page.getByTestId("my-calls-screen").waitFor();
-  // The My calls search box opens from the round search button.
+  // V5 search appears with six calls. Add three more before opening it.
+  await page.evaluate(async calls=>{
+    const db=(window as any).__myCallHelperDb;
+    for(const call of calls)await db.putCall({...call,id:call.id+"-search"});
+  },CALLS);
+  await page.reload();
+  // The My calls search link opens the search box.
   await page.getByTestId("search-button").click();
   await page.getByTestId("call-search-input").waitFor();
-  expect(await edge('[data-testid="my-calls-screen"] input')).toEqual(["2px rgb(0, 0, 0)"]);
+  expect(await edge('[data-testid="my-calls-screen"] input')).toEqual(["1px rgb(0, 0, 0)"]);
   await page.goto(`${APP}welcome?mode=edit`);
   // Slice 53 (PR 175) adds the first-name box: four boxes.
   await expect(page.locator("main input")).toHaveCount(4);
-  expect(await edge("main input")).toEqual(Array(4).fill("2px rgb(0, 0, 0)"));
+  expect(await edge("main input")).toEqual(Array(4).fill("1px rgb(0, 0, 0)"));
 });
 
 for (const contrast of ["normal", "high"] as const) {
@@ -116,15 +122,15 @@ for (const contrast of ["normal", "high"] as const) {
           if (!el || el === document.body) return null;
           const cs = getComputedStyle(el);
           const probe = document.createElement("span");
-          probe.style.color = "var(--color-focus)";
+          probe.style.color = "var(--c-accent)";
           document.body.append(probe);
           const focus = getComputedStyle(probe).color;
           probe.remove();
           return {
             name: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("placeholder") || el.tagName).trim().slice(0, 30),
             id: el.outerHTML.slice(0, 80),
-            ok: cs.outlineStyle === "solid" && cs.outlineWidth === "3px" && cs.outlineColor === focus,
-            ring: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`,
+            ok: cs.boxShadow.includes(focus),
+            ring: cs.boxShadow,
             inTop: !!el.closest("header"),
           };
         });

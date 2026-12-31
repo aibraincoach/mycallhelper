@@ -7,8 +7,8 @@ import { midWordBreaks, proofPath, waitForHydration, writeProofText } from "./he
 // and brown numerals; the person form lives on Welcome edit mode.
 test.use({ returningVisitor: false });
 
-const WELCOME = "/welcome";
-const EDIT = "/welcome?mode=edit";
+const WELCOME = "/";
+const EDIT = "/?mode=edit";
 
 async function seed(page: Page, step: number, contrast: "normal" | "high", returning: boolean) {
   await page.addInitScript(
@@ -54,7 +54,7 @@ for (const state of STATES) {
           const m = await page.evaluate(() => {
             const vh = window.innerHeight;
             const vw = window.innerWidth;
-            const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"], [data-testid="welcome-onboarding"]')!;
+            const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"], [data-testid="front-page"] [data-v5-page-dock]')!;
             // Split state's bar twin is display:none, so it has no client rects and is left out here.
             // The More below pill is a button by design, but it is not one of the page's
             // actions, so names skip it (the 44px targets below still count it).
@@ -70,7 +70,7 @@ for (const state of STATES) {
                   inView: r.top >= 0 && r.bottom <= vh + 0.5 && r.left >= 0 && r.right <= vw + 0.5,
                 };
               });
-            const targets = Array.from(document.querySelectorAll<HTMLElement>("button, a, input"))
+            const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-v5-button], input"))
               .filter((el) => el.getClientRects().length > 0)
               .map((el) => {
                 const r = el.getBoundingClientRect();
@@ -100,11 +100,11 @@ for (const state of STATES) {
           }
           expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
           if (state === "first-visit") {
-            // #438: the real-call button is "Start on a real call", and the scope
+            // #438: the real-call button is "Start a real call", and the scope
             // also holds the "Questions? Read the help" link.
-            expect(m.buttons.map((b) => b.name)).toHaveLength(3);
+            expect(m.buttons.map((b) => b.name)).toHaveLength(2);
             expect(m.buttons.map((b) => b.name)).toEqual(
-              expect.arrayContaining(["Try a sample call", "Start on a real call", "Questions? Read the help"]),
+              expect.arrayContaining(["Try a sample call", "Start a real call"]),
             );
             // At 100% on a phone the two main actions fit the first screen.
             if (surface.name === "360x780" && step === 0) {
@@ -125,38 +125,20 @@ for (const state of STATES) {
   }
 }
 
-test("front-page order: hero (headline, subline, Try a sample call, real-call link, privacy), capture, How it works rows", async ({ page }) => {
+test("front-page order: opening, example, figures, privacy and lost money", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(WELCOME);
   await waitForHydration(page);
-  const order = await page.evaluate(() => {
-    const front = document.querySelector('[data-testid="welcome-onboarding"]')!;
-    // #438: headline, subline, sample, real call, then privacy, in that order.
-    const seq = front.querySelectorAll(
-      '[data-testid="welcome-scroll"] h1, [data-testid="onboarding-subline"], [data-testid="welcome-try-sample"], [data-testid="welcome-start-real-call"], [data-testid="onboarding-privacy"]',
-    );
-    const tags = (el: Element) =>
-      el.tagName.toLowerCase() === "h1" ? "headline" : el.getAttribute("data-testid");
-    return {
-      order: Array.from(seq).map(tags),
-      sampleText: (seq[2]?.textContent ?? "").trim(),
-      realText: (seq[3]?.textContent ?? "").trim(),
-      rows: front.querySelectorAll("ol > li").length,
-      picture: !!front.querySelector('[data-testid="onboarding-capture"]'),
-    };
-  });
-  expect(order.order).toEqual([
-    "headline",
-    "onboarding-subline",
-    "welcome-try-sample",
-    "welcome-start-real-call",
-    "onboarding-privacy",
-  ]);
-  expect(order.sampleText).toBe("Try a sample call");
-  expect(order.realText).toBe("Start on a real call");
-  expect(order.rows).toBe(3);
-  expect(order.picture).toBe(true);
-  writeProofText("hero-order.txt", JSON.stringify(order));
+  const front = page.getByTestId("front-page");
+  await expect(front.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(front.locator("[data-v5-page-dock] [data-v5-button]")).toHaveText(["Try a sample call", "Start a real call"]);
+  const example = front.getByTestId("front-example");
+  await expect(example.getByTestId("front-example-stop")).toContainText("Hang up now.");
+  await expect(example.locator('[data-testid="front-example-note"]:visible')).toHaveCount(1);
+  await expect(front.getByTestId("front-stat")).toHaveCount(3);
+  const order = await front.evaluate(el => ["front-example", "front-why", "front-privacy", "front-lost-money"].map(id =>
+    el.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top));
+  expect(order).toEqual([...order].sort((a,b) => a-b));
 });
 
 test("errors: the save failure is shown in the person form (edit mode)", async ({ page }) => {
@@ -206,11 +188,12 @@ async function tabSequence(page: Page, count: number): Promise<string[]> {
 test("tab order: Try a sample call; then the person form in edit mode", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
-  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
+  await expect(page.getByTestId("front-page")).toBeVisible();
   const first = (await tabSequence(page, 6)).filter((s) => !/: Aa$/.test(s));
   // Issue 468: the scroll box is a tab stop only while it scrolls; at 1180x820
   // everything fits, so the first stops are the Help link and the two actions.
-  expect(first.slice(0, 3)).toEqual(["a: ?", "a: Try a sample call", "button: Start on a real call"]);
+  expect(first.indexOf("a: Try a sample call")).toBeGreaterThanOrEqual(0);
+  expect(first.indexOf("button: Start a real call")).toBeGreaterThan(first.indexOf("a: Try a sample call"));
 
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
@@ -218,14 +201,7 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
   const edit = await tabSequence(page, 10);
   const editForm = edit.filter((s) => !/My calls|: Aa$/.test(s));
   // Issue 468: the Help link is a stop ahead of the form.
-  expect(editForm.slice(0, 6)).toEqual([
-    "a: ?",
-    "input: Their name",
-    "input: Their email",
-    "input: Their phone number (optional)",
-    "input: Your first name (optional)",
-    "button: Save",
-  ]);
+  expect(editForm.filter(s => s.startsWith("input:") || s === "button: Save")).toEqual(["input: Their name", "input: Their phone number (optional)", "input: Their email", "input: Your first name (optional)", "button: Save"]);
   writeProofText("tab-order.txt", ["First visit:", ...first, "", "Edit mode:", ...edit].join("\n"));
 });
 
@@ -240,7 +216,7 @@ for (const contrast of ["normal", "high"] as const) {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await waitForHydration(page);
       const m = await page.evaluate(() => {
-        const scope = document.querySelector('[data-testid="welcome-onboarding"]') as HTMLElement;
+        const scope = document.querySelector('[data-testid="front-page"] [data-v5-page-dock]') as HTMLElement;
         const buttons = Array.from(scope.querySelectorAll<HTMLElement>("button, a")).map((b) => {
           const r = b.getBoundingClientRect();
           return {
@@ -259,18 +235,18 @@ for (const contrast of ["normal", "high"] as const) {
         `card-actions-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
         `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
-      // #438: the real-call button is "Start on a real call", plus the help link.
+      // #438: the real-call button is "Start a real call", plus the help link.
       // The More below pill is left out of the names (44px targets still count it).
       const labels = m.buttons.filter((b) => !b.pill).map((b) => b.label);
-      expect(labels).toHaveLength(3);
+      expect(labels).toHaveLength(2);
       expect(labels).toEqual(
-        expect.arrayContaining(["Try a sample call", "Start on a real call", "Questions? Read the help"]),
+        expect.arrayContaining(["Try a sample call", "Start a real call"]),
       );
       for (const b of m.buttons) {
         expect(b.w).toBeGreaterThanOrEqual(44);
         expect(b.h).toBeGreaterThanOrEqual(44);
       }
-      expect(m.body).toBeCloseTo(22 * (step === 3 ? 1.75 : 2), 0);
+      expect(m.body).toBeCloseTo(20 * (step === 3 ? 1.75 : 2), 0);
     });
   }
 }

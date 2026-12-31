@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { claimWakeTip } from "@/lib/privacy/visit";
+
+import { trackEndingSave } from "@/lib/listening/finish-call";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
 import { heardNothing } from "@/lib/calls/heard-nothing";
@@ -12,16 +15,13 @@ import type { Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { preloadEarlyAudioWorklet } from "@/lib/listening/early-audio";
 import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
-import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
+import type { ListeningProblemKind } from "@/lib/listening/problems";
 import { endCall, newListeningWrites, summaryUrl } from "@/lib/listening/end-call";
-import { formatElapsed, listeningBarStore } from "@/lib/listening/top-bar-store";
+import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, callOutcome, cardReason, shownNotes, type LevelState } from "@/lib/listening/level";
 import { addReasons, type Signs } from "@/lib/listening/warning-signs";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
-import { useLiveFit } from "@/lib/listening/use-live-fit";
-import { useTallestReason, useWarningRoom } from "@/lib/listening/use-warning-room";
-import { fitActions } from "@/lib/listening/fit-actions";
 import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
@@ -30,31 +30,26 @@ import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
 import { noteConsentAnswer } from "@/lib/helper-email/consent-client";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
+import { cueCoversControl } from "@/lib/v5-cue-controls";
+import { useCallActionGuard } from "./useCallActionGuard";
 import { AdvicePanel, type AfterCallUi, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
 import type { TranscriptSegment } from "@/components/TranscriptRows";
 import { LiveWords } from "./LiveWords";
-import { localeOf, messages, type Lang } from "@/lib/i18n";
-import { dayHeading } from "@/lib/calls/group-by-day";
-import { formatClockTime } from "@/lib/time/clock";
+import { messages, type Lang } from "@/lib/i18n";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
-import { CardBelow, MoreBelow } from "@/components/MoreBelow";
-import { NotHearingMark } from "@/components/TopBar";
-import { useBarFit } from "@/components/useBarFit";
-import "./listening-artboard.css";
+import { Button } from "@/components/v5/Button";
+import { Card } from "@/components/v5/Card";
+import "./v5-listening.css";
 
-// The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
-// Three zones per packet §0: the top bar (pill, "Stop listening" or nothing
-// during STOP), the Advice panel (pinned status block; calm reference card)
-// and the Notes. The page is exactly the screen's height and never scrolls;
-// drop steps are applied live by useLiveFit until the pinned block fits.
+// The live call lifecycle feeds the V5 status, notes and controls.
 
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
 const SAMPLE_TAIL_MS = 800;
 const SAMPLE_FINISH_WAIT_MS = 10_000;
-const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
+
 const SIGNS_KEY = (id: string) => `mch.signs.${id}`; // sessionStorage: every reason of the warning on screen (issue 477)
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
 /**
@@ -73,19 +68,6 @@ const CONNECT_FADE_MS = 240;
 const CHECK_WAIT_MS = 20_000;
 
 type ConnectPhase = "connecting" | "connected" | "failed";
-
-/** The five live bars: grey while connecting ("not yet"), green once hearing. */
-function ConnectBars({ className, testId }: { className?: string; testId?: string }) {
-  return (
-    <svg className={className} width="56" height="48" viewBox="0 0 28 24" aria-hidden="true" focusable="false" data-testid={testId}>
-      <rect x="1" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
-      <rect x="6" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
-      <rect x="11" y="2" width="3" height="20" rx="1.5" fill="currentColor" />
-      <rect x="16" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
-      <rect x="21" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
-    </svg>
-  );
-}
 
 function newCallRecord(lang: Lang = "en"): CallRecord {
   return {
@@ -186,24 +168,6 @@ async function openSource(
   return openMicrophone();
 }
 
-/** V4 call screen (issue 318): the bottom-bar timer is plain text ("0:06"), not a pill. */
-function V4Timer() {
-  const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!listening) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [listening]);
-  if (!listening) return null;
-  const elapsed = listening.stopped === true ? (listening.stoppedElapsedMs ?? 0) : now - listening.startedAt;
-  return (
-    <span className="listen-timer" data-testid="listening-timer">
-      {formatElapsed(elapsed)}
-    </span>
-  );
-}
-
 export function ListeningScreen() {
   const t = useT();
   const words = t.listening;
@@ -282,19 +246,16 @@ export function ListeningScreen() {
       if (document.title === title) document.title = before;
     };
   }, [callEnded, t.listening.v4.after.realTitle, t.meta.title]);
-  // Designer on PR 529: after a failed connect the browser tab says the same words as the bar.
-  // Try again puts the usual listening title back until the next failure.
-  useLayoutEffect(() => {
-    if (callEnded || connectPhase !== "failed" || connectRetrying) return;
-    const before = document.title;
-    const title = t.listening.v4.notListening;
-    document.title = title;
-    return () => {
-      if (document.title === title) document.title = before;
-    };
-  }, [callEnded, connectPhase, connectRetrying, t.listening.v4.notListening]);
   const hungUpAtEndRef = useRef(false);
-  const saveDoneRef = useRef<Promise<void> | null>(null);
+  const [endSettled, setEndSettled] = useState(false);
+  const [pendingExit, setPendingExit] = useState<string | null>(null);
+  const pendingExitRef = useRef<string | null>(null);
+  const requestEndedNavigate = useCallback((href: string) => {
+    if (pendingExitRef.current) return;
+    pendingExitRef.current = href;
+    setPendingExit(href);
+  }, []);
+  const stopEmailPendingRef = useRef(false);
   // Double-tap guard (N11): a second tap of a double tap on I hung up lands where Stay here
   // appears; Stay here ignores taps for 600ms after the after-call card shows.
   const afterShownAtRef = useRef(0);
@@ -302,18 +263,68 @@ export function ListeningScreen() {
   // itself, and "Start again" in progress.
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
-  /** The floating bottom bar (waveform + Stop) on screens tall enough for it; short
-      screens keep Stop in the top bar so problem cards and notes never lose their room. */
-  const [bottomBar, setBottomBar] = useState(false);
-  useEffect(() => {
-    const update = () => setBottomBar(window.innerHeight >= 701);
+  const [phoneLayout, setPhoneLayout] = useState(false);
+  const [callViewport, setCallViewport] = useState("");
+  const carefulFitRef = useRef<{ width: number; height: number; step: number; language: string; headingHeight: number; edge: number } | null>(null);
+  const [stopFit, setStopFit] = useState<{ width: number; height: number; step: number; inCard: boolean } | null>(null);
+  const [lateSummaryFit, setLateSummaryFit] = useState<{ viewport: string; inCard: boolean } | null>(null);
+  const [wideCall, setWideCall] = useState(false);
+  const [sideRail, setSideRail] = useState(false);
+  const [shortLargePhone, setShortLargePhone] = useState(false);
+  const [shortLargeLaptop, setShortLargeLaptop] = useState(false);
+  useLayoutEffect(() => {
+    const query = window.matchMedia("(max-width: 599.98px)");
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const rail = window.matchMedia("(min-width: 640px) and (max-height: 499.98px)");
+    const short = window.matchMedia("(max-width: 599.98px) and (max-height: 640px)");
+    const shortLaptop = window.matchMedia("(min-width: 600px) and (max-height: 699.98px)");
+    const update = () => {
+      setPhoneLayout(query.matches);
+      setCallViewport(`${window.innerWidth}x${window.innerHeight}:${document.documentElement.dataset.textStep ?? 0}`);
+      setWideCall(wide.matches && !rail.matches);
+      setSideRail(rail.matches);
+      const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
+      setShortLargePhone(short.matches && large);
+      setShortLargeLaptop(shortLaptop.matches && large);
+    };
     update();
+    query.addEventListener("change", update);
     window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    wide.addEventListener("change", update);
+    rail.addEventListener("change", update);
+    short.addEventListener("change", update);
+    shortLaptop.addEventListener("change", update);
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    return () => {
+      query.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+      wide.removeEventListener("change", update);
+      rail.removeEventListener("change", update);
+      short.removeEventListener("change", update);
+      shortLaptop.removeEventListener("change", update);
+      observer.disconnect();
+    };
   }, []);
   const [restarting, setRestarting] = useState(false);
   const restartingRef = useRef(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const actionGuard = useCallActionGuard(rootRef);
+  const statusScrollRef = useRef<HTMLDivElement>(null);
+  const dockObserver = useRef<ResizeObserver | null>(null);
+  const observeDock = useCallback((node: HTMLDivElement | null) => {
+    dockObserver.current?.disconnect();
+    if (!node) {
+      rootRef.current?.style.removeProperty("--v5-dock-height");
+      return;
+    }
+    // Keep the controls mounted as the viewport changes; only their CSS position changes.
+    const root = node.parentElement!;
+    const measure = () => root.style.setProperty("--v5-dock-height", `${node.getBoundingClientRect().height}px`);
+    measure();
+    dockObserver.current = new ResizeObserver(measure);
+    dockObserver.current.observe(node);
+  }, []);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
   // Issue 379 (designer, 2026-12-26): the bottom bar says "Checking…" until a check has
   // answered in this session, then "Not checking" 20 seconds after the first words.
@@ -322,6 +333,8 @@ export function ListeningScreen() {
   const [wordsHeard, setWordsHeard] = useState(false);
   const wordsHeardRef = useRef(false);
   const [checkWaitOver, setCheckWaitOver] = useState(false);
+  const notChecking = levelState.level === "ok" && !checkAnswered && wordsHeard && checkWaitOver;
+  const checking = !checkAnswered && !notChecking;
   const checkWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesWrittenRef = useRef(0);
   /** Issue 242: seconds from the call start for each note, aligned with its index. */
@@ -430,6 +443,18 @@ export function ListeningScreen() {
   // Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same warning
   // at once, before reconnecting; the pill says "Not listening" while it reconnects.
   const restoredWarning = connectPhase !== "connected" && levelState.level !== "ok";
+  // Designer on PR 529: after a failed connect the browser tab says the same words as the bar.
+  // Try again puts the usual listening title back until the next failure.
+  useLayoutEffect(() => {
+    if (callEnded || connectPhase !== "failed") return;
+    const before = document.title;
+    const title = connectRetrying ? (!everConnectedRef.current && !restoredWarning ? t.listening.connecting.line : t.listening.v5.reconnecting) : t.listening.v4.notListening;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [callEnded, connectPhase, connectRetrying, restoredWarning, t.listening.v5.reconnecting, t.listening.v4.notListening, t.listening.connecting.line]);
+  const announcedProblemRef = useRef<{kind: ListeningProblemKind | null; byCard: boolean}>({kind:null,byCard:false});
   const shownProblemRef = useRef<ListeningProblemKind | null>(null);
   shownProblemRef.current = shownProblem;
   const retryingRef = useRef(false);
@@ -439,13 +464,17 @@ export function ListeningScreen() {
   const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Slice 47: say the problem's title (again) through the bar's status line. Emptied first, so
   // the same words are announced again; nothing is said if the problem has cleared meanwhile.
-  const reannounce = useCallback(() => {
+  const reannounce = useCallback((fallback?: string) => {
     if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
     setAnnouncement("");
     announceTimerRef.current = setTimeout(() => {
       announceTimerRef.current = null;
       const kind = shownProblemRef.current;
-      if (kind) setAnnouncement(PROBLEMS[kind].title);
+      if (kind) {
+        // A failed check leaves the primary title unchanged during a warning.
+        // Session retries and calm-card failures use the primary status transition.
+        if (retryKindRef.current === "check" && !announcedProblemRef.current.byCard) setAnnouncement(tRef.current.problems[kind].title);
+      } else if (fallback) setAnnouncement(fallback);
     }, 150);
   }, []);
   // Slice 47 (review 52 F1/F2): the retry has an answer. Success has already cleared the
@@ -458,9 +487,9 @@ export function ListeningScreen() {
       retryTimerRef.current = null;
       setRetrying(false);
       if (failed) {
-        if (retryKindRef.current === "mic") setRetryFailed(true);
+        setRetryFailed(true);
         reannounce();
-      } else if (retryKindRef.current === "mic") {
+      } else {
         setRetryFailed(false);
       }
     },
@@ -470,7 +499,7 @@ export function ListeningScreen() {
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
   // Issue 379: start the 20-second "no check answered" clock at the first words heard.
   const armCheckWait = useCallback(() => {
-    if (wordsHeardRef.current) return;
+    if (wordsHeardRef.current || checkAnsweredRef.current || levelRef.current.level === "stop") return;
     wordsHeardRef.current = true;
     setWordsHeard(true);
     if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
@@ -478,6 +507,17 @@ export function ListeningScreen() {
       checkWaitTimerRef.current = null;
       if (!checkAnsweredRef.current) setCheckWaitOver(true);
     }, CHECK_WAIT_MS);
+  }, []);
+  const resetCalmCheck = useCallback(() => {
+    if (levelRef.current.level !== "ok") return;
+    checkRef.current?.newConnection();
+    checkAnsweredRef.current = false;
+    setCheckAnswered(false);
+    wordsHeardRef.current = false;
+    setWordsHeard(false);
+    setCheckWaitOver(false);
+    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
+    checkWaitTimerRef.current = null;
   }, []);
   // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
   // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
@@ -496,14 +536,7 @@ export function ListeningScreen() {
     const source = sourceRef.current;
     const call = callRef.current;
     if (!source || !call) return false;
-    // Issue 379: a new connection starts with no check answered in this session yet.
-    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
-    checkWaitTimerRef.current = null;
-    checkAnsweredRef.current = false;
-    setCheckAnswered(false);
-    wordsHeardRef.current = false;
-    setWordsHeard(false);
-    setCheckWaitOver(false);
+    resetCalmCheck();
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
@@ -520,7 +553,7 @@ export function ListeningScreen() {
           setSegments(segmentsRef.current);
           setPartial("");
           // Write-through per piece: a reload or crash loses at most this piece.
-          void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved);
+          void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved, "words");
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock runs from the first words.
@@ -563,6 +596,7 @@ export function ListeningScreen() {
         onRecovered: () => {
           if (!current()) return;
           const ownC = problemSourceRef.current === "listen" && problemRef.current === "c";
+          if (sessionProblemRef.current) resetCalmCheck();
           sessionProblemRef.current = false;
           setSessionDown(false);
           if (problemRef.current === "c") problemRef.current = null;
@@ -607,8 +641,9 @@ export function ListeningScreen() {
       // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
       // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
       setSessionStart(Date.now());
-      // Issue 379: after a reconnect with words already heard, the check for them starts now.
-      if (textRef.current.trim() || partialRef.current.trim()) armCheckWait();
+      // A new or restored call with unheard-by-the-check words can still
+      // reach the 20-second first-check limit. An already answered call cannot.
+
       connectPhaseRef.current = "connected";
       setConnectPhase("connected");
       connectRetryingRef.current = false;
@@ -648,7 +683,7 @@ export function ListeningScreen() {
       setProblem(kind);
       return false;
     }
-  }, [endRetry, armCheckWait, noteSaved]);
+  }, [endRetry, armCheckWait, noteSaved, resetCalmCheck]);
 
   // Designer connecting state: "Try again" on the failed card. The card stays until it really
   // connects; the button says "Trying again…" with aria-busy while the attempt runs.
@@ -700,9 +735,10 @@ export function ListeningScreen() {
       connectRetryTimerRef.current = null;
       connectRetryingRef.current = false;
       setConnectRetrying(false);
+      if (!ok) reannounce(tRef.current.listening.v4.notListening);
     }
     return ok;
-  }, [connect, router]);
+  }, [connect, router, reannounce]);
 
   // Issue 144: "Try again" after the phone cut the microphone off (state f): the
   // same call carries on with a fresh microphone and a new session; notes and
@@ -875,7 +911,7 @@ export function ListeningScreen() {
         const warning = levelRef.current.level !== "ok";
         const elapsed = Math.max(0, Date.now() - Date.parse(call.startTime));
         const b = listeningBarStore.get();
-        if (b) listeningBarStore.set({ ...b, saving: false, stopped: true, stoppedElapsedMs: elapsed, stopShowing: false, problem: null });
+        if (b) listeningBarStore.set({ ...b, saving: false, ended: true, onEndedNavigate: requestEndedNavigate, stopped: true, stoppedElapsedMs: elapsed, stopShowing: false, problem: null });
         if (hungUp) {
           const note = tRef.current.listening.v4.after.hungUpNote;
           setLevelState((prev) => ({ ...prev, ownNotes: [...prev.ownNotes, { after: prev.notes.length, text: note }] }));
@@ -914,7 +950,16 @@ export function ListeningScreen() {
       if (waitingForLastWords) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
       }
-      saveDoneRef.current = endCall({
+      let finishTimer: ReturnType<typeof setTimeout> | undefined;
+      // STOP stops checks, but its final audio commit still has the same
+      // independent three-second window to deliver the caller's last words.
+      const finishTranscription = startedStop && !noWords
+        ? Promise.race([
+            Promise.resolve(listeningRef.current?.finish(3000)).catch(() => {}),
+            new Promise<void>(resolve => { finishTimer = setTimeout(resolve, 3000); }),
+          ]).finally(() => { if (finishTimer !== undefined) clearTimeout(finishTimer); })
+        : Promise.resolve();
+      const saveDone = endCall({
         hungUp,
         router,
         // A late save must not clear the key of a newer call.
@@ -923,11 +968,7 @@ export function ListeningScreen() {
         listen: {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
-          finish: async () => {
-            // Already STOP: finish the transcription as on the ordinary after-call
-            // screen, while the buttons and countdown are already visible.
-            if (startedStop && !noWords) await listeningRef.current?.finish();
-          },
+          finish: () => finishTranscription,
           close: () => {
             // Issue 195: a connect still pending closes its own session when it lands. Not
             // before finish: the live session's last words arrive through its callbacks.
@@ -944,19 +985,41 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
-      // Opening the summary awaits saveDoneRef, but the last-check result must
-      // be visible as soon as it is known, even when saving never settles.
+      trackEndingSave(call.id, saveDone, callOutcome(levelRef.current), !call.demo, () => {
+        if (!writesRef.current.wordsFailed) return null;
+        const outcome = callOutcome(levelRef.current);
+        // Keep actual check reach in page memory for the checking explanation.
+        // Persist Not checked for incomplete words, with no new stored flag.
+        void setCallOutcome(call.id, { ...outcome, checked: false, checkedUpTo: 0, summaryFailed: true }).catch(() => {});
+        return outcome;
+      });
+      // The last-check result must be visible as soon as it is known, even
+      // while storage is still saving the call.
       if (waitingForLastWords) {
         if (levelRef.current.level === "stop") {
+          // A late warning takes precedence over an exit requested during the last check.
+          pendingExitRef.current = null;
+          setPendingExit(null);
           setAfterCall(null);
           setAfterStop(true);
         } else {
           setAfterCall((a) => (a ? { ...a, waiting: false, warning: levelRef.current.level !== "ok" } : a));
         }
       }
-      await saveDoneRef.current;
+      // Start this independent save deadline only after the last check has
+      // answered or timed out. A hung write may finish after navigation.
+      await finishTranscription;
+      let saveTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([saveDone, new Promise<void>(resolve => { saveTimer = setTimeout(resolve, 3000); })]);
+      } catch {
+        // The caller can leave even when the device cannot save the call.
+      } finally {
+        if (saveTimer !== undefined) clearTimeout(saveTimer);
+        setEndSettled(true);
+      }
     },
-    [router],
+    [router, requestEndedNavigate],
   );
 
   // PM 2026-12-27: leaving or reloading during the last-words wait still saves the call.
@@ -1105,6 +1168,9 @@ export function ListeningScreen() {
           setHelper(h && h.phone ? { name: h.name || tRef.current.summary.yourHelper, phone: h.phone } : null);
         })
         .catch(() => {});
+      const priorCheck = levelRef.current.level !== "ok";
+      checkAnsweredRef.current = priorCheck;
+      setCheckAnswered(priorCheck);
       setEmailFields({
         helperEmailedAt: call.helperEmailedAt,
         helperEmailFailed: call.helperEmailFailed,
@@ -1159,9 +1225,8 @@ export function ListeningScreen() {
     if (!ready) return;
     const client = createCheckClient(
       {
-      onLevel: (next) => {
-        // Issue 379: a check answered in this session; the bar may now say "No warning signs".
-        if (next.notesSeq >= 0 && !checkAnsweredRef.current) {
+      onAnswered: () => {
+        if (!checkAnsweredRef.current) {
           checkAnsweredRef.current = true;
           setCheckAnswered(true);
           setCheckWaitOver(false);
@@ -1170,6 +1235,8 @@ export function ListeningScreen() {
             checkWaitTimerRef.current = null;
           }
         }
+      },
+      onLevel: (next) => {
         levelRef.current = next;
         // V4-3: queue the visible change so warnings and new lines never land together.
         // STOP is never held back: it shows at once, with its notes (the causing line and
@@ -1364,10 +1431,7 @@ export function ListeningScreen() {
     if (!ready || stopped) return;
     const wakeLock = (navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<WakeLockSentinelLike> } }).wakeLock;
     if (!wakeLock) {
-      if (!localStorage.getItem(WAKE_TIP_KEY)) {
-        localStorage.setItem(WAKE_TIP_KEY, "1");
-        setWakeTip(true);
-      }
+      if (claimWakeTip()) setWakeTip(true);
       return;
     }
     let active = true;
@@ -1401,18 +1465,17 @@ export function ListeningScreen() {
     };
   }, [ready, stopped]);
 
-  // Slice 47 (issue 149): the bar's status line says a problem that starts during Be careful or
-  // STOP once (the card waits for calm then). At calm the card shows the title itself. Clearing
-  // says nothing.
+  // The primary live status announces changes to the status. The retry region
+  // is reserved for a failed retry, so the same words can be announced again.
   useEffect(() => {
-    if (!shownProblem) {
+    if (!shownProblem && connectPhase !== "failed") {
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       announceTimerRef.current = null;
       setAnnouncement("");
+      setRetryFailed(false);
       return;
     }
-    if (levelRef.current.level !== "ok") setAnnouncement(PROBLEMS[shownProblem].title);
-  }, [shownProblem]);
+  }, [shownProblem, connectPhase]);
 
   // STOP: "I hung up" in the panel is the one way out (packet §4.6).
   // Slice 47: the pill shows a problem at every level, and the bar's status line its words.
@@ -1426,16 +1489,23 @@ export function ListeningScreen() {
     const stopShowing = !callEnded && levelState.level === "stop";
     // One small floating bar at the bottom carries Stop on tall screens; short screens keep
     // Stop in the top bar (never two buttons).
-    const bottomStop = bottomBar;
+    const bottomStop = true;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
     const stoppedOn = !!stopped || callEnded;
     const stoppedElapsedMs = callEnded
       ? bar?.stoppedElapsedMs
       : stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
-    const connectingOn = !callEnded && connectPhase === "connecting";
-    const connectFailedOn = !callEnded && connectPhase === "failed";
+    const connectingOn = !callEnded && (connectPhase === "connecting" || (connectRetrying && !everConnectedRef.current && !restoredWarning));
+    const reconnectingOn = !callEnded && ((connectingOn && levelState.level !== "ok") ||
+      (retrying && retryKindRef.current !== "check") || (connectRetrying && (restoredWarning || everConnectedRef.current)) || restarting);
+    const connectFailedOn = !callEnded && connectPhase === "failed" && !connectRetrying;
     const problemOn = callEnded ? null : shownProblem;
+    if (announcedProblemRef.current.kind !== problemOn) {
+      announcedProblemRef.current = {kind:problemOn, byCard:!!problemOn && levelState.level === "ok"};
+    }
+    const problemTitleAlreadySpoken = announcedProblemRef.current.byCard && !retryFailed;
+    const notCheckingOn = !callEnded && notChecking;
     const announcementOn = callEnded ? "" : announcement;
     // Issue 382: while reconnecting or after a failed reconnect with a restored warning, the
     // pill says "Not listening".
@@ -1444,12 +1514,16 @@ export function ListeningScreen() {
       bar &&
       (!!bar.stopShowing !== stopShowing ||
         (bar.problem ?? null) !== problemOn ||
+        !!bar.notChecking !== notCheckingOn ||
         !!bar.notHearing !== notHearingOn ||
         (bar.problemAnnouncement ?? "") !== announcementOn ||
+        !!bar.problemTitleAlreadySpoken !== problemTitleAlreadySpoken ||
         !!bar.stopped !== stoppedOn ||
+        !!bar.ended !== callEnded ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
         !!bar.bottomStop !== bottomStop ||
         !!bar.connecting !== connectingOn ||
+        !!bar.reconnecting !== reconnectingOn ||
         !!bar.connectFailed !== connectFailedOn ||
         (bar.level ?? "ok") !== levelState.level)
     ) {
@@ -1457,17 +1531,21 @@ export function ListeningScreen() {
         ...bar,
         stopShowing,
         problem: problemOn,
+        notChecking: notCheckingOn,
         notHearing: notHearingOn,
         problemAnnouncement: announcementOn,
+        problemTitleAlreadySpoken,
         stopped: stoppedOn,
+        ended: callEnded,
         stoppedElapsedMs,
         bottomStop,
         connecting: connectingOn,
+        reconnecting: reconnectingOn,
         connectFailed: connectFailedOn,
         level: levelState.level,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, bottomBar, connectPhase, callEnded]);
+  }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded, retrying, retryFailed, connectRetrying, restarting]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1476,6 +1554,7 @@ export function ListeningScreen() {
     if (!call || call.demo || call.helperEmailedAt) return;
     if (!helperRecord?.email?.trim() || !EMAIL_PATTERN.test(helperRecord.email.trim())) return;
     stopEmailStartedRef.current = true;
+    stopEmailPendingRef.current = true;
     setStopEmailSending(true);
     void (async () => {
       try {
@@ -1508,6 +1587,7 @@ export function ListeningScreen() {
           }
         }
       } finally {
+        stopEmailPendingRef.current = false;
         setStopEmailSending(false);
       }
     })();
@@ -1646,6 +1726,20 @@ export function ListeningScreen() {
         },
       };
   const listeningProblem = problemShowing ? problemNow : null;
+  const focusedUpper = typeof document !== "undefined" && document.activeElement instanceof HTMLElement && document.activeElement.closest(".v5-upper-slot")
+    ? document.activeElement : null;
+  const focusedUpperAction = focusedUpper?.dataset.callAction;
+  useLayoutEffect(() => {
+    if (!focusedUpper || !focusedUpperAction) return;
+    if (focusedUpper.isConnected && focusedUpper.dataset.callAction === focusedUpperAction) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== focusedUpper) return;
+    // If a resize relocated the same action, keep its focus. If the action
+    // disappeared or was replaced by another action, focus the current heading.
+    const sameAction = rootRef.current?.querySelector<HTMLElement>(`[data-call-action="${focusedUpperAction}"]`);
+    const heading = rootRef.current?.querySelector<HTMLElement>('[data-testid="warning-space"] h2');
+    (sameAction ?? heading)?.focus({ preventScroll: true });
+  });
   const helperName = helperRecordRef.current?.name?.trim() || helper?.name || t.summary.yourHelper;
   const helperCanEmail =
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
@@ -1675,35 +1769,6 @@ export function ListeningScreen() {
       stopEmail = { phase: "failed", helperName };
     }
   }
-  const fitKey = [
-    JSON.stringify([levelState.reasons, levelState.signs, levelState.onCard]),
-    helper?.phone ?? "",
-    showReminder,
-    shownProblem ?? "",
-    notHearing,
-    problemShowing,
-    // Slice 48 part 2 (review of PR 216): the card's busy/failed copy changes the fit, so re-fit.
-    retrying,
-    retryFailed,
-    stopped ?? "",
-    wakeTip,
-    hearing,
-    // Issue 281: live speech mounts and grows the rows, so it re-fits too.
-    segments.map((s) => `${s.at}:${s.text}`).join("\n"),
-    partial,
-    stopEmail.phase,
-    emailFields.helperEmailedAt ?? "",
-    emailFields.helperEmailFailed ?? "",
-    emailFields.helperEmailNotConfirmed ?? "",
-    noteSaveFailed,
-    helperCanEmail,
-    cleared,
-    connectPhase,
-    connectSlow,
-    connectRetrying,
-  ].join("|");
-  useLiveFit(rootRef, levelState.level, fitKey);
-
   const callStartIso = callRef.current?.startTime ?? new Date().toISOString();
   const elapsedNow = Math.max(0, Math.round((Date.now() - Date.parse(callStartIso)) / 1000));
   const allSegments: TranscriptSegment[] = partial
@@ -1712,14 +1777,6 @@ export function ListeningScreen() {
   const highlightQuotes =
     levelState.level === "careful" ? [...levelState.reasons, ...levelState.signs.map((s) => s.reason)].map((r) => r.quote) : levelState.level === "stop" ? levelState.reasons.map((r) => r.quote) : [];
 
-  // V4 meta line: "Sample call · Today, 10:30 AM" (sample) or "Today, 10:30 AM" (real call).
-  // Computed on the client only (SSR is UTC; the person's local time would mismatch).
-  const [metaDate, setMetaDate] = useState<string | null>(null);
-  const metaStartIso = callRef.current?.startTime ?? "";
-  useEffect(() => {
-    const start = metaStartIso ? new Date(metaStartIso) : new Date();
-    setMetaDate(`${dayHeading(start, new Date(), t)}, ${formatClockTime(start, localeOf(t))}`);
-  }, [metaStartIso, t]);
   // V4-4 (issue 318): one soft buzz on entering STOP, where supported (Android). iPhone has
   // no vibrate API; that is accepted (G10). Guarded so StrictMode's double effect buzzes once.
   const buzzedRef = useRef(false);
@@ -1743,26 +1800,30 @@ export function ListeningScreen() {
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
+  useEffect(() => {
+    if (!pendingExit || !endSettled || stopEmailPendingRef.current) return;
+    listeningBarStore.set(null);
+    if (callRef.current?.demo === true) sampleEnded();
+    router.push(pendingExit);
+  }, [pendingExit, endSettled, stopEmailSending, router]);
+
   // V4-5: the 5-second countdown ticks down to 0, then the summary opens.
   useEffect(() => {
-    if (!afterCall || afterCall.held || afterCall.opening || afterCall.waiting || !pageVisible) return;
+    if (!afterCall || afterCall.held || afterCall.opening || afterCall.waiting || !pageVisible || pendingExit) return;
     if (afterCall.count <= 0) {
       setAfterCall((a) => (a ? { ...a, opening: true } : a));
       return;
     }
     const id = setTimeout(() => setAfterCall((a) => (a && !a.held ? { ...a, count: a.count - 1 } : a)), 1000);
     return () => clearTimeout(id);
-  }, [afterCall, pageVisible]);
-  // Opening the summary: brief "Opening your summary…", then navigate only once the save
-  // has landed (a summary never opens on a half-saved call). Cancelled on unmount/change.
+  }, [afterCall, pageVisible, pendingExit]);
+  // Opening the summary: wait for the last check and bounded save, keeping
+  // the brief opening state. The existing bounded STOP email send can finish.
   useEffect(() => {
-    if (!afterCall?.opening) return;
+    if (!afterCall?.opening || pendingExit || !endSettled || stopEmailPendingRef.current) return;
     let cancelled = false;
     void (async () => {
-      await Promise.all([
-        saveDoneRef.current ?? Promise.resolve(),
-        new Promise((r) => setTimeout(r, 400)),
-      ]);
+      await new Promise((r) => setTimeout(r, 400));
       if (cancelled) return;
       listeningBarStore.set(null);
       // Issue 345: the sample's back arrow goes where the sample started.
@@ -1772,495 +1833,453 @@ export function ListeningScreen() {
     return () => {
       cancelled = true;
     };
-  }, [afterCall, router]);
+  }, [afterCall, router, pendingExit, endSettled, stopEmailSending]);
 
   // Issue 424: a warning is never off screen. The card and the notes can share one scroll, so
-  // when the level changes to Be careful or STOP, or a problem card comes (issue 432), go back
-  // to the top at once. Only then: a person who scrolls down again to read the notes is left alone.
+  // when the level changes to Be careful or STOP, go back to the top at once.
+  // A problem that arrives also returns to the top (issue 432); later reading is left alone.
   const bodyRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (levelState.level === "ok" && !problemShowing) return;
-    for (const el of [bodyRef.current, rootRef.current, document.scrollingElement])
-      el?.scrollTo({ top: 0, behavior: "instant" });
-  }, [levelState.level, problemShowing]);
-
-  // Issues 413 and 444, the designer's one rule: every word of the card, calm included, fits above the bar, or the words
-  // scroll with the "More below" pill; the bar is un-pinned only where pinning leaves too few lines,
-  // and never in calm: Stop stays on screen.
-  const cardRef = useRef<HTMLDivElement>(null);
-  const cardEndRef = useRef<HTMLSpanElement>(null);
-  // Issue 382: the end of the connecting/problem card under a restored warning, for "More below".
-  const connectEndRef = useRef<HTMLSpanElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
-  const noBarRef = useRef<HTMLDivElement>(null);
-  const afterBarRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const bar = afterBarRef.current;
-    if (!bar) return;
-    const measure = () => fitActions(bar);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    const settings = new MutationObserver(measure);
-    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
-    document.fonts.addEventListener("loadingdone", measure);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      settings.disconnect();
-      document.fonts.removeEventListener("loadingdone", measure);
-      window.removeEventListener("resize", measure);
+  const lastWheelAt = useRef(-Infinity);
+  const heldScrollKeys = useRef(new Set<string>());
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    const scrollKeys = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp", " "]);
+    document.addEventListener("wheel", event => { lastWheelAt.current = event.timeStamp; }, { ...options, passive: true });
+    document.addEventListener("keydown", event => {
+      if (scrollKeys.has(event.key)) heldScrollKeys.current.add(event.key);
+    }, options);
+    document.addEventListener("keyup", event => { heldScrollKeys.current.delete(event.key); }, options);
+    window.addEventListener("blur", () => heldScrollKeys.current.clear(), { signal: controller.signal });
+    return () => controller.abort();
+  }, []);
+  const resetWarningScroll = () => {
+    const elements = [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement];
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    const oldKeys = new Set(heldScrollKeys.current);
+    let previousWheel = lastWheelAt.current;
+    let idle: ReturnType<typeof setTimeout>;
+    const done = () => { clearTimeout(idle); controller.abort(); };
+    const keepTop = () => {
+      for (const el of elements) if (el && el.scrollTop !== 0) el.scrollTo({ top: 0, behavior: "instant" });
+      clearTimeout(idle);
+      // A held key may wait longer than 150ms before auto-repeat begins.
+      if (!oldKeys.size) idle = setTimeout(done, 150);
     };
-  }, [!!afterCall, afterCall?.held, afterCall?.opening, t.listening.v4.after]);
-  // Issue 382: while a restored warning is on screen (reconnecting or failed reconnect), the
-  // card, its fit and "More below" work as when connected, so nothing jumps when it connects.
-  const cardShown = cleared && (connectPhase === "connected" || restoredWarning) && !afterCall;
-  // The live words, on every screen of a call but STOP.
-  const liveShown = cardShown && levelState.level !== "stop";
-  const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
-  const calmCard = cardName === "ok" || cardName === "say-this";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, spareDate: levelState.level === "stop", prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop, afterStop]);
-  const v4 = t.listening.v4;
-  useWarningRoom(
-    rootRef,
-    {
-      on: liveShown,
-      level: levelState.level,
-      card: cardName,
-      words: {
-        rowText: v4.cantHearNow, rowButton: t.problems.tryAgain, watchFor: v4.watchFor, rule: t.listening.hangUpRule, calm: v4.watchCalm,
-        title: words.advice.careful.title, theySaid: words.advice.careful.theySaid, todo: words.advice.careful.todo.long,
-      },
-    },
-    `${fitKey}|${barFit}|${levelState.notes.length}`,
-  );
-  useTallestReason(cardRef, levelState.level === "careful", cardReason(levelState)?.quote ?? "");
+    // Native touch momentum, a trackpad sequence, and a held scroll key can
+    // all continue after the instant reset. A fresh input releases the hold.
+    document.addEventListener("wheel", event => {
+      const now = event.timeStamp;
+      if (now - previousWheel >= 150) { done(); return; }
+      previousWheel = now;
+      if (event.cancelable) event.preventDefault();
+      keepTop();
+    }, { ...options, passive: false });
+    document.addEventListener("keydown", event => {
+      if (!event.repeat || !oldKeys.has(event.key)) { done(); return; }
+      if (event.cancelable) event.preventDefault();
+      keepTop();
+    }, options);
+    document.addEventListener("keyup", event => {
+      oldKeys.delete(event.key);
+      keepTop();
+    }, options);
+    window.addEventListener("blur", done, { signal: controller.signal });
+    for (const event of ["touchstart", "pointerdown"]) document.addEventListener(event, done, options);
+    for (const el of elements) el?.addEventListener("scroll", keepTop, { passive: true, signal: controller.signal });
+    keepTop();
+    return done;
+  };
+  useLayoutEffect(() => resetWarningScroll(), [levelState.level, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+
+  const visibleProblem = problemShowing ? stopped ? `stopped:${stopped}` : shownProblem : null;
+  useLayoutEffect(() => {
+    if (visibleProblem) return resetWarningScroll();
+  }, [visibleProblem]);
+
+  // A new card gets one cue. Scrolling dismisses it for that card, even
+  // if more words arrive or its layout changes while the person is reading.
+  const [moreBelow, setMoreBelow] = useState(false);
+  const [moreBelowMode, setMoreBelowMode] = useState<"pill" | "row">("row");
+  const [moreBelowPosition, setMoreBelowPosition] = useState({ left: 0, width: 0, bottom: 0 });
+  const moreBelowDismissed = useRef(false);
+  const moreBelowRow = useRef<HTMLDivElement>(null);
+  const moreBelowReserved = useRef(false);
+  useLayoutEffect(() => {
+    moreBelowDismissed.current = false;
+    moreBelowReserved.current = false;
+    for (const body of [bodyRef.current, statusScrollRef.current]) body?.style.removeProperty("--v5-cue-reserve");
+    setMoreBelow(false);
+  }, [levelState.level, visibleProblem, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+  useLayoutEffect(() => {
+    const body = wideCall ? statusScrollRef.current : bodyRef.current;
+    if (!body) return;
+    let before = body.scrollTop;
+    const update = () => {
+      if (moreBelowDismissed.current) return;
+      const bounds = body.getBoundingClientRect();
+      const currentRow = moreBelowRow.current;
+      const rowStyle=currentRow?.dataset.mode === "row" ? getComputedStyle(currentRow) : null;
+      const rowHeight = rowStyle && currentRow ? currentRow.offsetHeight + (parseFloat(rowStyle.marginTop)||0) + (parseFloat(rowStyle.marginBottom)||0) : 0;
+      const edge = bounds.bottom + rowHeight;
+      const headingBlocked = [...body.querySelectorAll("h2,h3,[data-v5-card],.v4-stop-head,[data-v5-warning-note]")].some(node => {
+        const rect = node.getBoundingClientRect();
+        const notePanel = node.closest("[data-testid='note-scroll']")?.getBoundingClientRect();
+        const top = Math.max(rect.top, notePanel?.top ?? rect.top);
+        const bottom = Math.min(rect.bottom, notePanel?.bottom ?? rect.bottom);
+        return bottom > top && bottom > edge - 64 && top < edge;
+      });
+      const tabletColumn = !wideCall && !sideRail;
+      const noteBlocked = tabletColumn && [...body.querySelectorAll("[data-v5-note]")].some(node => {
+        const rect = node.getBoundingClientRect();
+        return rect.bottom > edge - 64 && rect.top < edge;
+      });
+      const blocked = tabletColumn || headingBlocked || noteBlocked || cueCoversControl(body, edge - 64, edge);
+      setMoreBelowMode(blocked ? "row" : "pill");
+      const position = { left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge };
+      setMoreBelowPosition(previous => previous.left === position.left && previous.width === position.width && previous.bottom === position.bottom ? previous : position);
+      const reservation = moreBelowReserved.current ? 72 : 0;
+      const atEnd = body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
+      const overflow = !atEnd && body.scrollTop + body.clientHeight + rowHeight < body.scrollHeight - reservation - 2;
+      setMoreBelow(overflow);
+      // A row already takes its own space above the bar. Keeping the former
+      // pill reserve would push the fixed end slot outside a short viewport.
+      if ((!overflow || blocked) && moreBelowReserved.current) {
+        moreBelowReserved.current = false;
+        body.style.removeProperty("--v5-cue-reserve");
+      }
+      if (overflow && !blocked && !moreBelowReserved.current) {
+        moreBelowReserved.current = true;
+        body.style.setProperty("--v5-cue-reserve", "72px");
+      }
+    };
+    let inputAt = -Infinity;
+    const markScroll = () => { inputAt = performance.now(); };
+    const inputs = ["wheel", "touchmove", "keydown", "pointerdown"];
+    const scroll = () => {
+      const top = body.scrollTop;
+      if (Math.abs(top - before) < 1) return;
+      before = top;
+      if (top <= 0 || performance.now() - inputAt > 1000) { update(); return; }
+      moreBelowDismissed.current = true;
+      setMoreBelow(false);
+    };
+    update();
+    const resize = new ResizeObserver(update);
+    resize.observe(body);
+    for (const child of body.children) resize.observe(child);
+    const notePanel = body.querySelector("[data-testid='note-scroll']");
+    const noteChanges = new MutationObserver(update);
+    let observedNotes: Element | null = null;
+    const observeNotes = () => {
+      const notes = notePanel?.querySelector("[data-testid='note-list']") ?? null;
+      if (observedNotes === notes) return;
+      noteChanges.disconnect();
+      observedNotes = notes;
+      if (notes) noteChanges.observe(notes, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-v5-warning-note"] });
+      update();
+    };
+    // Only a change of the visible note list needs a new observer. The
+    // always-mounted hidden transcript can update independently.
+    const noteListChanges = new MutationObserver(observeNotes);
+    if (notePanel) {
+      noteListChanges.observe(notePanel, { childList: true });
+      observeNotes();
+      notePanel.addEventListener("scroll", update, { passive: true });
+    }
+    const settings = new MutationObserver(update);
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    window.addEventListener("resize", update);
+    body.addEventListener("scroll", scroll, { passive: true });
+    for (const event of inputs) body.addEventListener(event, markScroll, { passive: true });
+    return () => {
+      resize.disconnect(); settings.disconnect(); noteChanges.disconnect(); noteListChanges.disconnect();
+      notePanel?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      body.removeEventListener("scroll", scroll);
+      for (const event of inputs) body.removeEventListener(event, markScroll);
+      body.style.removeProperty("--v5-cue-reserve");
+      moreBelowReserved.current = false;
+    };
+  }, [cleared, phoneLayout, wideCall, sideRail, levelState.level, problemShowing, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+
+  const moreBelowCue = moreBelow && <div ref={moreBelowRow} className="v5-more-wrap" data-mode={moreBelowMode}
+    style={moreBelowMode === "pill" ? moreBelowPosition : undefined}>
+    <button type="button" className="v5-more-below" data-testid="more-below" data-call-action="more-below" onClick={() => {
+      const body = wideCall ? statusScrollRef.current : bodyRef.current;
+      if (body) {
+        const advice=body.querySelector<HTMLElement>('[data-testid="status-careful"] > p');
+        const destination = advice && advice.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom
+          ? body.scrollTop + advice.getBoundingClientRect().top - body.getBoundingClientRect().top
+          : body.scrollTop + Math.max(48, body.clientHeight - 64);
+        moreBelowDismissed.current = true;
+        setMoreBelow(false);
+        requestAnimationFrame(() => {
+          const end = body.scrollHeight - body.clientHeight;
+          body.scrollTop = end - destination < 64 ? end : destination;
+        });
+      }
+    }}>{t.pageScroll.moreBelow} ↓</button>
+  </div>;
+
+  const callablePerson = personSet && !!helper?.phone;
+  const lateSummaryInCard = afterStop && phoneLayout && !callablePerson && lateSummaryFit?.viewport === callViewport && lateSummaryFit.inCard;
+  useLayoutEffect(() => {
+    if (!afterStop || !phoneLayout || callablePerson) {
+      if (lateSummaryFit) setLateSummaryFit(null);
+      return;
+    }
+    if (lateSummaryFit?.viewport === callViewport) return;
+    const body = bodyRef.current;
+    const instruction = body?.querySelector<HTMLElement>(".stop-line");
+    if (!body || !instruction) return;
+    body.scrollTop = 0;
+    // Account for the scroll cue in the candidate layout before measuring.
+    // The state update is flushed in this layout pass, before the warning paints.
+    const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
+    if (large && body.scrollHeight > body.clientHeight + 2 && !moreBelow && !moreBelowDismissed.current) {
+      setMoreBelow(true);
+      return;
+    }
+    // The signed step-2 fallback remains at 320x568/200%, even though
+    // the new 48px cue frees a little room. Other windows use actual fit.
+    const prescribedLink = window.innerWidth <= 320 && window.innerHeight <= 568 &&
+      Number(document.documentElement.dataset.textStep ?? 0) === 4;
+    setLateSummaryFit({ viewport: callViewport, inCard: prescribedLink || instruction.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom });
+  }, [afterStop, phoneLayout, callablePerson, callViewport, lateSummaryFit, moreBelow]);
+
+  // Decide the large-text STOP layout before paint, once per viewport and warning.
+  useLayoutEffect(() => {
+    if (levelState.level !== "stop" || !phoneLayout || afterStop || afterCall) {
+      if (stopFit) setStopFit(null);
+      return;
+    }
+    const width=window.innerWidth, height=window.innerHeight;
+    const step=Number(document.documentElement.dataset.textStep ?? 0);
+    const smallHeightChange = stopFit && stopFit.width===width && stopFit.step===step && Math.abs(stopFit.height-height)<120;
+    const body=bodyRef.current;
+    const instruction=body?.querySelector<HTMLElement>(".stop-line");
+    if (!body || !instruction) return;
+    const cardCall=body.querySelector<HTMLElement>('[data-testid="stop-call"]');
+    const pinnedCall=rootRef.current?.querySelector<HTMLElement>(':scope > .v5-call-actions [data-testid="stop-call"]');
+    // When remeasuring from the short state, subtract the space the second
+    // pinned control would take. Reading position itself never changes.
+    const additionalDock=cardCall && !pinnedCall ? cardCall.getBoundingClientRect().height + 16 : 0;
+    const edge=body.getBoundingClientRect().bottom - additionalDock - (moreBelowRow.current?.dataset.mode === "row" ? 0 : 56);
+    const needsCard=shortLargePhone || instruction.getBoundingClientRect().bottom + body.scrollTop > edge;
+    if (smallHeightChange) {
+      if (!stopFit.inCard && needsCard) setStopFit({...stopFit,inCard:true});
+      return;
+    }
+    setStopFit({width,height,step,inCard:needsCard});
+  }, [levelState.level, phoneLayout, afterStop, afterCall, callViewport, shortLargePhone, stopFit]);
+
+  useLayoutEffect(() => {
+    const card=bodyRef.current?.querySelector<HTMLElement>('[data-testid="status-careful"]');
+    return () => {
+      if (!card) return;
+      for(const property of ["--t-title","--t-body","--t-small"]) card.style.removeProperty(property);
+      card.querySelector<HTMLElement>("h2")?.style.removeProperty("line-height");
+      card.querySelector<HTMLElement>(":scope > p")?.style.removeProperty("margin-top");
+    };
+  }, [levelState.level,phoneLayout,afterStop,afterCall]);
+
+  // Fit only the warning card's type when its first sentence would be cut.
+  // The rest of the call retains the user's chosen size and reading position.
+  useLayoutEffect(() => {
+    if (levelState.level !== "careful" || !phoneLayout || afterStop || afterCall) {
+      carefulFitRef.current = null;
+      return;
+    }
+    const body = bodyRef.current;
+    const card = body?.querySelector<HTMLElement>('[data-testid="status-careful"]');
+    const title = card?.querySelector<HTMLElement>("h2");
+    const advice = card?.querySelector<HTMLElement>(":scope > p");
+    const text = advice?.firstChild;
+    if (!body || !card || !title || !advice || !text) return;
+    const width = innerWidth, height = innerHeight;
+    const step = Number(document.documentElement.dataset.textStep ?? 0);
+    const language = document.documentElement.lang;
+    const measure = (force=false) => {
+      const previous = carefulFitRef.current;
+      const headingHeight=title.getBoundingClientRect().height;
+      const edge=body.getBoundingClientRect().bottom;
+      if (!force && previous && previous.width === width && previous.step === step &&
+          previous.language === language && Math.abs(previous.height-height)<120 &&
+          (body.scrollTop!==0 || headingHeight<=previous.headingHeight+0.5 && edge>=previous.edge-0.5)) return;
+      carefulFitRef.current = {width,height,step,language,headingHeight,edge};
+      const reset = () => {
+        for(const property of ["--t-title","--t-body","--t-small"]) card.style.removeProperty(property);
+        title.style.removeProperty("line-height");
+        advice.style.removeProperty("margin-top");
+      };
+      reset();
+      if (step <= 2) return;
+      const canvas = document.createElement("canvas").getContext("2d");
+      if (!canvas) return;
+      const sentence = t.listening.advice.careful.todo.short;
+      const range = document.createRange();
+      range.setStart(text,0);
+      range.setEnd(text,Math.min(sentence.length,text.textContent?.length ?? 0));
+      const fits = () => {
+        const rect = [...range.getClientRects()].at(-1);
+        if (!rect) return true;
+        const css = getComputedStyle(advice);
+        canvas.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+        const metric = canvas.measureText(sentence.split(" ").at(-1) ?? sentence);
+        const ink = rect.bottom - metric.fontBoundingBoxDescent + metric.actualBoundingBoxDescent + body.scrollTop;
+        const row = moreBelowRow.current?.dataset.mode === "row";
+        const edge = body.getBoundingClientRect().bottom - (!row ? 48 : 0);
+        return ink <= edge - 1;
+      };
+      if (fits()) return;
+      const scale = (value:number) => {
+        card.style.setProperty("--t-title", `${26*value}px`);
+        card.style.setProperty("--t-body", `${20*value}px`);
+        card.style.setProperty("--t-small", `${17*value}px`);
+      };
+      const wanted = 1 + step/4;
+      let low=1.5, high=wanted;
+      scale(low);
+      if (!fits()) {
+        title.style.lineHeight="1.1";
+        advice.style.marginTop="0";
+        return;
+      }
+      for(let i=0;i<12;i++){
+        const middle=(low+high)/2;
+        scale(middle);
+        if(fits()) low=middle; else high=middle;
+      }
+      scale(low);
+    };
+    const fontsPending=document.fonts.status!=="loaded";
+    measure();
+    const observer=new ResizeObserver(()=>measure());
+    observer.observe(title);
+    observer.observe(body);
+    let active=true;
+    if(fontsPending) document.fonts.ready.then(()=>{if(active && body.scrollTop===0)measure(true);});
+    return ()=>{active=false;observer.disconnect();};
+  }, [levelState.level,phoneLayout,afterStop,afterCall,callViewport,t.listening.advice.careful.todo.short]);
 
   if (!cleared) return null;
 
   const a = words.advice;
-  const f = t.format;
-  const metaLine = metaDate === null ? null : isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
-  // Issue 435: a call with no title of its own never says "Listening" while the app can't hear.
-  // Issue 382: while reconnecting with a restored warning, the same title as the connected
-  // screen ("Not listening"), so the card does not jump when it connects.
-  const plainTitle = notHearing || restoredWarning ? t.listening.v4.notListening : words.listening;
-  // Issue 379 (designer, 2026-12-26): in calm, "Checking…" until a check has answered in this
-  // session; "Not checking" 20 seconds after the first words with no answer; then the tick.
-  const calmSpace = levelState.level === "ok" && !problemShowing && !quietCard;
-  const calmChip = calmSpace && checkAnswered;
-  const checkingChip = calmSpace && !checkAnswered && !(wordsHeard && checkWaitOver);
-  const notCheckingChip = calmSpace && !checkAnswered && wordsHeard && checkWaitOver;
-  const stopChip = levelState.level === "stop";
+  const stopShowing = levelState.level === "stop";
   const connected = connectPhase === "connected";
   const connecting = connectPhase === "connecting";
   const connectFailed = connectPhase === "failed";
+  const reminderShowing = showReminder && !problemShowing && !quietCard;
+  const showStatus = connected || restoredWarning || callEnded;
+  const shortStop = !sideRail && (shortLargeLaptop || (phoneLayout ? stopFit?.inCard ?? shortLargePhone : false)) && stopShowing && showStatus && !afterCall && !afterStop;
+  const shortLateStop = shortLargePhone && afterStop;
+  const liveShown = connected && !afterCall && !afterStop && (wideCall || sideRail || !stopShowing);
+  const stopListening = <Button kind="plain" data-call-action="end" data-end-alt={a.stop.hungUp} onClick={() => void endListening(false)} busyLabel={saving ? <span className="v5-end-label">{t.topBar.saving}</span> : undefined} data-testid="stop-listening"><span className="v5-end-label">{t.topBar.stopListening}</span></Button>;
+  const callHelper = personSet && helper?.phone ? (
+    <Button kind="stop-plain" data-call-action="call-helper" href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`} data-testid="stop-call">{a.stop.call.short}{splitFirstName(helper.name).first}</Button>
+  ) : null;
+  const hangUp = <Button kind="stop-main" data-call-action="end" data-end-alt={t.topBar.stopListening} onClick={() => void endListening(true)} busyLabel={saving ? <span className="v5-end-label">{a.stop.saving}</span> : undefined} data-testid="i-hung-up"><span className="v5-end-label">{a.stop.hungUp}</span></Button>;
+  const showSummary = (shortLateStop && callHelper) || lateSummaryInCard
+    ? <button type="button" className="v5-call-link v5-stop-link v5-late-summary-link" data-call-action="after-see" data-testid="after-see" onClick={openAfterStopSummary}>{t.listening.v4.after.seeSummary}</button>
+    : <Button kind="plain" data-call-action="after-see" data-testid="after-see" onClick={openAfterStopSummary}>{t.listening.v4.after.seeSummary}</Button>;
+
+  let controls;
+  if (afterStop) {
+    controls = lateSummaryInCard ? null : shortLateStop ? (callHelper || showSummary) : <>{callHelper}{!callHelper && !wideCall && !sideRail && <p data-testid="stop-call-trust">{a.stop.callSomeone}</p>}{showSummary}</>;
+  } else if (afterCall) {
+    if (!afterCall.waiting) {
+      const open = () => {
+        // On phones the newly displayed main action occupies the old I hung up
+        // position. Ignore a second tap in the same transition window.
+        if (Date.now() - afterShownAtRef.current < 600) return;
+        setAfterCall(current => current ? { ...current, opening: true } : current);
+      };
+      controls = afterCall.held || afterCall.opening ? (
+        <Button kind="main" data-call-action="after-see" onClick={open} busyLabel={afterCall.opening ? t.listening.v4.after.opening : undefined} data-testid="after-see">{t.listening.v4.after.seeSummary}</Button>
+      ) : (
+        <>
+          <Button kind="main" data-call-action="after-open" onClick={open} data-testid="after-open">{t.listening.v4.after.openNow}</Button>
+          <Button kind="plain" data-call-action="after-stay" onClick={() => {
+            if (Date.now() - afterShownAtRef.current < 600) return;
+            setAfterCall(current => current ? { ...current, held: true } : current);
+          }} data-testid="after-stay">{t.listening.v4.after.stayHere}</Button>
+        </>
+      );
+    }
+  } else if (showStatus) {
+    let upper;
+    if (stopShowing) {
+      upper = shortStop ? null : callHelper;
+    } else if (listeningProblem?.kind === "stopped") {
+      upper = <Button kind="main" data-call-action="start-again" onClick={listeningProblem.onStartAgain} busyLabel={listeningProblem.busy ? t.problems.tryingAgain : undefined} data-testid="start-again">{words.sessionStopped.startAgain}</Button>;
+    } else if (listeningProblem) {
+      upper = <Button kind="main" data-call-action="try-again" onClick={listeningProblem.onTryAgain} busyLabel={listeningProblem.busy ? t.problems.tryingAgain : undefined} data-testid="listening-try-again">{t.problems.tryAgain}</Button>;
+    } else if (reminderShowing) {
+      upper = <Button kind="main" data-call-action="said-it" onClick={onSaidIt} data-testid="said-it">{a.saidIt}</Button>;
+    }
+    controls = <>{upper && <div key="upper" className="v5-upper-slot">{upper}</div>}<div key="end" className="v5-end-slot">{stopShowing ? hangUp : stopListening}</div></>;
+  } else if (connectFailed) {
+    controls = <><Button kind="main" data-call-action="connect-try-again" ref={retryButtonRef} onClick={() => void retryConnect()} busyLabel={connectRetrying ? words.connecting.tryingAgain : undefined} data-testid="connect-try-again">{words.connecting.tryAgain}</Button><Button kind="plain" data-call-action="cancel-connecting" ref={cancelRef} onClick={goBack} data-testid={connectRetrying ? "cancel-connecting" : "connect-close"}>{connectRetrying ? words.connecting.cancel : words.connecting.close}</Button></>;
+  } else {
+    controls = <Button kind="plain" data-call-action="cancel-connecting" ref={cancelRef} onClick={goBack} data-testid="cancel-connecting">{words.connecting.cancel}</Button>;
+  }
+  const stopControls = stopShowing && !afterCall && showStatus;
+  const endControls = showStatus && !afterCall && !afterStop;
+  const actionBar = controls ? <div ref={observeDock} className={`v5-call-actions${stopControls ? " v5-stop-actions" : ""}${endControls ? " v5-end-actions" : ""}`} data-testid="listen-bar">{controls}</div> : null;
+  const recovery = !callEnded && restoredWarning && connectFailed
+    ? { busy: connectRetrying, onTryAgain: () => void retryConnect() }
+    : notHearing && problemNow
+      ? { busy: !!problemNow.busy, onTryAgain: problemNow.kind === "stopped" ? problemNow.onStartAgain : problemNow.onTryAgain }
+      : null;
+
   return (
-    <div
-      className="listening"
-      ref={rootRef}
-      data-level={levelState.level}
-      data-reminder="off"
-      data-say-this={showReminder ? "on" : undefined}
-      data-stacked={(showReminder && (problemShowing || quietCard)) || (notHearing && levelState.level === "careful") ? "on" : undefined}
-      data-problem={problemShowing ? "on" : "off"}
-      data-quiet-card={quietCard ? "on" : "off"}
-      data-mic={micStopped ? "stopped" : "on"}
-      data-stopped={stopped ? "on" : "off"}
-      data-connecting={connecting ? "true" : undefined}
-      data-connect-failed={connectFailed ? "true" : undefined}
-      data-just-connected={justConnected ? "true" : undefined}
-      data-testid="listening"
-    >
-      {/* Designer 18:51Z / V3: the Granola document header — serif title and one 17px
-          hang-up line. The date and Notes chips are gone during a call (V3 hit list item 2).
-          Designer 4:02Z: while connecting the title is "Getting ready to listen"; once
-          connected it is the caller when known, else "Listening" (issue 282 audit item 2). */}
-      {/* V4 call screen (issue 318): meta line, then a Literata title. The hang-up rule
-          moves into the fixed warning space's calm tip card; "Say this first" is gone. */}
-      <header className="listen-head" data-testid="listen-head">
-        {metaLine !== null ? (
-          <p className="v4-meta" data-testid="listen-meta">
-            {metaLine}
-          </p>
-        ) : null}
-        <h1 className="listen-title">
-          {callEnded
-            ? t.listening.v4.after.realTitle
-            : isDemo
-              ? plainTitle
-              : connected || restoredWarning
-                ? callRef.current?.title?.trim() || plainTitle
-                : connectFailed && !connectRetrying
-                  ? t.listening.v4.notListening
-                  : words.connecting.title}
-        </h1>
-        {connecting && !isDemo && !restoredWarning ? (
-          <p className="listen-tell-them" data-testid="connecting-tell-them">
-            {words.connecting.tellThem}
-          </p>
-        ) : null}
-      </header>
-      {wakeTip ? (
-        <p className="wake-tip" data-testid="wake-tip">
-          {words.wakeTip}
-        </p>
-      ) : null}
-      <div className="listening-body" data-listening-body ref={bodyRef}>
-        {connected ? (
-          <>
-            <AdvicePanel
-              state={levelState}
-              problem={listeningProblem}
-              notHearing={
-                notHearing && problemNow
-                  ? problemNow.kind === "stopped"
-                    ? { busy: !!problemNow.busy, onTryAgain: problemNow.onStartAgain }
-                    : { busy: !!problemNow.busy, onTryAgain: problemNow.onTryAgain }
-                  : null
-              }
-              helper={helper}
-              personSet={personSet}
-              stopEmail={stopEmail}
-              showReminder={showReminder}
-              justSaid={justSaid}
-              quiet={quietCard}
-              onSaidIt={onSaidIt}
-              onHungUp={() => void endListening(true)}
-              onFalseAlarm={onFalseAlarm}
-              saving={saving}
-              after={afterCall}
-              afterHangUp={afterStop}
-              live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
-              cardRef={cardRef}
-              endRef={cardEndRef}
-            />
-            <div className="notes-placeholder" data-testid="notes-saved-hint">
-              {words.notesSaved}
-            </div>
-            <p className="v4-said-label">{t.listening.v4.theySaid}</p>
-            <NotesPanel
-              state={levelState}
-              segments={allSegments}
-              quotes={highlightQuotes}
-              voicesNote={words.notes.voicesNote}
-              times={noteTimesRef.current}
-              startedAt={callStartIso}
-              saveFailed={noteSaveFailed}
-              view="notes"
-            />
-          </>
-        ) : (
-          <>
-          {/* Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same
-              warning card at once, before reconnecting, and it stays if the reconnect fails; the
-              problem card waits under it. It leaves only through "I hung up", "This is a false
-              alarm", or the person ending the call. */}
-          {restoredWarning ? (
-            <AdvicePanel
-              state={levelState}
-              problem={null}
-              notHearing={null}
-              helper={helper}
-              personSet={personSet}
-              stopEmail={stopEmail}
-              showReminder={false}
-              justSaid={justSaid}
-              quiet={false}
-              onSaidIt={onSaidIt}
-              onHungUp={() => void endListening(true)}
-              onFalseAlarm={onFalseAlarm}
-              saving={saving}
-              after={afterCall}
-              afterHangUp={afterStop}
-              live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
-              cardRef={cardRef}
-              endRef={cardEndRef}
-              notesShown={false}
-            />
-          ) : null}
-          {/* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing
-             jumps when it connects): five grey bars pulsing, "Connecting…" and the hint, then
-             the failed card after 15 s or any error. Never claims to hear the call. */}
-          <section
-            className="notes listen-connect-area"
-            data-notes
-            aria-label={words.notes.label}
-            data-testid="listen-connect-area"
-          >
-            {connecting ? (
-              <div
-                className="listen-connect"
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-                data-testid="listen-connecting"
-              >
-                <ConnectBars className="listen-connect-bars" testId="connecting-bars" />
-                <p className="listen-connect-line">{words.connecting.line}</p>
-                <p className="listen-connect-hint" data-testid="connecting-hint">
-                  {connectSlow ? words.connecting.slow : words.connecting.hint}
-                </p>
-              </div>
-            ) : (
-              /* Item 9 (board Missing-D frame 12): white card with a 2px ink edge; Try again is
-                 full width below the card and Go back is an outline pill under it. */
-              <div className="listen-connect-failed-wrap">
-                <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
-                  <h2 className="problem-title">
-                    <span>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</span>
-                  </h2>
-                  <p className="problem-text">{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
-                </div>
-                <button
-                  ref={retryButtonRef}
-                  type="button"
-                  className="connect-try-again"
-                  onClick={() => void retryConnect()}
-                  disabled={connectRetrying}
-                  aria-busy={connectRetrying ? "true" : undefined}
-                  data-testid="connect-try-again"
-                >
-                  {connectRetrying ? words.connecting.tryingAgain : words.connecting.tryAgain}
-                </button>
-                {/* Designer on PR 529: Close in the failed bar is the way out. Go back stays only
-                    where that Close is not shown, including a failed reconnect under a warning. */}
-                {connectFailed && !connectRetrying && !restoredWarning ? null : (
-                  <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
-                    {words.connecting.goBack}
-                  </button>
-                )}
-              </div>
-            )}
-            {/* The notes box can shrink and clip its end; this line is the real end More below watches. */}
-            <span ref={connectEndRef} className="v4-card-end" aria-hidden="true" />
-          </section>
-          </>
-        )}
-        {justConnected ? (
-          <div className="listen-connect-leaving" aria-hidden="true" data-testid="listen-connect-leaving">
-            <ConnectBars className="listen-connect-bars is-connected" />
-          </div>
-        ) : null}
-      </div>
-      {cardShown && (levelState.level !== "stop" || restoredWarning || barFit !== "fits") ? (
-        <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
-          {restoredWarning ? (
-            /* Issue 382: under a restored warning the connecting/problem card is the last thing
-               in the body; "More below" points at its end. */
-            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} />
-          ) : levelState.level !== "stop" ? (
-            <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
-          ) : barFit === "pinned" ? (
-            <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
+    <div className="listening v5-listening" ref={rootRef} {...actionGuard} data-short-stop={shortStop ? "true" : undefined} data-v5-screen="" data-level={levelState.level}
+      data-reminder="off" data-say-this={reminderShowing ? "on" : undefined} data-problem={problemShowing ? "on" : "off"}
+      data-quiet-card={quietCard ? "on" : "off"} data-mic={micStopped ? "stopped" : "on"} data-stopped={stopped ? "on" : "off"}
+      data-connecting={connecting ? "true" : undefined} data-connect-failed={connectFailed ? "true" : undefined}
+      data-just-connected={justConnected ? "true" : undefined} data-testid="listening">
+      <h1 className="visually-hidden">{callEnded ? t.listening.v5.callEnded : connectRetrying || connectPhase==="connecting" ? (restoredWarning || everConnectedRef.current ? t.listening.v5.reconnecting : t.listening.connecting.line) : notHearing || connectPhase==="failed" ? t.listening.v4.notListening : t.topBar.spokenListening}</h1>
+      <div className="listening-body v5-listening-body" data-listening-body ref={bodyRef}>
+        <div className="v5-status-column">
+          <div className="v5-status-scroll" ref={statusScrollRef}>
+          {showStatus ? (
+            <AdvicePanel state={levelState} problem={listeningProblem} notHearing={recovery} warningQuiet={hearing === "quiet"}
+              checkRecovery={!callEnded && problemNow?.kind === "d" && !notHearing && problemSourceRef.current === "check" ? { busy: !!problemNow.busy, onTryAgain: problemNow.onTryAgain } : null}
+              personSet={personSet} stopEmail={stopEmail} showReminder={reminderShowing} justSaid={justSaid} quiet={quietCard}
+              checking={checking} notChecking={notChecking} onFalseAlarm={onFalseAlarm} saving={saving} after={afterCall} afterHangUp={afterStop} pendingExit={pendingExit}
+              stopActions={shortStop && callHelper ? <div className="v5-call-actions v5-stop-actions v5-short-stop-actions">{callHelper}</div> : undefined}
+              lateTrust={(shortLateStop || lateSummaryInCard || (wideCall || sideRail) && afterStop) && !callHelper} lateSummary={(shortLateStop && callHelper) || lateSummaryInCard ? showSummary : undefined} />
           ) : (
-            <MoreBelow key={`${cardName}-page`} target={barRef} />
+            <>
+              {connecting ? (
+                <Card tone="plain" className="listen-connect" role="status" aria-live="polite" aria-busy="true" data-testid="listen-connecting">
+                  <h2>{words.connecting.title}</h2>
+                  <p data-testid="connecting-hint">{connectSlow ? words.connecting.slow : words.connecting.hint}</p>
+                  {!isDemo && <p className="v5-call-small" data-testid="connecting-tell-them">{words.connecting.tellThem}</p>}
+                </Card>
+              ) : (
+                <Card tone="plain" className="problem-card" data-testid="listen-connect-failed">
+                  <h2>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</h2>
+                  <p>{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
+                </Card>
+              )}
+            </>
           )}
+          {wakeTip && <p className="v5-call-small wake-tip" data-testid="wake-tip">{words.wakeTip}</p>}
+          </div>
+          {wideCall && moreBelowCue}
         </div>
-      ) : null}
-      {/* Owner (issues 250, 465): the words as they are spoken, above the bottom bar. */}
-      {liveShown ? <LiveWords place="bar" segments={allSegments} muted={notHearing} /> : null}
-      {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
-          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). After a failed
-          connect the bar stays at every height: Not listening and Close, or Connecting and Cancel
-          while Try again runs. */}
-      {/* Issue 382: with a restored warning the warning's own bar shows while reconnecting and
-          after a failed reconnect (STOP: I hung up + Call Sarah; Be careful: the status bar with
-          Stop), the same as when connected. */}
-      {(restoredWarning ? stopChip || bottomBar : connectFailed || bottomBar || (connected && stopChip) || afterCall || afterStop) ? (
-        connected || restoredWarning ? (
-          afterStop ? (
-            /* Designer, PR 507: after-call STOP. See the summary, then Call. No automatic move. */
-            <div
-              key="after-stop-bar"
-              ref={barRef}
-              className="listen-bar v4-stop-bar"
-              data-testid="listen-bar"
-              data-after-hangup={personSet && helper?.phone ? "helper" : "trust"}
-            >
-              {personSet && helper?.phone ? (
-                <>
-                  <button
-                    type="button"
-                    className="v4-bar-secondary"
-                    data-testid="after-see"
-                    onClick={openAfterStopSummary}
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
-                  </button>
-                  <a
-                    className="v4-bar-primary"
-                    href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
-                    data-testid="stop-call"
-                  >
-                    <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
-                  </a>
-                </>
-              ) : (
-                <>
-                  <span className="v4-after-stop-trust" data-testid="stop-call-trust">{a.stop.callSomeone}</span>
-                  <button
-                    type="button"
-                    className="v4-bar-secondary v4-bar-hug"
-                    data-testid="after-see"
-                    onClick={openAfterStopSummary}
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
-                  </button>
-                </>
-              )}
-            </div>
-          ) : afterCall ? (
-            /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
-            <div key="after-bar" ref={afterBarRef} className="listen-bar v4-after-bar" data-testid="listen-bar">
-              {afterCall.waiting ? null : afterCall.held || afterCall.opening ? (
-                <button
-                  key="after-see"
-                  type="button"
-                  className="v4-bar-primary"
-                  onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
-                  disabled={afterCall.opening}
-                  data-testid="after-see"
-                >
-                  <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    key="after-stay"
-                    type="button"
-                    className="v4-bar-outline"
-                    onClick={() => {
-                      // N11: ignore the second tap of a double tap on I hung up (600ms window).
-                      if (Date.now() - afterShownAtRef.current < 600) return;
-                      setAfterCall((a) => (a ? { ...a, held: true } : a));
-                    }}
-                    data-testid="after-stay"
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.stayHere}</span>
-                  </button>
-                  <button
-                    key="after-open"
-                    type="button"
-                    className="v4-bar-primary"
-                    onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
-                    data-testid="after-open"
-                  >
-                    <span className="v4-action-label">{t.listening.v4.after.openNow}</span>
-                  </button>
-                </>
-              )}
-            </div>
-          ) : stopChip ? (
-            /* V4-4: on STOP the bottom bar swaps Stop for I hung up (olive) and Call <name>
-               (outline), half width each; with no trusted person set I hung up goes full width. */
-            <div key="stop-bar" ref={barRef} className="listen-bar v4-stop-bar" data-testid="listen-bar">
-              <button
-                key="i-hung-up"
-                type="button"
-                className="v4-bar-primary"
-                onClick={() => void endListening(true)}
-                disabled={saving}
-                data-testid="i-hung-up"
-              >
-                <span className="v4-action-label">{saving ? a.stop.saving : a.stop.hungUp}</span>
-              </button>
-              {personSet && helper?.phone ? (
-                <a
-                  className="v4-bar-outline"
-                  href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
-                  data-testid="stop-call"
-                >
-                  <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
-                </a>
-              ) : null}
-            </div>
-          ) : (
-          <div ref={barRef} className="listen-bar" data-testid="listen-bar">
-            {calmChip ? (
-              <span className="bar-status" data-testid="bar-status">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M5 12l5 5 9-10" />
-                </svg>
-                {a.calm.title.short}
-              </span>
-            ) : checkingChip ? (
-              <span className="bar-status bar-status-checking" data-testid="bar-status">
-                {t.listening.v4.checking}
-              </span>
-            ) : notCheckingChip ? (
-              <span className="bar-status bar-status-off" data-testid="bar-status">
-                <NotHearingMark className="bar-status-mark" />
-                {t.listening.v4.notChecking}
-              </span>
-            ) : stopChip ? (
-              <span className="bar-status bar-status-stop" data-testid="bar-status">
-                <span aria-hidden="true">●</span>
-                {t.myCalls.verdict.stop}
-              </span>
-            ) : problemShowing ? (
-              <span className="bar-status bar-status-off" data-testid="bar-status">
-                <NotHearingMark className="bar-status-mark" />
-                {notHearing ? t.listening.v4.notListening : t.listening.v4.notChecking}
-              </span>
-            ) : levelState.level === "careful" ? (
-              <span className="bar-status bar-status-careful" data-testid="bar-status">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 2.5l10.5 18.5H1.5z" fill="currentColor" />
-                  <path d="M12 9.5v5" style={{ stroke: "var(--color-careful-card)" }} strokeWidth="2.6" strokeLinecap="round" />
-                  <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-careful-card)" }} />
-                </svg>
-                {a.careful.title}
-              </span>
-            ) : null}
-            <V4Timer />
-            <button
-              type="button"
-              className={`stop-bottom${levelState.level === "ok" && !problemShowing ? " stop-bottom-secondary" : ""}`}
-              onClick={() => void endListening(false)}
-              disabled={saving}
-              data-testid="stop-listening"
-            >
-              <span className="v4-stop-mark" aria-hidden="true" />
-              {saving ? t.topBar.saving : words.stopButton}
-            </button>
-          </div>
-          )
-        ) : connectFailed && !connectRetrying ? (
-          /* Issue 492: after a failed connect, Not listening and Close. The card keeps Try again. */
-          <div className="listen-bar listen-bar-failed" data-testid="listen-bar">
-            <span className="bar-status bar-status-off" data-testid="bar-status">
-              <NotHearingMark className="bar-status-mark" />
-              {t.listening.v4.notListening}
-            </span>
-            <button
-              type="button"
-              className="v4-bar-secondary v4-bar-hug"
-              onClick={goBack}
-              data-testid="connect-close"
-            >
-              {words.connecting.close}
-            </button>
-          </div>
-        ) : (
-          /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, secondary Cancel pill
-             in the Stop button's place; no timer yet. Try again uses this same bar. */
-          <div className="listen-bar listen-bar-connecting" data-testid="listen-bar">
-            <span className="listen-connect-label" data-testid="connecting-bar-label">
-              {words.connecting.line}
-            </span>
-            <button
-              ref={cancelRef}
-              type="button"
-              className="stop-bottom connect-cancel stop-bottom-secondary"
-              onClick={goBack}
-              data-testid="cancel-connecting"
-            >
-              {words.connecting.cancel}
-            </button>
-          </div>
-        )
-      ) : null}
+        <div className="v5-notes-column">
+          <h2>{words.v5.notesTitle}</h2>
+          <NotesPanel state={levelState} segments={allSegments} quotes={highlightQuotes}
+            voicesNote={words.notes.voicesNote} times={noteTimesRef.current} startedAt={callStartIso} saveFailed={noteSaveFailed} view="notes" visibleProblem={visibleProblem} newestFirst={stopShowing && !wideCall && !sideRail && !phoneLayout} />
+          {liveShown && <LiveWords place="bar" segments={allSegments} muted={notHearing} />}
+        </div>
+      </div>
+      {!wideCall && moreBelowCue}
+      {actionBar}
     </div>
   );
 }

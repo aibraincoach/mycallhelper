@@ -44,7 +44,7 @@ for (const lang of OTHER) {
         const out = sample(l.value as (...args: never[]) => unknown);
         expect(out.trim(), l.key).not.toBe("");
         // A value passed in appears in the sentence.
-        if ((l.value as () => unknown).length && l.key !== "textControls.highContrast") expect(out, l.key).toMatch(/Sarah|10:30|3/);
+        if ((l.value as () => unknown).length) expect(out, l.key).toMatch(/Sarah|10:30|3/);
       }
     }
   });
@@ -153,18 +153,11 @@ test("pickLang: preview first, then a saved offered choice, then an offered brow
 // Issue 344 (owner order Dec 25): no shown line says "Nothing is recorded", in any language.
 // Keys never shown are skipped. The unused allowMicrophone keys were removed for issue 308.
 test("no shown string says nothing is recorded", () => {
-  const SKIP = [
-    "welcome.hero.privacy",
-    "welcome.goodToKnow.sent",
-    "welcome.goodToKnow.storageWide",
-    "welcome.goodToKnow.storagePhone",
-    "welcome.goodToKnow.mistakes",
-  ];
   const BANNED = ["Nothing is recorded", "Rien n'est enregistré", "No se graba nada"];
   const dicts = { en, fr: messages("fr"), es: messages("es") } as const;
   for (const [lang, dict] of Object.entries(dicts)) {
     for (const l of leaves(dict)) {
-      if (l.kind !== "string" || SKIP.includes(l.key)) continue;
+      if (l.kind !== "string") continue;
       for (const phrase of BANNED) expect(l.value as string, `${lang} ${l.key}`).not.toContain(phrase);
     }
   }

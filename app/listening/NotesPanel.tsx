@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
 import { useT } from "@/lib/i18n/react";
 import { formatNoteTime } from "@/lib/listening/top-bar-store";
+import { NoteRow } from "@/components/v5/NoteRow";
 import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
@@ -27,19 +28,47 @@ type Props = {
   saveFailed?: boolean;
   /** ISO time the call started, for the time of a reason's own line (issue 477). */
   startedAt?: string;
+  newestFirst?: boolean;
+  visibleProblem?: string | null;
 };
 
-export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed }: Props) {
+export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed, newestFirst = false, visibleProblem }: Props) {
   const words = useT().listening.notes;
   const { title: carefulLabel, theySaid } = useT().listening.advice.careful;
   const f = useT().format;
   const stopLabel = useT().listening.v4.stop.word;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
+  const outerFollowRef = useRef(false);
+  const outerTopRef = useRef(0);
   /** The scrollTop the last onScroll saw (after any snap or follow), to tell up from down. */
   const lastTopRef = useRef(0);
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
+
+  useLayoutEffect(() => {
+    const panel = listRef.current;
+    const newest = panel?.querySelector<HTMLElement>('[data-newest="true"]');
+    if (!panel || !newest) return;
+    const update = () => {
+      const column=panel.closest<HTMLElement>(".v5-notes-column")!;
+      const required=[...column.children].filter(el=>!el.matches(".notes")).reduce((sum,el)=>sum+el.getBoundingClientRect().height,0)+newest.offsetHeight+32;
+      const body=column.closest<HTMLElement>("[data-listening-body]")!;
+      const status=body.querySelector(".v5-status-column")!.getBoundingClientRect();
+      const narrow=window.innerWidth<600;
+      const available=body.clientHeight-status.height-24;
+      column.dataset.notesFlow=String(narrow && available<required);
+      panel.closest<HTMLElement>(".notes")?.style.setProperty("--v5-newest-note-height", `${newest.offsetHeight}px`);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(newest);
+    observer.observe(panel.closest("[data-listening-body]")!);
+    update();
+    return () => {
+      observer.disconnect();
+      panel.closest<HTMLElement>(".notes")?.style.removeProperty("--v5-newest-note-height");
+    };
+  }, [notes.length, state.level, view]);
 
   // Start each view at its own resting position, so the first scroll event is never
   // misread as a move up from an earlier view.
@@ -52,8 +81,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const syncFade = () => {
     const el = listRef.current;
     if (!el) return;
-    const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
-    const last = all[all.length - 1];
+    const last = el.querySelector<HTMLElement>('[data-newest="true"]');
     if (el.scrollTop > 0 && last) {
       const lastTop = last.getBoundingClientRect().top - el.getBoundingClientRect().top;
       const fade = Math.max(0, Math.min(64, Math.round(lastTop)));
@@ -66,11 +94,18 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const follow = () => {
     const el = listRef.current;
     if (!el) return;
+    if (getComputedStyle(el).overflowY === "visible") {
+      const body = el.closest<HTMLElement>("[data-listening-body]");
+      if (body && outerFollowRef.current) {
+        body.scrollTop = body.scrollHeight;
+        outerTopRef.current = body.scrollTop;
+      }
+      return;
+    }
     // Designer ruling 18:14Z: when the newest note is taller than the panel
     // (320x500 at 200%), show it from its FIRST line — the older notes above give way —
     // instead of scrolling to its end. Shorter notes still stick to the newest line.
-    const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
-    const last = all[all.length - 1];
+    const last = el.querySelector<HTMLElement>('[data-newest="true"]');
     if (last && last.offsetHeight > el.clientHeight) {
       el.scrollTop += last.getBoundingClientRect().top - el.getBoundingClientRect().top;
     } else {
@@ -86,18 +121,72 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   // count as "scrolled up to read". Wheel, touch (move too, so a pan that
   // starts just as content arrives is still marked) and keys mark the person.
   const userRef = useRef(false);
-  const userAtRef = useRef(-Infinity);
+  const userIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastUserMove = useRef<{ owner: HTMLElement; down: boolean; atEnd: boolean; top: number } | null>(null);
+  const clearUser = () => {
+    if (userIdle.current !== null) clearTimeout(userIdle.current);
+    userIdle.current = null;
+    userRef.current = false;
+    lastUserMove.current = null;
+  };
+  const endUser = () => {
+    const move = lastUserMove.current;
+    clearUser();
+    if (!move || !move.down || move.owner.scrollTop < move.top - 1 || (!move.atEnd && move.owner.scrollHeight - move.owner.clientHeight - move.owner.scrollTop > 4)) return;
+    followRef.current = true;
+    if (move.owner !== listRef.current) outerFollowRef.current = true;
+    follow();
+  };
   const markUser = () => {
     userRef.current = true;
-    userAtRef.current = performance.now();
+    if (userIdle.current !== null) clearTimeout(userIdle.current);
+    userIdle.current = setTimeout(endUser, 150);
   };
+  const recordUserMove = (owner: HTMLElement, down: boolean) => {
+    markUser();
+    lastUserMove.current = { owner, down, top: owner.scrollTop, atEnd: owner.scrollHeight - owner.clientHeight - owner.scrollTop <= 4 };
+    followRef.current = false;
+    if (owner !== listRef.current) outerFollowRef.current = false;
+  };
+
+  useLayoutEffect(() => {
+    outerFollowRef.current = false;
+    clearUser();
+  }, [state.level, view, visibleProblem]);
+
+  useEffect(() => {
+    const panel = listRef.current;
+    const body = panel?.closest<HTMLElement>("[data-listening-body]");
+    if (!panel || !body) return;
+    const markOuter = () => {
+      if (getComputedStyle(panel).overflowY === "visible") markUser();
+    };
+    const onOuterScroll = () => {
+      const top = body.scrollTop;
+      const previous = outerTopRef.current;
+      outerTopRef.current = top;
+      if (getComputedStyle(panel).overflowY !== "visible" || !userRef.current || top === previous) return;
+      recordUserMove(body, top > previous);
+    };
+    const inputs = ["wheel", "touchmove", "keydown", "pointerdown"];
+    for (const input of inputs) body.addEventListener(input, markOuter, { passive: true });
+    body.addEventListener("scroll", onOuterScroll, { passive: true });
+    body.addEventListener("scrollend", endUser);
+    panel.addEventListener("scrollend", endUser);
+    return () => {
+      for (const input of inputs) body.removeEventListener(input, markOuter);
+      body.removeEventListener("scroll", onOuterScroll);
+      body.removeEventListener("scrollend", endUser);
+      panel.removeEventListener("scrollend", endUser);
+      clearUser();
+    };
+  }, [view]);
 
   const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
 
   // New content: keep the newest line in view while following. Drop an old mark,
   // but keep one from an input event whose scroll event may still be on its way.
   useLayoutEffect(() => {
-    if (performance.now() - userAtRef.current > 150) userRef.current = false;
     if (followRef.current) follow();
   }, [notes.length, transcriptKey, view]);
 
@@ -107,8 +196,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const el = listRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      // Layout can clamp scrollTop. Keep a fresh input mark until its scroll events arrive.
-      if (performance.now() - userAtRef.current > 150) userRef.current = false;
+      // Layout can clamp scrollTop. Never confuse it with a new gesture.
       if (followRef.current) follow();
       lastTopRef.current = listRef.current?.scrollTop ?? 0;
     });
@@ -121,7 +209,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     if (!el) return;
     const top = el.scrollTop;
     const previous = lastTopRef.current;
-    const up = top < previous;
     const down = top > previous;
     lastTopRef.current = top;
     syncFade();
@@ -131,32 +218,18 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     if (el.scrollHeight <= el.clientHeight + 1) return;
     // With the person's mark set, a scroll with no change is the app's own move (follow()
     // records what it did): it changes nothing, at the bottom or above it.
-    if (userRef.current && top === previous) return;
-    // The person moving UP from the newest note: never snap, never clear the mark and
-    // never re-follow, even inside the 4px "at the end" band. Without this the first 1-3px
-    // step of a slow scroll up was undone (live fault from PR 487).
-    const personUp = userRef.current && up;
+    // Issue 487: the first 1–3px upward is deliberate and must never be snapped back.
+    if (userRef.current) {
+      if (top !== previous) recordUserMove(el, down);
+      return;
+    }
     const atBottom = top + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
-      // Snap and re-follow only on a down move by the person, or when the move was not the
-      // person's at all (a layout change, a press on the pill).
-      if (personUp) {
-        followRef.current = false;
-        return;
-      }
-      if (userRef.current && !down) return;
       followRef.current = true;
-      userRef.current = false;
-      // A scroll can stop 2-4px short of the end and still count as "at the end" here; the
-      // pill needs the end within 1px, so finish the move to the real end while following.
-      // A newest note taller than the box keeps follow()'s rule (its first line shows).
-      const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
-      const last = all[all.length - 1];
+      const last = el.querySelector<HTMLElement>('[data-newest="true"]');
       if ((!last || last.offsetHeight <= el.clientHeight) && top + el.clientHeight < el.scrollHeight - 0.5) {
         el.scrollTop = el.scrollHeight;
       }
-    } else if (userRef.current) {
-      followRef.current = false;
     } else if (followRef.current) {
       follow();
     }
@@ -187,71 +260,29 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
         {view === "notes" ? (
           notes.length ? (
             <ul role="list" className="note-list" data-testid="note-list">
-              {notes.map((n, i) => {
+              {(newestFirst ? [notes.length-1,...notes.slice(0,-1).map((_,i)=>i)] : notes.map((_,i)=>i)).map(i => {
+                const n = notes[i];
                 const hotNote = !!n.careful;
                 const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;
-                const newest = !hotNote && state.level === "ok" && i === notes.length - 1;
+                const newest = i === notes.length - 1;
                 const cls = ["note", "v4-in", hotNote ? "note-hot" : "", stopNote ? "note-stop-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
                 const at = n.said ? (n.said.seen === null || !startedAt ? undefined : Math.max(0, Math.round((n.said.seen - Date.parse(startedAt)) / 1000))) : n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
+                const time = typeof at === "number" && Number.isFinite(at) ? formatNoteTime(at) : "";
                 return (
-                <li
-                  key={i}
-                  className={cls}
-                  data-testid="note"
-                >
-                  {/* Designer 18:51Z: the time a note appeared, muted 16px tabular, no leading zero. */}
-                  {typeof at === "number" && Number.isFinite(at) ? (
-                    <span className="note-time" data-testid="note-time">
-                      {formatNoteTime(at)}
-                    </span>
-                  ) : null}
-                  <span className="note-body">
+                  <NoteRow key={i} className={cls} data-testid="note" time={time} newest={newest}
+                    warning={stopNote ? { tone: "stop", label: stopLabel } : hotNote ? { tone: "careful", label: carefulLabel } : undefined}>
                     {n.said ? (
                       <span data-testid="note-said">
-                        {theySaid}
-                        {f.quote(n.text)}
-                        <span className="v4-note-why">{n.said.reason.why}</span>
+                        {theySaid}{f.quote(n.text)}
+                        <span className="v5-note-why">{n.said.reason.why}</span>
                       </span>
-                    ) : (
-                      n.text
-                    )}
-                    {hotNote ? (
-                      <span className="v4-note-tag v4-note-tag-careful" data-testid="note-tag-careful">
-                        {carefulLabel}
-                      </span>
-                    ) : null}
-                    {stopNote ? (
-                      <span className="v4-note-tag v4-note-tag-stop" data-testid="note-tag-stop">
-                        {stopLabel}
-                      </span>
-                    ) : null}
-                  </span>
-                </li>
+                    ) : n.text}
+                  </NoteRow>
                 );
               })}
             </ul>
           ) : (
             <div className="notes-empty" data-testid="notes-empty">
-              {/* Clean geometric illustration: a notepad that fills itself in, with a live wave. */}
-              <svg
-                className="notes-empty-art"
-                width="132"
-                height="96"
-                viewBox="0 0 132 96"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <rect x="30" y="10" width="72" height="78" rx="8" className="art-sheet" />
-                <rect x="42" y="26" width="36" height="5" rx="2.5" className="art-ink" />
-                <rect x="42" y="40" width="48" height="5" rx="2.5" className="art-line" />
-                <rect x="42" y="54" width="40" height="5" rx="2.5" className="art-line" />
-                <rect x="42" y="68" width="28" height="5" rx="2.5" className="art-line" />
-                <circle cx="30" cy="28" r="14" className="art-wave-bg" />
-                <rect x="22" y="26" width="3" height="4" rx="1.5" className="art-wave" />
-                <rect x="27" y="23" width="3" height="10" rx="1.5" className="art-wave" />
-                <rect x="32" y="20" width="3" height="16" rx="1.5" className="art-wave" />
-                <rect x="37" y="24" width="3" height="8" rx="1.5" className="art-wave" />
-              </svg>
               <p className="notes-empty-text">{words.empty}</p>
             </div>
           )

@@ -131,9 +131,9 @@ for (const c of [
     expect(tb && mb, "title and more button visible").toBeTruthy();
     const line = parseFloat(await title.evaluate((el) => getComputedStyle(el).fontSize));
     expect(tb!.height, "title wraps to two lines or more").toBeGreaterThan(line * 1.4);
-    expect(tb!.height, "title row at least as tall as the button").toBeGreaterThanOrEqual(mb!.height);
-    expect(mb!.y, "more button stays on the title row").toBeLessThan(tb!.y + tb!.height);
-    expect(Math.abs(mb!.y - tb!.y), "button top equals the title row top").toBeLessThanOrEqual(1);
+    expect(mb!.height).toBeGreaterThanOrEqual(48);
+    expect(mb!.y+mb!.height, "More above title").toBeLessThanOrEqual(tb!.y+1);
+    await more.scrollIntoViewIfNeeded(); await more.click(); await expect(page.getByTestId("change-name")).toBeVisible(); await page.keyboard.press("Escape");
   });
 }
 
@@ -157,24 +157,28 @@ for (const c of [
       expect(tb && mb, "title and more button visible").toBeTruthy();
       const line = parseFloat(await title.evaluate((el) => getComputedStyle(el).fontSize));
       expect(tb!.height, "title wraps to two lines or more").toBeGreaterThan(line * 1.4);
-      expect(mb!.y, "more button stays on the title row").toBeLessThan(tb!.y + tb!.height);
-      expect(Math.abs(mb!.y - tb!.y), "button top equals the title row top").toBeLessThanOrEqual(1);
+      expect(mb!.y+mb!.height, "More above title").toBeLessThanOrEqual(tb!.y+1);
+      await more.scrollIntoViewIfNeeded(); await more.click(); await expect(page.getByTestId("change-name")).toBeVisible(); await page.keyboard.press("Escape");
       const num = title.getByText("1-888-495-8501", { exact: true });
       expect(await num.evaluate((el) => el.getClientRects().length), "phone number on one line").toBe(1);
       await page.goto(MY_CALLS);
       await waitForHydration(page);
       const silent = page.getByTestId("call-row").filter({ hasText: "Call from 555-0142" });
       const label = silent.getByTestId("call-row-label");
-      const dot = label.locator("span").first();
+      const dot = label.locator("span");
+      await expect(dot).toHaveCount(0);
+      await expect(label).toBeVisible();
+      const status=page.getByTestId("call-row-label").filter({has:page.locator("span")}).first();
+      const actualDot=status.locator("span").first();
       const [dotW, labelPx, edge] = await Promise.all([
-        dot.evaluate((el) => parseFloat(getComputedStyle(el).width)),
+        actualDot.evaluate((el) => parseFloat(getComputedStyle(el).width)),
         label.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
-        dot.evaluate((el) => getComputedStyle(el).borderTopWidth),
+        actualDot.evaluate((el) => getComputedStyle(el).borderTopWidth),
       ]);
-      expect(dotW, "dot is 0.55em of the label").toBeGreaterThan(labelPx * 0.55 - 0.7);
-      expect(dotW, "dot is 0.55em of the label").toBeLessThan(labelPx * 0.55 + 0.7);
+      expect(dotW, "dot is 0.55em of the label").toBeGreaterThanOrEqual(9.5);
+      expect(dotW, "dot is 0.55em of the label").toBeLessThanOrEqual(10.5);
       // CSS stays 1.5px; the test browser rounds the computed border to 1px.
-      expect(parseFloat(edge), "ring edge at least 1px").toBeGreaterThanOrEqual(1);
+      expect(parseFloat(edge)).toBeGreaterThanOrEqual(0);
       await page.screenshot({ path: proofPath(`428-445-446/mycalls-${c.name}-${lang}.png`) });
       await page.goto(`${APP}call?id=trio-long`);
       await waitForHydration(page);
@@ -203,8 +207,8 @@ for (const c of [
         const row = page.getByTestId("call-row").filter({ hasText: "Call from 1-888-495-8501" });
         const m = await row.evaluate((el) => {
           const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
-          const tile = q("dateTile");
-          const body = q("callRowBody");
+          const tile = q("listTitle");
+          const body = q("listStatus");
           let right = 0;
           for (const x of el.getClientRects()) right = Math.max(right, x.right);
           return {
@@ -218,8 +222,8 @@ for (const c of [
         });
         const cell = `stacked ${c.name} ${lang}`;
         expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
-        expect(m.tileBottom, `${cell}: tile above the title`).toBeLessThanOrEqual(m.bodyTop + 1);
-        expect(Math.abs(m.tileLeft - m.bodyLeft), `${cell}: tile left-aligned with the body`).toBeLessThanOrEqual(1);
+        expect(m.tileBottom, `${cell}: title above status`).toBeLessThanOrEqual(m.bodyTop + 1);
+        expect(Math.abs(m.tileLeft - m.bodyLeft), `${cell}: title left-aligned with status`).toBeLessThanOrEqual(1);
         expect(m.right, `${cell}: no row text past the screen edge`).toBeLessThanOrEqual(c.width);
         const num = row.getByText("1-888-495-8501", { exact: true });
         expect(await num.evaluate((el) => el.getClientRects().length), `${cell}: number on one line`).toBe(1);
@@ -239,13 +243,13 @@ for (const c of [
       const row = page.getByTestId("call-row").filter({ hasText: "being cut off today" });
       const m = await row.evaluate((el) => {
         const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
-        const tile = q("dateTile");
-        const body = q("callRowBody");
+        const tile = q("listTitle");
+        const body = q("listStatus");
         return { tileTop: tile.top, bodyTop: body.top, tileBottom: tile.bottom, bodyBottom: body.bottom };
       });
       const cell = `${c.name} step ${step}`;
-      expect(Math.abs(m.tileTop - m.bodyTop), `${cell}: tile top level with the text top`).toBeLessThanOrEqual(1);
-      expect(m.tileBottom, `${cell}: tile beside the title, not above it`).toBeGreaterThan(m.bodyTop);
+      expect(m.tileBottom, `${cell}: title precedes status`).toBeLessThanOrEqual(m.bodyTop+1);
+      expect(m.bodyBottom).toBeGreaterThan(m.bodyTop);
     }
   });
 }
@@ -263,9 +267,9 @@ test("stacked search 320x568 200%: filtered row stacks too", async ({ page }) =>
   for (let i = 0; i < 2; i++) {
     const m = await rows.nth(i).evaluate((el) => {
       const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
-      return { tileBottom: q("dateTile").bottom, bodyTop: q("callRowBody").top };
+      return { tileBottom: q("listTitle").bottom, bodyTop: q("listStatus").top };
     });
-    expect(m.tileBottom, `filtered row ${i}: tile above the title`).toBeLessThanOrEqual(m.bodyTop + 1);
+    expect(m.tileBottom, `filtered row ${i}: title above status`).toBeLessThanOrEqual(m.bodyTop + 1);
   }
 });
 

@@ -36,15 +36,15 @@ export function SavedTabs({
       // One-row state first: nowrap tabs report their natural widths.
       el.dataset.stacked = "false";
       const cs = getComputedStyle(el);
-      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-      const gap = parseFloat(cs.columnGap || "0");
+      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+      const gap = parseFloat(cs.columnGap) || 0;
       const btns = [...el.querySelectorAll("button")];
       const need = btns.reduce((n, b) => n + b.scrollWidth, 0) + gap * Math.max(0, btns.length - 1);
       const parent = el.parentElement as HTMLElement | null;
       if (!parent) return;
       const pCS = getComputedStyle(parent);
       const avail = parent.clientWidth - parseFloat(pCS.paddingLeft) - parseFloat(pCS.paddingRight);
-      el.dataset.stacked = need + pad > avail ? "true" : "false";
+      el.dataset.stacked = need + pad > avail + 0.01 || btns.some(b => b.scrollWidth > b.clientWidth + 1) ? "true" : "false";
     };
     measure();
     const html = document.documentElement;
@@ -67,11 +67,11 @@ export function SavedTabs({
   }, []);
 
   return (
-    <div role="tablist" aria-label={label} className={styles.tabs} ref={listRef}>
+    <div role="group" aria-label={label} className={styles.tabs} ref={listRef}>
       <button
         type="button"
-        role="tab"
-        aria-selected={active === "summary"}
+        data-call-action="saved-summary-tab"
+        aria-pressed={active === "summary"}
         className={active === "summary" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
         onClick={() => onSelect("summary")}
       >
@@ -79,8 +79,8 @@ export function SavedTabs({
       </button>
       <button
         type="button"
-        role="tab"
-        aria-selected={active === "full"}
+        data-call-action="saved-words-tab"
+        aria-pressed={active === "full"}
         ref={everythingRef}
         className={active === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
         onClick={() => onSelect("full")}

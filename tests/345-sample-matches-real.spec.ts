@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import {
@@ -47,6 +48,26 @@ async function seedCall(page: import("@playwright/test").Page, id: string, demo:
     },
     { callId: id, isDemo: demo },
   );
+}
+
+async function trackSummaryScroll(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const events: unknown[] = [];
+    (window as any).__summaryScrollEvents = events;
+    const note = (kind: string, ...details: unknown[]) => events.push({ kind, y: scrollY, details });
+    const scrollTo = window.scrollTo.bind(window);
+    window.scrollTo = ((...args: any[]) => { note("window.scrollTo", ...args); return (scrollTo as any)(...args); }) as typeof window.scrollTo;
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (options) { note("scrollIntoView", this.getAttribute("data-testid") || this.tagName, options); return scrollIntoView.call(this, options); };
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) { note("focus", this.getAttribute("data-testid") || this.tagName, options); return focus.call(this, options); };
+    const router = (window as any).next?.router;
+    if (router) {
+      const replace = router.replace.bind(router);
+      router.replace = (...args: unknown[]) => { note("router.replace", ...args); return replace(...args); };
+    }
+    window.addEventListener("scroll", () => note("scroll event"), { passive: true });
+  });
 }
 
 test.describe("345 saved call titles", () => {
@@ -154,7 +175,7 @@ test.describe("345 back arrow", () => {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByTestId("try-sample-call"));
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -165,8 +186,9 @@ test.describe("345 back arrow", () => {
     await page.goto(`${APP}help`);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByRole("link", { name: "Try a sample call" }).first());
-    const back = page.getByTestId("top-bar-my-calls");
-    await expect(back).toHaveAttribute("aria-label", "Back");
+    const back = page.getByTestId("top-bar-back");
+    await expect(back).toHaveText("‹ Back");
+    await expect(back).toHaveAttribute("href", "/help");
     await back.click();
     await expect(page).toHaveURL(/\/help$/);
   });
@@ -187,7 +209,7 @@ test.describe("345 back arrow", () => {
     await driveToStop(page);
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(APP);
   });
 
@@ -198,7 +220,7 @@ test.describe("345 back arrow", () => {
     await page.goto(APP);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByTestId("welcome-try-sample"));
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(APP);
   });
 
@@ -212,7 +234,7 @@ test.describe("345 back arrow", () => {
     await page.reload();
     await waitForHydration(page);
     // The reload empties the in-memory start, so the arrow falls back.
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -224,7 +246,7 @@ test.describe("345 back arrow", () => {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByTestId("try-sample-call"));
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -234,7 +256,7 @@ test.describe("345 back arrow", () => {
     await seedCall(page, "real-back-1", undefined);
     await page.goto(`${APP}call?id=real-back-1`);
     await waitForHydration(page);
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 });
@@ -293,12 +315,16 @@ test.describe("345 STOP person line on a sample", () => {
     expect(posted, "samples never send the helper email").toBe(0);
   });
 
-  test("after hanging up the sample says Your call while the summary writes", async ({ page }) => {
+  test("after hanging up the sample ends listening and opens the practice page while the summary writes", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await routeChecks(page, sampleReply);
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let posts = 0;
     await page.route("**/api/summary", async (r) => {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      posts++;
+      await held;
       await r.fulfill({
         status: 200,
         contentType: "application/json",
@@ -313,8 +339,19 @@ test.describe("345 STOP person line on a sample", () => {
     await waitScripted(page);
     await driveToStop(page);
     await page.getByTestId("i-hung-up").click();
-    await expect(page.locator(".listen-title")).toHaveText("Your call", { timeout: 10_000 });
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
+    await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("practice-bar")).toContainText("That was a practice call");
+    await expect(page.getByTestId("call-more")).toBeVisible();
+    await expect(page.getByTestId("call-writing")).toHaveText("Writing your summary…");
+    await expect.poll(() => posts).toBe(1);
+    release();
+    await expect(page.getByTestId("call-writing")).toHaveCount(0);
+    await expect(page.getByTestId("call-title")).toHaveText("Sample call");
+    await expect(page.getByTestId("practice-bar")).toBeVisible();
+    expect(posts).toBe(1);
   });
 
   test("with a person who has no email: no person line", async ({ page }) => {
@@ -360,6 +397,7 @@ test.describe("345 STOP person line on a sample", () => {
         await expect(line).toContainText(longName);
         // The whole line shows: scrolled to its start, fully on screen, not
         // clipped, with no sideways scroll.
+        await waitForWarningScrollHold(page);
         await line.evaluate((el) => el.scrollIntoView({ block: "start" }));
         const m = await page.evaluate(() => {
           const r = document.querySelector('[data-testid="stop-email-status"]')!.getBoundingClientRect();
@@ -392,6 +430,7 @@ test.describe("345 STOP person line on a sample", () => {
     await driveToStop(page);
     const line = page.getByTestId("stop-call-trust");
     await expect(line).toHaveText("On a real call, I'd remind you to call someone you trust.");
+    await waitForWarningScrollHold(page);
     await line.evaluate((el) => el.scrollIntoView({ block: "start" }));
     const m = await page.evaluate(() => {
       const r = document.querySelector('[data-testid="stop-call-trust"]')!.getBoundingClientRect();
@@ -420,36 +459,91 @@ test.describe("345 STOP person line on a sample", () => {
       await driveToStop(page);
       await page.getByTestId("i-hung-up").click();
       await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-      // Each part on its own: scroll it into view, then it must sit fully
-      // inside the visible area, uncovered by anything fixed, with no
-      // sideways scroll. A cut-off Start button is an app fault.
-      for (const part of ["practiceLine1", "practiceStart"]) {
-        const m = await page.evaluate((sel) => {
-          const el = document.querySelector(`[data-testid="practice-bar"] [class*="${sel}"]`) as HTMLElement;
-          el.scrollIntoView({ block: "center", inline: "nearest" });
+      // The V5 practice card has a heading and body, with the Start action in
+      // the bottom bar. Each must be reachable whole and uncovered.
+      const parts = [
+        { name: "practice heading", selector: '[data-testid="practice-bar"] h2' },
+        { name: "practice body", selector: '[data-testid="practice-bar"] [data-v5-card] p' },
+        { name: "Start a real call", selector: '[data-call-action="start-real-call"]' },
+      ];
+      for (const part of parts) {
+        await expect(page.locator(part.selector)).toBeVisible();
+        const m = await page.evaluate(async sel => {
+          const el = document.querySelector<HTMLElement>(sel)!;
+          el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
           const r = el.getBoundingClientRect();
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          const hit = document.elementFromPoint(cx, cy);
-          const cover = hit && hit !== el && !el.contains(hit)
-            ? `${(hit as HTMLElement).tagName}.${((hit as HTMLElement).className as string) || ""}`.slice(0, 80)
-            : null;
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const start = document.querySelector<HTMLElement>('[data-call-action="start-real-call"]')!;
+          const dock = start.parentElement!;
+          const dockTop = getComputedStyle(dock).position === "fixed" && start !== el ? dock.getBoundingClientRect().top : innerHeight;
+          const headerBottom = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom;
           return {
-            top: Math.round(r.top),
-            bottom: Math.round(r.bottom),
-            vh: window.innerHeight,
-            cover,
-            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+            top: r.top, bottom: r.bottom, lowerEdge: dockTop, headerBottom,
+            covered: !hit || (hit !== el && !el.contains(hit)),
+            overflowX: document.documentElement.scrollWidth - innerWidth,
           };
-        }, part);
-        const cell = `${size.width}x${size.height} at 200% ${part}`;
-        expect(
-          m.overflowX <= 0 && m.top >= -1 && m.bottom <= m.vh + 1 && m.cover === null,
-          `${cell}: fully on screen and uncovered (top ${m.top}, bottom ${m.bottom} of ${m.vh}, cover ${m.cover}, overflowX ${m.overflowX})`,
-        ).toBe(true);
+        }, part.selector);
+        console.log("V5 practice fit", size.width, part.name, JSON.stringify(m));
+        expect(m.overflowX, `${part.name} no sideways scroll`).toBeLessThanOrEqual(0);
+        expect(m.top, `${part.name} clears top bar`).toBeGreaterThanOrEqual(m.headerBottom - 1);
+        expect(m.bottom, `${part.name} clears bottom bar`).toBeLessThanOrEqual(m.lowerEdge + 1);
+        expect(m.covered, `${part.name} uncovered`).toBe(false);
       }
     }
   });
+
+  test("a held sample summary can arrive while reading the practice body without moving it under the dock", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await stubSample(page);
+    let started = false;
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/summary", async route => { started = true; await held; await route.fallback(); });
+    try {
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      await clearCalls(page);
+      await page.reload();
+      await waitForHydration(page);
+      await wrapDemoReplace(page);
+      await page.getByTestId("try-sample-call").click();
+      await waitScripted(page);
+      await driveToStop(page);
+      await page.getByTestId("i-hung-up").click();
+      await expect(page.getByTestId("call-writing")).toBeVisible({ timeout: 20_000 });
+      await expect.poll(() => started).toBe(true);
+      const body = page.locator('[data-testid="practice-bar"] [data-v5-card] p');
+      await waitForWarningScrollHold(page);
+      await body.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+      await page.evaluate(() => document.fonts.ready);
+      const measure = () => body.evaluate(async el => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const rect = el.getBoundingClientRect();
+        const dock = document.querySelector('[data-call-action="start-real-call"]')!.parentElement!.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return { top: rect.top, bottom: rect.bottom, dock: dock.top, scroll: window.scrollY, uncovered: !!hit && (hit === el || el.contains(hit)) };
+      });
+      const before = await measure();
+      expect(before.scroll).toBeGreaterThan(0);
+      await expect(page).toHaveURL(/writing=1/);
+      await trackSummaryScroll(page);
+      expect(before.bottom).toBeLessThanOrEqual(before.dock);
+      expect(before.uncovered).toBe(true);
+      release();
+      await expect(page.getByTestId("call-writing")).toHaveCount(0);
+      await expect(page).toHaveURL(/\/call\?id=[^&]+$/);
+      const after = await measure();
+      const events = await page.evaluate(() => (window as any).__summaryScrollEvents);
+      console.log("V5 practice body across actual summary arrival and address replacement", JSON.stringify({ before, after, events }));
+      expect(after.bottom).toBeLessThanOrEqual(after.dock);
+      expect(after.uncovered).toBe(true);
+      expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(1);
+      expect(after.scroll).toBe(before.scroll);
+    } finally { release(); }
+  });
+
 });
 
 test.describe("345 real beside sample, English only", () => {
@@ -504,4 +598,47 @@ test.describe("345 real beside sample, English only", () => {
     await waitForHydration(page);
   });
 
+});
+
+
+test("a held real summary preserves the reader's scroll through writing address replacement", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as any).__myCallHelperDb;
+    await db.putCall({ id: "held-real-scroll", title: "Call from the bank", startTime: new Date().toISOString(), length: 60, about: [],
+      notes: ["A caller asked for a code."], fullText: "A caller asked for a code.", verdict: "stop", checked: true,
+      reasons: [{ quote: "A caller asked for a code.", why: "A real bank never asks for it." }], todoStates: {}, falseAlarm: false, hungUp: true });
+  });
+  let release!: () => void;
+  let started = false;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/summary", async route => {
+    started = true; await held;
+    await route.fulfill({ json: { ok: true, title: "Call from the bank", about: [], verdict: "stop", reasons: [], todo: [] } });
+  });
+  try {
+    await page.goto(`${APP}call?id=held-real-scroll&writing=1`);
+    await expect(page.getByTestId("call-writing")).toBeVisible();
+    await expect.poll(() => started).toBe(true);
+    const title = page.getByTestId("call-title");
+    await title.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+    const measure = () => title.evaluate(async el => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      return { scroll: window.scrollY, top: el.getBoundingClientRect().top };
+    });
+    const before = await measure();
+    expect(before.scroll).toBeGreaterThan(0);
+    await trackSummaryScroll(page);
+    release();
+    await expect(page.getByTestId("call-writing")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/call\?id=held-real-scroll$/);
+    const after = await measure();
+    const events = await page.evaluate(() => (window as any).__summaryScrollEvents);
+    console.log("V5 real summary address replacement", JSON.stringify({ before, after, events }));
+    expect(after.scroll).toBe(before.scroll);
+    expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(1);
+  } finally { release(); }
 });

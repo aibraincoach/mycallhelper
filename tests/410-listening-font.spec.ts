@@ -22,7 +22,7 @@ test("app font declarations use the self-hosted font tokens", () => {
     const css = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const rule of css.matchAll(/(?:^|[;{])\s*font(?:-family)?\s*:\s*([^;}]+)/gim)) {
       if (/\b(?:Atkinson Hyperlegible(?: Next)?|Literata)\b/i.test(rule[1])) {
-        hits.push(`${file}: ${rule[1].trim()}`);
+        if (!(file === "app/globals.css" && rule[1].trim() === '"Atkinson Hyperlegible Next"')) hits.push(`${file}: ${rule[1].trim()}`);
       }
     }
   }
@@ -64,13 +64,13 @@ async function checkRenderedFonts(page: Page, cell: string) {
     for (const [index, word] of words.entries()) {
       const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector: `[data-font-probe="${index}"]` });
       const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
-      const appFonts = fonts.filter((font) => font.isCustomFont && /^(Atkinson Hyperlegible Next|Literata|Inter)\b/.test(font.familyName));
+      const appFonts = fonts.filter((font) => font.isCustomFont && /^Atkinson Hyperlegible Next\b/.test(font.familyName));
       const fallback = fonts.filter((font) => !appFonts.includes(font));
       // The down-arrow in the More below pill is outside Atkinson's Latin subset.
       // Its single DejaVu glyph is allowed only in this actual pill; every word still uses a web font.
       const arrowOnly = word.pillArrow && fallback.length === 1 && fallback[0].familyName === "DejaVu Sans" && fallback[0].glyphCount === 1;
-      const titleFont = !word.title || appFonts.some((font) => font.familyName === "Literata");
-      const lettersUseBodyFace = !/\p{L}/u.test(word.text) || appFonts.some((font) => /^(Atkinson Hyperlegible Next|Literata)\b/.test(font.familyName));
+      const titleFont = !word.title || appFonts.some((font) => font.familyName === "Atkinson Hyperlegible Next");
+      const lettersUseBodyFace = !/\p{L}/u.test(word.text) || appFonts.some((font) => /^Atkinson Hyperlegible Next\b/.test(font.familyName));
       if (!appFonts.length || !titleFont || !lettersUseBodyFace || (fallback.length > 0 && !arrowOnly)) {
         faults.push(`${word.text}: ${fonts.map((font) => `${font.familyName} (${font.glyphCount} glyphs${font.isCustomFont ? ", web font" : ""})`).join(", ") || "no rendered font"}`);
       }
@@ -93,7 +93,7 @@ for (const lang of ["en", "fr", "es"] as const) {
       await routeChecks(page, (text) => {
         const reply = sampleReply(text);
         if (state === "careful-own-line" && reply.level === "careful") {
-          return { ...reply, reasons: [...(reply.reasons ?? []), { quote: "keep this secret from your family", why: "A trustworthy caller will not ask you to hide the call." }] };
+          return { ...reply, reasons: [{ quote: "keep this secret from your family", why: "A trustworthy caller will not ask you to hide the call." }] };
         }
         return reply;
       });
@@ -110,6 +110,7 @@ for (const lang of ["en", "fr", "es"] as const) {
           if (state === "connection-failed") return route.abort();
           // Keep the fake SDP request pending so Connecting stays on screen.
         });
+        await waitForHydration(page);
         await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
         await page.goto(`${APP}listening`);
         card = state === "connecting" ? "listen-connecting" : "listen-connect-failed";
@@ -125,7 +126,7 @@ for (const lang of ["en", "fr", "es"] as const) {
           if (state === "careful-own-line") await say(page, "You must keep this secret from your family.");
           await say(page, SAMPLE_LINES[1]);
           card = "status-careful";
-          if (state === "careful-own-line") await expect(page.locator(".v4-note-why")).toHaveText("A trustworthy caller will not ask you to hide the call.");
+          if (state === "careful-own-line") await expect(page.locator(".reason-why")).toHaveText("A trustworthy caller will not ask you to hide the call.");
         } else if (state === "stop" || state === "after-call") {
           await say(page, SAMPLE_LINES[4]);
           card = "status-stop";

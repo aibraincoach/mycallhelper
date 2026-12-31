@@ -1,3 +1,5 @@
+import { waitForWarningScrollHold } from "./helpers";
+import { settledCallPress } from "./listening-script";
 import type { Page } from "@playwright/test";
 import type { CallRecord } from "../lib/db";
 import { expect, test } from "./fixtures";
@@ -104,7 +106,7 @@ async function expectSaveWarning(page: Page, fontSize: string) {
   await expect(page.getByTestId("listen-bar").getByText(saveWarning, { exact: true })).toHaveCount(0);
   await expect(line).toHaveCSS("font-size", fontSize);
   await expect(line).toHaveCSS("font-weight", "400");
-  await expect(line).toHaveCSS("color", "rgb(74, 75, 70)");
+  await expect(line).toHaveCSS("color", "rgb(28, 27, 24)");
   expect(await line.evaluate((el) => getComputedStyle(el).fontFamily.toLowerCase())).toContain("atkinson");
   return line;
 }
@@ -117,10 +119,10 @@ test("334 a failed note save shows the muted notes line until a later note is sa
   await say(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note").filter({ hasText: SAMPLE_NOTES[0] })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __noteWriteFailures: number }).__noteWriteFailures)).toBeGreaterThan(0);
-  const line = await expectSaveWarning(page, "15px");
+  const line = await expectSaveWarning(page, "17px");
   await expect(page.getByTestId("advice").getByText(saveWarning, { exact: true })).toHaveCount(0);
   const position = await line.evaluate((el) => {
-    const label = document.querySelector(".v4-said-label")!.getBoundingClientRect();
+    const label = document.querySelector(".v5-notes-column > h2")!.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return { gap: r.top - label.bottom, width: document.documentElement.scrollWidth };
   });
@@ -149,15 +151,16 @@ test("334 on a narrow phone at 200% the save line stays below STOP in the notes"
   await say(page, SAMPLE_LINES[4]);
   const warning = page.getByTestId("status-stop");
   await expect(warning).toBeVisible();
-  const line = await expectSaveWarning(page, "30px");
+  const line = await expectSaveWarning(page, "34px");
   await expect(warning.getByText(saveWarning, { exact: true })).toHaveCount(0);
   await expect(warning.getByText("STOP", { exact: true })).toBeInViewport();
   await expect(warning).toHaveCSS("opacity", "1");
   await page.screenshot({ path: proofPath("334-save-failure-stop-top-320x568-200.png") });
+  await waitForWarningScrollHold(page);
   await line.scrollIntoViewIfNeeded();
   const layout = await line.evaluate((el) => {
     const warning = document.querySelector('[data-testid="status-stop"]')!.getBoundingClientRect();
-    const label = document.querySelector(".v4-said-label")!.getBoundingClientRect();
+    const label = document.querySelector(".v5-notes-column > h2")!.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return {
       afterCard: r.top - warning.bottom,
@@ -244,11 +247,11 @@ for (const afterHangup of [false, true]) {
     });
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
+    await expect(page.getByTestId("tip-card")).toContainText("No warning signs");
     await hangCallReads(page);
     await say(page, SAMPLE_LINES[4]);
     if (afterHangup) {
-      await page.getByTestId("stop-listening").click();
+      await settledCallPress(page.getByTestId("stop-listening"));
       await expect(page.getByTestId("after-card")).toBeVisible();
       release();
     }
@@ -297,9 +300,9 @@ test("334 a STOP email keeps a quote verified against a partial that was later r
     await db.setHelper(helper);
   }, SARAH);
   await openRealListening(page);
-  await page.getByTestId("said-it").click();
+  await settledCallPress(page.getByTestId("said-it"));
   await hear(page, "Hello there.");
-  await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
+  await expect(page.getByTestId("tip-card")).toContainText("No warning signs");
   await page.evaluate((words) => {
     const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }> } }).__fake.pcs.at(-1)!;
     pc.emit({ type: "input_audio_buffer.committed", item_id: "334-partial" });

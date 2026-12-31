@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { APP } from "./helpers";
+import { APP, waitForHydration } from "./helpers";
 import { routeChecks, type ReplyFor } from "./listening-script";
 
 // Slice 48 (issue 144): the real listening path under test, with no paid call.
@@ -198,6 +198,7 @@ export async function openRealListening(page: Page): Promise<void> {
   // one-shot token a Start listening press leaves (lib/listening/start-intent.ts),
   // so this opens the real path the way a press does.
   if (!page.url().startsWith("http")) await page.goto(APP);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
   await page.getByTestId("listening-pill").waitFor();

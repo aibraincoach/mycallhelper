@@ -1,170 +1,39 @@
-/* V3 sample-call start: white page, Literata 400 40/60 title, Atkinson lede, three ticks,
-   olive 64px pill with a play mark, 17px volume hint. Fits one screen. */
-
-.screen {
-  /* Clearance for the pinned Start button at the largest text sizes (layout constant, not a spacing step). */
-  --demo-pinned-room: 220px;
-  width: 100%;
-  max-width: 608px;
-  min-width: 0;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding-top: var(--space-6);
+.screen { max-width: 640px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.ticks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.tick { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s-2); align-items: start; }
+.check { width: 24px; color: var(--c-accent); margin-top: 3px; }
+.actions { display: flex; }
+.small { font-size: var(--t-small); line-height: calc(24 / 17); color: var(--c-muted); }
+@media (max-width: 599.98px) {
+  .screen { padding-bottom: calc(var(--v5-page-dock, 104px) + var(--s-2)); gap: var(--s-2); }
+  .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
 }
 
-@media (min-width: 600px) {
-  .screen {
-    padding-top: calc(var(--space-6) * 2);
+@media (max-height: 599.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen { padding-bottom: 0; }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .actions {
+    position: static; background: none; border: 0; padding: 0;
+  }
+}
+@media (max-height: 599.98px) and (max-width: 599.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .actions { margin-top: var(--s-1); }
+}
+@media (max-height: 599.98px) and (max-width: 399.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen h1 {
+    font-size: min(var(--t-display-phone), 56px); line-height: calc(40 / 34);
   }
 }
 
-:global([data-text-step="3"]) .screen,
-:global([data-text-step="4"]) .screen {
-  gap: var(--space-4);
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 1.5;
-  font-size: min(calc(40px * var(--text-scale)), var(--heading-cap));
-  color: var(--color-ink);
-}
-
-.lede {
-  margin: 0;
-  font-size: min(calc(20px * var(--text-scale)), 28px);
-  line-height: 1.4;
-  color: var(--color-ink);
-  max-width: 34em;
-}
-
-.ticks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.tick {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  font-size: min(calc(20px * var(--text-scale)), 28px);
-  line-height: 1.35;
-  color: var(--color-ink);
-}
-
-.check {
-  flex: none;
-  width: 1em;
-  height: 1em;
-  margin-top: 0.15em;
-  color: var(--color-ink);
-}
-
-/* Olive pill, 999px radius, 64px tall. */
-.startButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* Designer (issue 475): as on Start listening. */
-  gap: 0.4em;
-  min-height: 64px;
-  width: 100%;
-  max-width: 420px;
-  box-sizing: border-box;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  font: inherit;
-  /* As Start listening (issue 472): one cap, so the label never gets smaller as the text grows. It wraps
-     between words only. */
-  font-size: min(calc(var(--font-body) * var(--text-scale)), 32px);
-  overflow-wrap: normal;
-  hyphens: none;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  padding: var(--space-3) var(--space-5);
-  cursor: pointer;
-}
-
-.startButton:hover:not(:disabled) {
-  background: var(--color-brand-strong);
-}
-
-.startButton:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.play {
-  flex: none;
-  width: 0.9em;
-  height: 0.9em;
-  fill: currentColor;
-}
-
-.pin {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  width: 100%;
-  max-width: 420px;
-}
-
-.hint {
-  margin: 0;
-  /* Designer (PR 478): grows with the text. */
-  font-size: min(calc(17px * var(--text-scale)), 22px);
-  line-height: 1.35;
-  color: var(--color-ink-muted);
-}
-
-@media (min-width: 600px) {
-  .startButton {
-    width: auto;
-    min-width: 340px;
+/* The narrow-phone order is a separate ruling, at 175% and above. */
+@media (max-width: 359.98px) {
+  .screen h1 { font-size: min(var(--t-display-phone), 44px); }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen h1 {
+    font-size: min(var(--t-display-phone), 44px); line-height: calc(40 / 34);
+  }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen { padding-bottom: 0; gap: var(--s-2); }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .actions {
+    position: static; flex-direction: column; background: none; border: 0; padding: 0; margin: 0; gap: var(--s-2);
   }
 }
 
-@media (max-width: 499.98px) {
-  .screen {
-    padding-top: var(--space-4);
-  }
-
-  /* Biggest text sizes on a phone: the button stays in reach, pinned at the bottom. */
-  :global([data-text-step="3"]) .pin,
-  :global([data-text-step="4"]) .pin {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 10;
-    max-width: none;
-    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-    background: var(--color-page);
-    border-top: 1px solid var(--color-card-border);
-  }
-
-  :global([data-text-step="3"]) .screen,
-  :global([data-text-step="4"]) .screen {
-    padding-bottom: var(--demo-pinned-room); /* room for the pinned button */
-  }
-
-  :global([data-text-step="3"]) .hint,
-  :global([data-text-step="4"]) .hint {
-    margin-top: var(--space-2);
-  }
-}
+@media (min-width: 600px) { .screen { width: 100%; margin-inline: auto; } }

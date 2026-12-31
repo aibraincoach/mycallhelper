@@ -2,6 +2,7 @@ import { useEffect, useRef, type Ref } from "react";
 import { problemsCopy, type ProblemCopy } from "@/lib/listening/problems";
 import type { ProblemKind } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
+import { Card } from "@/components/v5/Card";
 import styles from "./problem.module.css";
 
 function ProblemBody({ kind, copy }: { kind: ProblemKind; copy: ProblemCopy }) {
@@ -43,7 +44,7 @@ export function ProblemPanel({
   }, [announce]);
 
   return (
-    <section ref={cardRef} className={styles.card} data-testid={`problem-${kind}`}>
+    <Card tone="plain" ref={cardRef as Ref<HTMLDivElement>} className={styles.card} data-testid={`problem-${kind}`}>
       <h2 className={styles.cardTitle} ref={titleRef} tabIndex={-1} data-testid="problem-title">
         {copy.title}
       </h2>
@@ -53,6 +54,6 @@ export function ProblemPanel({
         </p>
       ) : null}
       <ProblemBody kind={kind} copy={copy} />
-    </section>
+    </Card>
   );
 }

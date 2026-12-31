@@ -4,6 +4,8 @@
 // only (like top-bar-store.ts): a reload empties it, and the arrow falls back
 // to My calls, which is where an opened-from-the-list sample goes.
 
+import { cleanPath } from "@/lib/route-path";
+
 type SampleReturn = {
   /** Where the sample goes back to: My calls, Help, or the front page. */
   href: string;
@@ -20,7 +22,8 @@ function notify() {
 
 /** Call beside each primeDemoAudio() on a link to /demo. Only /my-calls and /help are kept. */
 export function rememberSampleStart(pathname: string) {
-  const href = pathname === "/my-calls" ? "/my-calls" : pathname === "/help" ? "/help" : "/";
+  const path = cleanPath(pathname);
+  const href = path === "/my-calls" ? "/my-calls" : path === "/help" ? "/help" : "/";
   state = { href, ended: false };
   notify();
 }

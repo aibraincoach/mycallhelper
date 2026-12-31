@@ -32,6 +32,7 @@ async function seedListProofCalls(page: import("@playwright/test").Page) {
         todoStates: {},
         falseAlarm: false,
         summaryFailed: false,
+        checked: true,
       });
       await db.putCall({
         id: "proof-careful",
@@ -73,7 +74,7 @@ test.describe("slice 09a proof captures", () => {
     await waitForHydration(page);
     await expect(page.getByTestId("call-row-label").filter({ hasText: "No warning signs" })).toBeVisible();
     await expect(page.getByTestId("call-row-label").filter({ hasText: "Be careful" })).toBeVisible();
-    await expect(page.getByTestId("call-row-label").filter({ hasText: "Scam warning" })).toBeVisible();
+    await expect(page.getByTestId("call-row-label").filter({ hasText: "STOP" })).toBeVisible();
     for (const cell of MATRIX) {
       await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
       await page.setViewportSize({ width: cell.width, height: cell.height });

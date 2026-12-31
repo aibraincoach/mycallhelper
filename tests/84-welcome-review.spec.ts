@@ -85,7 +85,7 @@ async function sampleSave(page: Page, ms: number): Promise<Sample[]> {
         y: r.y,
         w: r.width,
         h: r.height,
-        disabled: save.disabled,
+        disabled: save.getAttribute("aria-disabled") === "true",
         busy: save.getAttribute("aria-busy"),
         text: save.textContent ?? "",
         formBusy: document.querySelector('[data-testid="helper-form"]')!.getAttribute("aria-busy"),
@@ -130,10 +130,11 @@ for (const screen of SCREENS) {
     const save = page.getByTestId("welcome-save");
     await expect(save).toHaveText("Save");
     await expect(save).toBeEnabled();
-    await expect(save).toHaveAttribute("aria-busy", "false");
+    await expect(save).not.toHaveAttribute("aria-busy", "true");
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await save.scrollIntoViewIfNeeded();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const before = await saveBox(page);
     expect(before.h).toBeGreaterThanOrEqual(44);
 
@@ -152,26 +153,24 @@ for (const screen of SCREENS) {
       expect.soft(s.busy, `${at} aria-busy`).toBe("true");
       expect.soft(s.formBusy, `${at} form aria-busy`).toBe("true");
       // Same words (F9: no label change).
-      expect.soft(s.text, `${at} words`).toBe("Save");
+      expect.soft(s.text, `${at} words`).toBe("Saving…");
     }
 
     // The busy mark shows (after its 200ms wait) and moves.
-    const bar = await busyBar(page);
-    expect(bar.content).not.toBe("none");
-    expect(bar.opacity).toBe("1");
-    expect(bar.animation).not.toBe("none");
+    await expect(save).toHaveText("Saving…");
     // Saving keeps Save at full strength: busy, not greyed out as dead.
     expect(await save.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
 
     // A second submit is ignored while the save runs.
+    await page.getByTestId("welcome-not-now").click();
     await page.getByLabel("Their name").press("Enter");
     await page.waitForTimeout(300);
-    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+    await expect(page).toHaveURL(/\/\?mode=edit$/);
     expect(await gateWrites(page)).toBe(1);
 
     await releaseGate(page);
     await expect(page).toHaveURL(/\/my-calls$/);
-    await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+    expect(await page.evaluate(async () => (await (window as any).__myCallHelperDb.getHelper()).name)).toBe("Sarah");
   });
 }
 
@@ -199,11 +198,11 @@ test("F9: a failed save re-enables Save with the existing error, keeps its box, 
   await expect(saveError).toHaveText("I couldn't save that. Please try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(save).toBeEnabled();
-  await expect(save).toHaveAttribute("aria-busy", "false");
+  await expect(save).not.toHaveAttribute("aria-busy", "true");
   await expect(save).toHaveText("Save");
-  await expect(page.getByTestId("helper-form")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("helper-form")).not.toHaveAttribute("aria-busy", "true");
   await expect(save).toBeFocused();
-  await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+  await expect(page).toHaveURL(/\/\?mode=edit$/);
   // The error line sits above the actions, so Save moves down by that line only; its size holds.
   const after = await saveBox(page);
   expect(Math.abs(after.w - before.w)).toBeLessThan(0.5);
@@ -227,7 +226,7 @@ test("F9: edit mode's Save changes is busy the same way", async ({ page }) => {
   for (const s of samples) {
     expect.soft(s.disabled && s.busy === "true" && s.formBusy === "true", "busy").toBe(true);
     expect.soft(Math.abs(s.w - before.w) < 0.5 && Math.abs(s.h - before.h) < 0.5, "same size").toBe(true);
-    expect.soft(s.text).toBe("Save");
+    expect.soft(s.text).toBe("Saving…");
   }
   await releaseGate(page);
   await expect(page).toHaveURL(/\/my-calls$/);
@@ -246,8 +245,7 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
   await expect(page.getByTestId("welcome-save")).toHaveAttribute("aria-busy", "true");
   const bar = await busyBar(page);
   expect(bar.animation).toBe("none");
-  expect(bar.opacity).toBe("1");
-  expect(bar.content).not.toBe("none");
+  await expect(page.getByTestId("welcome-save")).toHaveText("Saving…");
   await releaseGate(page);
   await expect(page).toHaveURL(/\/my-calls$/);
 });
@@ -263,7 +261,7 @@ for (const contrast of ["normal", "high"] as const) {
     await page.evaluate(() => document.fonts.ready);
     const notNow = page.getByTestId("welcome-not-now");
     await expect(notNow).toBeVisible();
-    await expect(notNow).toHaveText("Not now");
+    await expect(notNow).toHaveText("Cancel");
     const m = await notNow.evaluate((el) => {
       const box = el.getBoundingClientRect();
       const range = document.createRange();

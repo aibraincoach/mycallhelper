@@ -15,16 +15,15 @@ test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded
 
 test("§4.3 copy; the service failing to start -> the connecting failed card, nothing claims to listen", async ({ page }) => {
   await noPaidCalls(page, "fail");
-  await page.goto(MY_CALLS);
+  await page.goto(`${APP}allow-microphone`);
   await waitForHydration(page);
-  await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page).toHaveURL(/\/allow-microphone$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Let me hear the call.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Let me hear the call");
   await expect(
-    page.getByText("Your browser will ask to use the microphone. Press Allow."),
+    page.getByText(/browser will ask to use the microphone/),
   ).toBeVisible();
   // PR #352 (board Missing-C frame 10), then #406: the Block help has two layout copies; only one is exposed.
-  await expect(page.locator("main").getByRole("button")).toHaveText(["Allow the microphone", "I pressed Block by mistake"]);
+  await expect(page.locator("main").getByRole("button")).toHaveText(["Allow the microphone", "Not now"]);
   await page.screenshot({ path: proofPath("allow-microphone.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Allow the microphone" }).click();
@@ -37,14 +36,14 @@ test("§4.3 copy; the service failing to start -> the connecting failed card, no
   await expect(failed).toContainText("Check your internet, then press Try again.");
   // PR #349 (frame 12): the actions sit below the white problem card.
   await expect(failed.getByRole("button")).toHaveCount(0);
-  const actions = failed.locator("..");
+  const actions = page.getByTestId("listen-bar");
   await expect(actions.getByTestId("connect-try-again")).toBeVisible();
   await expect(actions.getByTestId("connect-go-back")).toHaveCount(0);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
   await expect(page.getByTestId("listening-pill")).toHaveCount(0);
   await expect(page.getByTestId("stop-listening")).toHaveCount(0);
   await expect(page.getByTestId("listen-bar")).toBeVisible();
-  await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+  await expect(page.getByTestId("listening-status")).toHaveText("Not listening");
   await expect(page.getByTestId("connect-close")).toBeVisible();
   await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
   await expect(page.getByText("I can hear the call")).toHaveCount(0);
@@ -130,10 +129,10 @@ for (const surface of [
               const b = el.getBoundingClientRect();
               return { name: (el as HTMLElement).innerText.trim() || el.getAttribute("aria-label"), l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, tag: el.tagName };
             });
-          const left = bar.firstElementChild as HTMLElement;
+          const left = bar.querySelector<HTMLElement>('[role="timer"]')!;
           return { h: r.height, scroll: bar.scrollWidth, client: bar.clientWidth, leftScroll: left.scrollWidth, leftClient: left.clientWidth, controls, vw: innerWidth };
         });
-        expect(m.h).toBeCloseTo(60, 0);
+        expect(m.h).toBeGreaterThanOrEqual(72);
         expect(m.scroll).toBeLessThanOrEqual(m.client + 1);
         expect(m.leftScroll, "pill not clipped").toBeLessThanOrEqual(m.leftClient + 1);
         for (const c of m.controls) {

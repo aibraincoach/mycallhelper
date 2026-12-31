@@ -46,6 +46,7 @@ export const CHECK_TIMEOUT_MS = 25_000;
 export type CheckClientCallbacks = {
   /** The level state changed (new notes or a higher level). */
   onLevel(state: LevelState): void;
+  onAnswered?(): void;
   /** A check failed (both providers down, or the network): show §4.8 d. Checking carries on. */
   onUnavailable(): void;
   /** A check succeeded after a failure: clear §4.8 d. */
@@ -58,6 +59,7 @@ export type CheckClient = {
   updateText(text: string, completedLine: boolean, finishedLength?: number): void;
   /** "Try again" on §4.8 d: send the current text now. */
   resume(): void;
+  newConnection(): void;
   stop(): void;
   /** "This is a false alarm" (packet §4.6; PM decision C). */
   falseAlarm(note?: string): void;
@@ -105,6 +107,7 @@ export function createCheckClient(
   let lastSentText: string | null = null;
   let lastSentAt: number | null = null;
   let seq = 0;
+  let connection = 0;
   let failing = false;
   // Slice 47: "Try again" was pressed; the next decided check reports either way.
   let retrying = false;
@@ -145,8 +148,16 @@ export function createCheckClient(
   // The newest good reply's own notes on the current segment (not yet pinned).
   let segmentNotes: string[] = [];
 
+  let stopRetryPending = false;
   const attempt = (completedLine: boolean) => {
     if (stopped || ending) return;
+    if (state.level === "stop" && retrying) {
+      if (stopRetryPending && inFlight < MAX_IN_FLIGHT && text.trim()) {
+        stopRetryPending = false;
+        void send(true);
+      }
+      return;
+    }
     if (inFlight > 0) {
       // Issue 147: a new completed line does not wait behind a slow check.
       const slow = forceNext || (lastSentAt !== null && now() - lastSentAt >= SUPERSEDE_AFTER_MS);
@@ -175,7 +186,7 @@ export function createCheckClient(
     if (decision === "send") void send();
   };
 
-  const send = async () => {
+  const send = async (explicitStopRetry = false) => {
     inFlight += 1;
     forceNext = false;
     completedPending = false;
@@ -183,8 +194,9 @@ export function createCheckClient(
     lastSentAt = now();
     seq += 1;
     const sentSeq = seq;
+    const sentConnection = connection;
     const sentText = text;
-    const extra = state.level === "stop";
+    const extra = state.level === "stop" && !explicitStopRetry;
     if (extra) {
       quoteChecks += 1;
       extraSeqs.add(sentSeq);
@@ -220,7 +232,10 @@ export function createCheckClient(
       });
       if (response.ok) {
         const reply = (await response.json()) as Partial<CheckReply> & { ok?: boolean };
-        if (sentSeq < seq && reply.ok !== false && typeof reply.level === "string") {
+        if (explicitStopRetry && reply.ok !== false && typeof reply.level === "string") {
+          // A connection test after STOP reports success, but does not apply any new words or verdict to the warning.
+          ok = true;
+        } else if (sentSeq < seq && reply.ok !== false && typeof reply.level === "string") {
           // Issue 147: a newer check was sent while this one hung. Its reply may only
           // raise the level (applyReply keeps the false-alarm fresh-quote rule); the
           // notes and the cut bookkeeping belong to the newer check.
@@ -286,6 +301,7 @@ export function createCheckClient(
       clearTimeout(timeout);
       controllers.delete(controller);
     }
+    if (ok && sentConnection === connection && !stopped) callbacks.onAnswered?.();
     inFlight -= 1;
     sentAt.delete(sentSeq);
     const extraDone = extraSeqs.delete(sentSeq);
@@ -315,12 +331,14 @@ export function createCheckClient(
       // retried on the next tick, which still respects the 2.5 s interval.
       lastSentText = null;
       retrying = false;
+      stopRetryPending = false;
       showUnavailable();
       return;
     }
     if (!extraDone && (failing || retrying)) {
       failing = false;
       retrying = false;
+      stopRetryPending = false;
       callbacks.onRecovered?.();
     }
     // A completed line that arrived during the request goes now; otherwise the
@@ -344,6 +362,9 @@ export function createCheckClient(
       watchdog();
       attempt(completedLine);
     },
+    newConnection() {
+      connection += 1;
+    },
     resume() {
       if (stopped) return;
       // "Try again" on §4.8 d: send the current text again at once. Slice 47: the screen
@@ -351,6 +372,7 @@ export function createCheckClient(
       // timeout) calls onUnavailable again, so the screen always hears back.
       failing = false;
       retrying = true;
+      stopRetryPending = state.level === "stop";
       unansweredSince = sentAt.size ? now() : null;
       // Issue 205: with a check still in flight, lastSentAt stays so the 4 s supersede
       // for new lines keeps running from that send.
@@ -364,6 +386,7 @@ export function createCheckClient(
       if (inFlight === 0) {
         // Nothing could be sent: the retry has failed.
         retrying = false;
+        stopRetryPending = false;
         showUnavailable();
       }
     },
@@ -429,6 +452,7 @@ export function createCheckClient(
       }
     },
     falseAlarm(note?: string) {
+      stopRetryPending = false;
       // Back to calm; checking resumes (it stopped at STOP), judging only new words for a raise.
       state = falseAlarm(state, text.length, note);
       quoteChecks = 0;

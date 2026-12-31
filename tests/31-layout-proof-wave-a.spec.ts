@@ -1,7 +1,8 @@
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import {
-  assertLayoutCell,
+  readLayoutMetrics,
+  verticalClipping,
   captureLayoutFailure,
   captureLayoutProof,
   LAYOUT_PROOF_CAPTURE_SUBDIR,
@@ -16,7 +17,7 @@ import {
   writeLayoutMatrixSummary,
 } from "./layout-proof-helpers";
 
-const WELCOME = `${APP}welcome`;
+const WELCOME = APP;
 const ALLOW_MIC = `${APP}allow-microphone`;
 
 const SEEDED_CALLS = [
@@ -165,7 +166,26 @@ function defineLayoutMatrix(
           }
 
           try {
-            await assertLayoutCell(page, cell);
+            const metrics = await readLayoutMetrics(page);
+            expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+            if (metrics.barMetrics) {
+              expect(metrics.barMetrics.barHeight).toBeCloseTo(72,0);
+              expect(metrics.barMetrics.barScroll).toBeLessThanOrEqual(metrics.barMetrics.barClient+1);
+            }
+            for (const control of await page.locator("[data-v5-button]:visible").all()) {
+              const box=(await control.boundingBox())!;
+              expect(box.height).toBeGreaterThanOrEqual(55.5);
+              expect(box.x).toBeGreaterThanOrEqual(-0.5);
+              expect(box.x+box.width).toBeLessThanOrEqual(surface.width+0.5);
+            }
+            expect(await midWordBreaks(page)).toEqual([]);
+            expect(await verticalClipping(page)).toEqual([]);
+            for (const label of await page.locator("label:has(input[type=checkbox]):visible").all()) {
+              const box = (await label.boundingBox())!;
+              expect(box.width).toBeGreaterThanOrEqual(44);
+              expect(box.height).toBeGreaterThanOrEqual(44);
+            }
+            for (const label of metrics.labels.filter(label=>label.visible)) expect(label.clipped,label.text ?? "").toBe(false);
             recordLayoutResult(cell, true);
             if (LAYOUT_PROOF_CAPTURE_SUBDIR) {
               await captureLayoutProof(page, cell, LAYOUT_PROOF_CAPTURE_SUBDIR);
@@ -193,7 +213,7 @@ test.describe("slice 12 wave A — static layout proof (#10)", () => {
   test.describe("welcome", () => {
     test.use({ returningVisitor: false });
     // Issue 263: the first-visit Welcome is the one-page front page (the person form is edit mode).
-    defineLayoutMatrix("welcome", WELCOME, "welcome-onboarding");
+    defineLayoutMatrix("welcome", WELCOME, "front-page");
   });
 
   test.describe("my-calls", () => {

@@ -103,7 +103,7 @@ test("a refused ask does not stop the next call", async ({ page }) => {
 test("Help shows the designer sentence and the Resend sentence right after it", async ({ page }) => {
   await page.goto("/help#recorded");
   await waitForHydration(page);
-  const article = page.getByTestId("help-article");
+  const article = page.getByTestId("help-a-recorded");
   await expect(article).toContainText(DESIGNER);
   await expect(article).toContainText(RESEND);
   const text = await article.innerText();
@@ -230,7 +230,9 @@ test("Help pictures at 390x844 100% and 320x568 200%", async ({ page }) => {
     await page.setViewportSize({ width: shot.width, height: shot.height });
     await seedSettings(page, { textStep: shot.textStep, contrast: "normal" });
     await page.goto("/help#recorded");
+    await page.reload();
     await waitForHydration(page);
+    await expect(page.locator("html")).toHaveAttribute("data-text-step",String(shot.textStep));
     const answer = page.getByTestId("help-a-recorded");
     await expect(answer).toContainText(DESIGNER);
     await answer.locator("p").filter({ hasText: "nowhere else" }).evaluate((el) => {

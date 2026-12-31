@@ -25,20 +25,20 @@ test("395 My calls search finds a word shown only in the saved call's about line
       __myCallHelperDb: { putCall(call: CallRecord): Promise<void> }
     }).__myCallHelperDb;
     await db.putCall({ ...call, checkedUpTo: call.fullText.length });
-    await db.putCall({
+    for(let i=0;i<5;i++) await db.putCall({
       ...call,
-      id: "395-other",
+      id: `395-other-${i}`,
       title: "Bank enquiry",
       about: ["Asked about opening hours."],
     });
   }, call);
   await page.reload();
-  await expect(page.getByTestId("call-row")).toHaveCount(2);
+  await expect(page.getByTestId("call-row")).toHaveCount(6);
   await page.getByTestId("call-row").filter({ hasText: call.title }).click();
-  await expect(page.getByRole("heading", { name: "What the call was about" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What was said" })).toBeVisible();
   await expect(page.getByText(call.about[0], { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByTestId("call-row")).toHaveCount(2);
+  await expect(page.getByTestId("call-row")).toHaveCount(6);
   await page.getByTestId("search-button").click();
   await page.getByTestId("call-search-input").fill("Thursday");
   await expect(page.getByTestId("call-row")).toHaveCount(1);

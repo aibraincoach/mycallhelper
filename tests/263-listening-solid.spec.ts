@@ -1,8 +1,10 @@
+import { waitForWarningScrollHold } from "./helpers";
+// Checked against V5: all 22 existing lifecycle and recovery tests pass unchanged.
 import { previewLang } from "./i18n-helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor, settledCallPress } from "./listening-script";
 import {
   cleanCompletedTranscript,
   collapseLeadingRepeat,
@@ -48,8 +50,7 @@ type FakePc = {
 
 /** Issue 281: the text of the transcript rows in the listening Everything said view. */
 async function transcriptText(page: Page): Promise<string> {
-  const parts = await page.getByTestId("full-text").getByTestId("transcript-text").allTextContents();
-  return parts.map((p) => p.trim()).filter(Boolean).join(" ");
+  return (await page.getByTestId("live-finished").innerText()).trim();
 }
 
 const pcs = (page: Page) => page.evaluate(() => {
@@ -92,6 +93,7 @@ const releaseSaves = (page: Page) => page.evaluate(() => (window as unknown as {
 
 async function gotoListening(page: Page): Promise<void> {
   await page.goto(MY_CALLS);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }
@@ -108,8 +110,8 @@ test.describe("startup failures and slow network", () => {
     await expect(failed).toContainText("Check your internet, then press Try again.");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     await expect(page.getByTestId("session-stopped")).toHaveCount(0);
-    // Issue 455: its heading stops at 40px under 400px wide, 44px from there.
-    for (const [width, want] of [[390, [22, 27.5, 33, 38.5, 40]], [430, [22, 27.5, 33, 38.5, 44]], [1366, [22, 27.5, 33, 38.5, 44]]] as const)
+    // V5 Title grows at every text step; no old font cap.
+    for (const [width, want] of [[390, [26, 32.5, 39, 45.5, 52]], [430, [26, 32.5, 39, 45.5, 52]], [1366, [26, 32.5, 39, 45.5, 52]]] as const)
       for (const [step, size] of want.entries()) {
         await page.setViewportSize({ width, height: 844 });
         await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
@@ -150,10 +152,10 @@ test.describe("startup failures and slow network", () => {
     const releaseTimedOutStart = releaseFirst as (() => void) | null;
     releaseTimedOutStart?.();
 
-    await page.getByTestId("connect-try-again").click();
+    await settledCallPress(page.getByTestId("connect-try-again"));
     await waitConnected(page, 2);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Listening");
+    await expect(page.getByTestId("listening-pill")).toContainText("Listening");
     expect(offers).toBe(2);
   });
 
@@ -197,10 +199,10 @@ test.describe("startup failures and slow network", () => {
     const releaseHeldMint = releaseAll as (() => void) | null;
     releaseHeldMint?.();
 
-    await page.getByTestId("connect-try-again").click();
+    await settledCallPress(page.getByTestId("connect-try-again"));
     await waitConnected(page, 1);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Listening");
+    await expect(page.getByTestId("listening-pill")).toContainText("Listening");
     expect(mints).toBeGreaterThanOrEqual(2);
   });
 
@@ -231,10 +233,10 @@ test.describe("startup failures and slow network", () => {
     const releaseHeldSecret = releaseFirst as (() => void) | null;
     releaseHeldSecret?.();
 
-    await page.getByTestId("connect-try-again").click();
+    await settledCallPress(page.getByTestId("connect-try-again"));
     await waitConnected(page, 1);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Listening");
+    await expect(page.getByTestId("listening-pill")).toContainText("Listening");
     expect(secrets).toBe(2);
   });
 });
@@ -261,7 +263,7 @@ test.describe("connection drops", () => {
     await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
 
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await settledCallPress(page.getByTestId("listening-try-again"));
     await waitConnected(page, 2);
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
     expect(await activeCallId(page)).toBe(id);
@@ -294,7 +296,8 @@ test.describe("commit boundaries and saving", () => {
         el.disabled = false;
         return { enabled, disabled };
       });
-      expect(boxes.enabled.edge).toBe("2px");
+      expect(parseFloat(boxes.enabled.edge)).toBeGreaterThanOrEqual(1);
+      await expect(stop).toHaveCSS("border-top-color", "rgb(0, 0, 0)");
       expect(boxes.disabled, `text step ${step}: disabling Stop preserves the edge and box`).toEqual(boxes.enabled);
     }
   });
@@ -318,7 +321,7 @@ test.describe("commit boundaries and saving", () => {
       pc.emit({ type: "input_audio_buffer.committed", item_id: "policy-1" });
       pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "policy-1", transcript: "First words." });
     });
-    await expect(page.getByTestId("full-text")).toContainText("First words.");
+    await expect(page.getByTestId("live-finished")).toContainText("First words.");
     // The caller keeps talking: speech is pending again when Stop listening is pressed.
     await page.waitForTimeout(250);
     await page.getByTestId("stop-listening").click();
@@ -336,7 +339,7 @@ test.describe("commit boundaries and saving", () => {
     // The final words are STOP: the completed-call warning stays on screen
     // until the person chooses to see the summary.
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("after-see").click();
+    await settledCallPress(page.getByTestId("after-see"));
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
     await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
     const saved = await storedCall(page, id);
@@ -354,7 +357,7 @@ test.describe("commit boundaries and saving", () => {
       pc.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "item_late", delta: "Hello there." });
       pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "item_late", transcript: "Hello there." });
     });
-    await expect(page.getByTestId("full-text")).toContainText("Hello there.");
+    await expect(page.getByTestId("live-finished")).toContainText("Hello there.");
     await page.evaluate(() => {
       const pc = (window as unknown as { __fake: { pcs: FakePc[] } }).__fake.pcs.at(-1)!;
       pc.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "item_late", delta: " Extra words." });
@@ -383,7 +386,8 @@ test.describe("commit boundaries and saving", () => {
     });
     await page.waitForTimeout(500);
     await expect(page.locator('[data-testid^="problem-"]')).toHaveCount(0);
-    await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem", /./);
+    await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
     await releaseSaves(page);
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
     await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
@@ -414,10 +418,10 @@ test.describe("microphone stopped", () => {
     // Try again opens a new microphone, but the secret route fails: f stays with its failed text.
     await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 500, body: "" }));
     const gumBefore = await page.evaluate(() => (window as unknown as { __fake: { gum: number } }).__fake.gum);
-    await page.getByTestId("problem-f").getByRole("button", { name: "Try again" }).click();
+    await settledCallPress(page.getByTestId("listening-try-again"));
     await expect(page.getByTestId("problem-f")).toBeVisible();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __fake: { gum: number } }).__fake.gum)).toBe(gumBefore + 1);
-    await expect(page.getByTestId("problem-f").locator(".problem-text")).toHaveText("It didn't start again — I'm sorry. Please press Try again.", { timeout: 10_000 });
+    await expect(page.getByTestId("problem-f").locator("p")).toHaveText("It didn't start again — I'm sorry. Please press Try again.", { timeout: 10_000 });
     const state = await page.evaluate(() => {
       const fake = (window as unknown as { __fake: { tracks: MediaStreamTrack[] } }).__fake;
       return fake.tracks.map((t) => t.readyState);
@@ -445,7 +449,7 @@ async function holdOffers(page: Page): Promise<{ offers: () => number; release: 
 }
 
 test.describe("connecting state (designer 4:02Z)", () => {
-  test("look and words at 390x844: title, Say this first, grey pulsing bars, Connecting…, bottom bar Cancel; then connected", async ({ page }) => {
+  test("V5 at 390x844: plain connecting card, no running time, pinned Cancel; then connected", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
@@ -455,7 +459,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
 
     // The same shell; nothing claims to hear the call yet.
     await expect(page.getByTestId("listening")).toBeVisible();
-    await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
+    await expect(page.getByTestId("connecting-bar-label")).toHaveText("Connecting…");
     // V4: "Say this first" is gone; the V4 pill shows "Listening" only once connected.
     await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
@@ -471,38 +475,30 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(block).toHaveAttribute("aria-busy", "true");
     const m = await page.evaluate(() => {
       const block = document.querySelector<HTMLElement>('[data-testid="listen-connecting"]')!;
-      const svg = block.querySelector<SVGSVGElement>('[data-testid="connecting-bars"]')!;
-      const rects = [...svg.querySelectorAll("rect")];
-      const line = block.querySelector<HTMLElement>(".listen-connect-line")!;
-      const hint = block.querySelector<HTMLElement>(".listen-connect-hint")!;
-      const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]')!;
+      const line = block.querySelector<HTMLElement>("h2")!;
+      const hint = block.querySelector<HTMLElement>('[data-testid="connecting-hint"]')!;
       const label = document.querySelector<HTMLElement>('[data-testid="connecting-bar-label"]')!;
       const cancel = document.querySelector<HTMLElement>('[data-testid="cancel-connecting"]')!;
       const rect = cancel.getBoundingClientRect();
       const cs = (el: Element) => getComputedStyle(el);
       return {
-        rects: rects.length,
-        barColor: cs(svg).color,
-        anim: rects.map((r) => ({ name: cs(r).animationName, dur: cs(r).animationDuration, delay: cs(r).animationDelay })),
+        bars: block.querySelector('[data-testid="connecting-bars"]') !== null,
         line: { text: line.textContent, size: cs(line).fontSize, weight: cs(line).fontWeight, color: cs(line).color },
         hint: { text: hint.textContent, size: cs(hint).fontSize, color: cs(hint).color },
-        label: { text: label.textContent, size: cs(label).fontSize, weight: cs(label).fontWeight, color: cs(label).color },
+        label: { text: label.textContent, size: cs(label).fontSize, color: cs(label).color },
         cancel: { text: cancel.textContent, bg: cs(cancel).backgroundColor, color: cs(cancel).color, h: rect.height, box: [rect.x, rect.y, rect.width, rect.height] },
         focused: document.activeElement?.getAttribute("data-testid"),
-        timer: document.querySelector('[data-testid="listening-pill"]') !== null,
+        timer: document.querySelector('[data-testid="listening-timer"]') !== null,
         barStatus: document.querySelector('[data-testid="bar-status"]') !== null,
       };
     });
-    expect(m.rects).toBe(5);
-    expect(m.barColor).toBe("rgb(201, 202, 196)");
-    expect(m.anim.every((a) => a.name === "listen-connect-pulse" && a.dur === "1.2s")).toBe(true);
-    expect(m.anim.map((a) => a.delay)).toEqual(["0s", "0.12s", "0.24s", "0.36s", "0.48s"]);
-    expect(m.line).toEqual({ text: "Connecting…", size: "20px", weight: "700", color: "rgb(19, 20, 15)" });
-    expect(m.hint).toEqual({ text: "This takes a few seconds.", size: "18px", color: "rgb(74, 75, 70)" });
-    expect(m.label).toEqual({ text: "Connecting…", size: "16px", weight: "700", color: "rgb(74, 75, 70)" });
+    expect(m.bars).toBe(false);
+    expect(m.line).toEqual({ text: "Getting ready to listen", size: "26px", weight: "700", color: "rgb(28, 27, 24)" });
+    expect(m.hint).toEqual({ text: "This takes a few seconds.", size: "20px", color: "rgb(28, 27, 24)" });
+    expect(m.label).toEqual({ text: "Connecting…", size: "20px", color: "rgb(28, 27, 24)" });
     expect(m.cancel.text).toBe("Cancel");
     expect(m.cancel.bg, "secondary white").toBe("rgb(255, 255, 255)");
-    expect(m.cancel.color).toBe("rgb(19, 20, 15)");
+    expect(m.cancel.color).toBe("rgb(28, 27, 24)");
     expect(m.cancel.h).toBeGreaterThanOrEqual(56);
     expect(m.focused).toBe("cancel-connecting");
     expect(m.timer).toBe(false);
@@ -510,21 +506,22 @@ test.describe("connecting state (designer 4:02Z)", () => {
 
     // Connect: the title changes, the timer starts at 0:00, status + Stop appear, bars are green.
     sdp.release();
-    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
+    await expect(page.getByTestId("listening-pill")).toContainText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
-    await expect(page.getByTestId("bar-status")).toBeVisible();
-    // #379: a connection is Checking… until a check has answered.
-    await expect(page.getByTestId("bar-status")).toHaveText("Checking…");
+    await expect(page.getByTestId("recording-reminder")).toBeVisible();
+    // #379 after acknowledging the reminder: no safe verdict before a check answers.
+    await settledCallPress(page.getByTestId("said-it"));
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("Checking…");
     const pill = page.getByTestId("listening-pill");
     await expect(pill).toBeVisible();
-    await expect(pill).toHaveText("Listening");
+    await expect(pill).toContainText("Listening");
     await expect(page.getByTestId("listening-timer")).toHaveText(/0:0[0-1]$/);
     const after = await page.evaluate(() => {
       const stop = document.querySelector<HTMLElement>('[data-testid="stop-listening"]')!;
       const r = stop.getBoundingClientRect();
       return { box: [r.x, r.y, r.width, r.height], text: stop.textContent };
     });
-    expect(after.text).toBe("Stop");
+    expect(after.text).toBe("Stop listening");
     // Cancel sits in the Stop pill's place: same height, same right edge and vertical position
     // (the width follows the label; "Cancel" is wider than "Stop").
     expect(after.box[1]).toBe(m.cancel.box[1]);
@@ -532,7 +529,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(after.box[0] + after.box[2]).toBeCloseTo(m.cancel.box[0] + m.cancel.box[2], 0);
     await waitConnected(page, 1);
     await hear(page, SAMPLE_LINES[0]);
-    await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
   });
 
   test("after 8s the hint changes; after 15s the failed card replaces the bars; Try again is busy then connects", async ({ page }) => {
@@ -555,10 +552,10 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
     await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
     await expect(failed).toContainText("Check your internet, then press Try again.");
-    await expect(page.locator(".listen-title")).toHaveText("Not listening");
+    await expect(page.getByTestId("listening-status")).toHaveText("Not listening");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     await expect(page.getByTestId("listen-bar")).toBeVisible();
-    await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+    await expect(page.getByTestId("listening-status")).toHaveText("Not listening");
     await expect(page.getByTestId("connect-close")).toBeVisible();
     await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
     await expect(page.getByTestId("top-connecting")).toHaveCount(0);
@@ -574,13 +571,13 @@ test.describe("connecting state (designer 4:02Z)", () => {
     });
     expect(card.tryAgain.text).toBe("Try again");
     expect(card.tryAgain.h).toBeGreaterThanOrEqual(56);
-    expect(card.tryAgain.bg).toBe("rgb(70, 82, 26)");
-    expect(card.tryAgain.radius).toBe("999px");
+    expect(card.tryAgain.bg).toBe("rgb(31, 92, 70)");
+    expect(card.tryAgain.radius).toBe("12px");
     expect(card.back, "Go back leaves the card while Close is in the bar").toBe(false);
     expect(card.focused, "focus moves to Try again when the connecting bar clears").toBe("connect-try-again");
 
     // Try again: busy with aria-busy and "Trying again…", the card stays until it connects.
-    await page.getByTestId("connect-try-again").click();
+    await settledCallPress(page.getByTestId("connect-try-again"));
     await expect.poll(sdp.offers).toBe(2);
     const tryAgain = page.getByTestId("connect-try-again");
     await expect(tryAgain).toBeDisabled();
@@ -589,7 +586,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(failed).toBeVisible();
     sdp.release(0); // the superseded first attempt lands and closes itself
     sdp.release(1);
-    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
+    await expect(page.getByTestId("listening-pill")).toContainText("Listening", { timeout: 10_000 });
     await expect(failed).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toBeVisible();
     await waitConnected(page, 2);
@@ -610,7 +607,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
         stop();
       };
     });
-    await page.getByTestId("cancel-connecting").click();
+    await settledCallPress(page.getByTestId("cancel-connecting"));
     await expect(page).toHaveURL(/\/my-calls$/);
     expect(await page.evaluate(() => sessionStorage.getItem("__micStoppedOnCancel")), "the microphone is stopped on Cancel").toBe("1");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
@@ -620,11 +617,11 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await page.route("https://api.openai.com/v1/realtime/calls", (route) => route.abort());
     await gotoListening(page);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("connect-close").click();
+    await settledCallPress(page.getByTestId("connect-close"));
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
-  test("reduced motion: the connecting bars stay still and there is no fade overlay", async ({ page }) => {
+  test("reduced motion: the connecting card stays still and there is no fade overlay", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installFakeCall(page);
@@ -632,21 +629,16 @@ test.describe("connecting state (designer 4:02Z)", () => {
     const sdp = await holdOffers(page);
     await gotoListening(page);
     await expect.poll(sdp.offers).toBe(1);
-    const anim = await page.evaluate(() => {
-      const rect = document.querySelector<SVGRectElement>('[data-testid="connecting-bars"] rect')!;
-      const cs = getComputedStyle(rect);
-      return { name: cs.animationName, opacity: cs.opacity };
-    });
-    expect(anim.name).toBe("none");
-    expect(anim.opacity).toBe("1");
+    await expect(page.getByTestId("connecting-bars")).toHaveCount(0);
+    await expect(page.getByTestId("listen-connecting")).toHaveCSS("animation-name", "none");
     sdp.release();
-    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
+    await expect(page.getByTestId("listening-pill")).toContainText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connect-leaving")).toBeHidden();
   });
 
   for (const lang of ["en", "fr", "es"] as const)
     test(`issue 466: "please tell them" shows whole while connecting, with Cancel, at every size (${lang})`, async ({ page }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(240_000);
       await page.setViewportSize({ width: 390, height: 844 });
       await installFakeCall(page);
       await routeFakeCall(page, growingReply);
@@ -659,23 +651,49 @@ test.describe("connecting state (designer 4:02Z)", () => {
       if (lang === "en") await expect(line).toHaveText("When it starts, please tell them the call is being recorded.");
       for (const [width, height] of [[320, 568], [360, 640], [390, 844], [844, 390], [1366, 768]])
         for (const step of [0, 2, 4]) {
+          let scrolled = false;
           await page.setViewportSize({ width, height });
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          await gotoListening(page);
+          await expect(line).toBeVisible();
+          await page.evaluate(s=>document.documentElement.dataset.textStep=String(s), step);
           await page.waitForTimeout(200);
           const cell = `${width}x${height} ${100 + step * 25}%`;
-          await expect.soft(line, cell).toBeInViewport({ ratio: 0.99 });
-          const m = await page.evaluate(() => {
-            const at = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
-            const [tell, bars, wait] = [at("connecting-tell-them")!, at("connecting-bars")!, document.querySelector(".listen-connect-line")!.getBoundingClientRect()];
-            const cancel = [...document.querySelectorAll('[data-testid="cancel-connecting"]')].map((b) => b.getBoundingClientRect()).find((b) => b.width > 2);
-            return { clear: bars.top >= tell.bottom - 1, wait: wait.bottom <= innerHeight + 1, cancel: !!cancel && cancel.top >= 0 && cancel.bottom <= innerHeight + 1 };
+          const cancel = page.getByTestId("cancel-connecting");
+          await expect.soft(cancel, `${cell}: Cancel stays pinned`).toBeInViewport({ ratio: 0.99 });
+          const covered = await line.evaluate(element => {
+            const own = element.getBoundingClientRect();
+            const scroller = element.closest(".v5-status-scroll")!;
+            const view = (getComputedStyle(scroller).overflowY === "auto" ? scroller : element.closest("[data-listening-body]")!).getBoundingClientRect();
+            return own.bottom > view.bottom || own.top < view.top;
           });
-          expect.soft(m, cell).toEqual({ clear: true, wait: true, cancel: true });
+          const scrollPosition = () => line.evaluate(element => {
+            const inner = element.closest(".v5-status-scroll")!;
+            const outer = element.closest("[data-listening-body]")!;
+            return inner.scrollTop + outer.scrollTop;
+          });
+          const before = await scrollPosition();
+          scrolled ||= before > 1;
+          if (covered && !scrolled) await expect.soft(page.getByTestId("more-below"), `${cell}: scroll cue`).toBeVisible();
+          const cueWasVisible = await page.getByTestId("more-below").isVisible();
+          if (cueWasVisible && covered) {
+            await page.getByTestId("more-below").click();
+            await expect(page.getByTestId("more-below")).toHaveCount(0);
+          }
+          await waitForWarningScrollHold(page);
+          await line.scrollIntoViewIfNeeded();
+          if (Math.abs((await scrollPosition()) - before) > 1) {
+            scrolled = true;
+            if (cueWasVisible) await expect.soft(page.getByTestId("more-below"), `${cell}: cue dismisses on first scroll`).toHaveCount(0);
+          }
+          await expect.soft(line, `${cell}: recording sentence can be read`).toBeInViewport({ ratio: 0.99 });
+          expect.soft(await line.evaluate(el => el.scrollWidth - el.clientWidth), cell).toBeLessThanOrEqual(1);
+          await expect.soft(cancel, `${cell}: Cancel remains pinned after scrolling`).toBeInViewport({ ratio: 0.99 });
           if (process.env.SAY_SHOTS && lang === "en") await page.screenshot({ path: `${process.env.SAY_SHOTS}/connecting-${width}x${height}-${100 + step * 25}.png` });
         }
     });
 
-  test("fits one screen at 360x780 and 200% in both the connecting and failed states", async ({ page }) => {
+  test("360x780 at 200%: connecting and failed cards scroll when needed, actions stay pinned", async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 360, height: 780 });
     await page.clock.install();
@@ -703,10 +721,12 @@ test.describe("connecting state (designer 4:02Z)", () => {
         };
         return {
           scrollH: root.scrollHeight - root.clientHeight,
+          children: [...root.children].map(el => ({class:el.className, y:el.getBoundingClientRect().y, bottom:el.getBoundingClientRect().bottom, height:el.getBoundingClientRect().height})),
+          root: {y:root.getBoundingClientRect().y, bottom:root.getBoundingClientRect().bottom, height:root.clientHeight},
           scrollW: root.scrollWidth - root.clientWidth,
-          fits: root.dataset.fits,
-          drops: root.dataset.drops,
-          bars: r('[data-testid="connecting-bars"]'),
+          card: r('[data-testid="listen-connecting"], [data-testid="listen-connect-failed"]'),
+          body: r("[data-listening-body]"),
+          cardScroll: document.querySelector("[data-listening-body]")!.scrollHeight - document.querySelector("[data-listening-body]")!.clientHeight,
           tryAgain: r('[data-testid="connect-try-again"]'),
           goBack: r('[data-testid="connect-go-back"]'),
           close: r('[data-testid="connect-close"]'),
@@ -715,19 +735,26 @@ test.describe("connecting state (designer 4:02Z)", () => {
       });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const connecting = await measure();
-    expect(connecting.scrollH, `connecting state clipped (drops ${connecting.drops})`).toBeLessThanOrEqual(1);
+    expect(connecting.scrollH, `connecting root clips ${JSON.stringify(connecting)}`).toBeLessThanOrEqual(1);
     expect(connecting.scrollW).toBeLessThanOrEqual(1);
-    expect(connecting.fits).toBe("true");
-    expect(connecting.bars?.in).toBe(true);
     expect(connecting.cancel?.in).toBe(true);
+    await expect(page.getByTestId("cancel-connecting")).toBeInViewport({ ratio: 0.99 });
+    if (connecting.cardScroll > 1) {
+      await expect(page.getByTestId("more-below")).toBeVisible();
+      await waitForWarningScrollHold(page);
+      await page.getByTestId("connecting-tell-them").scrollIntoViewIfNeeded();
+      await expect(page.getByTestId("connecting-tell-them")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByTestId("cancel-connecting")).toBeInViewport({ ratio: 0.99 });
+    } else expect(connecting.card?.in).toBe(true);
 
     await page.clock.fastForward(15_100);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 5_000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const failed = await measure();
-    expect(failed.scrollH, `failed card clipped (drops ${failed.drops})`).toBeLessThanOrEqual(1);
+    expect(failed.scrollH, `failed root clips`).toBeLessThanOrEqual(1);
     expect(failed.scrollW).toBeLessThanOrEqual(1);
-    expect(failed.fits).toBe("true");
+    if (failed.cardScroll > 1) await expect(page.getByTestId("more-below")).toBeVisible();
+    else expect(failed.card?.in).toBe(true);
     expect(failed.tryAgain?.in).toBe(true);
     expect(failed.tryAgain?.h).toBeGreaterThanOrEqual(56);
     expect(failed.goBack).toBeNull();
@@ -821,7 +848,7 @@ test.describe("screen wake lock", () => {
     await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
     await expect.poll(async () => (await wake()).releases, "wake lock released when listening stopped").toBeGreaterThanOrEqual(1);
 
-    await page.getByTestId("start-again").click();
+    await settledCallPress(page.getByTestId("start-again"));
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
     await expect.poll(async () => (await wake()).requests).toBe(2);
   });

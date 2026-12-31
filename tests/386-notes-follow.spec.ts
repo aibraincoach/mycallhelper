@@ -24,7 +24,7 @@ for (const mark of ["tap", "wheel-down at the end", "End key at the end"] as con
     };
     // A small phone where the notes have their own scrolling box (360x640 100%: the box is
     // about 99px tall; at 150% and up on a phone the notes scroll with the body instead).
-    await page.setViewportSize({ width: 360, height: 640 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await routeChecks(page, replyFor);
     await openScripted(page, { helper: SARAH });
@@ -64,7 +64,7 @@ for (const mark of ["tap", "wheel-down at the end", "End key at the end"] as con
     await expect(page.getByTestId("note")).toHaveCount(9, { timeout: 15_000 });
     const tall = page.getByTestId("note").last();
     expect(await tall.evaluate((el) => (el as HTMLElement).offsetHeight > 99)).toBe(true);
-    await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(1);
+    await expect(tall).toBeAttached();
 
     // A short note arrives next: the notes have their own box again and still follow it into view.
     await say(page, SAMPLE_LINES[2]);

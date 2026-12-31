@@ -17,7 +17,7 @@ const OUT = path.join(process.cwd(), "proof", "keyboard-names");
 const W = 390;
 const H = 844;
 
-type Stop = { i: number; role: string; name: string; tag: string; testid: string | null; top: number; left: number; ring: string };
+type Stop = { i: number; role: string; name: string; tag: string; testid: string | null; top: number; left: number; ring: string; dock: boolean };
 type Audit = { screen: string; contrast: string; title: string; lang: string; headings: string[]; stops: Stop[]; unreached: string[]; findings: string[] };
 
 /** Visible interactive elements, numbered in DOM order (data-audit). */
@@ -44,12 +44,13 @@ async function focusedStop(page: Page, i: number): Promise<Stop | null> {
     const cs = getComputedStyle(el);
     const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 ? `outline ${cs.outlineWidth} ${cs.outlineStyle}` : "";
     const shadow = cs.boxShadow !== "none" ? "box-shadow" : "";
-    return { audit: el.dataset.audit ?? null, tag: el.tagName.toLowerCase(), testid: el.getAttribute("data-testid"), top: r.top + window.scrollY, left: r.left, ring: outline || shadow || "none" };
+    const dock = el.closest("[data-v5-page-dock], .v5-listening > .v5-call-actions");
+    return { dock: !!dock && (getComputedStyle(dock).position === "fixed" || !!dock.closest(".v5-listening")), audit: el.dataset.audit ?? null, tag: el.tagName.toLowerCase(), testid: el.getAttribute("data-testid"), top: r.top + window.scrollY, left: r.left, ring: outline || shadow || "none" };
   });
   if (!info) return null;
   const snap = (await page.locator(":focus").ariaSnapshot().catch(() => "")).split("\n")[0] ?? "";
   const m = snap.match(/^- (\w+)(?: "(.*?)")?/);
-  return { i, role: m?.[1] ?? "?", name: m?.[2] ?? "", tag: info.tag, testid: info.testid ?? info.audit, top: Math.round(info.top), left: Math.round(info.left), ring: info.ring };
+  return { i, role: m?.[1] ?? "?", name: m?.[2] ?? "", tag: info.tag, testid: info.testid ?? info.audit, top: Math.round(info.top), left: Math.round(info.left), ring: info.ring, dock:info.dock };
 }
 
 /** Tab from the top of the page until focus comes back round (or leaves the page). */
@@ -109,6 +110,7 @@ async function audit(page: Page, screen: string, contrast: string): Promise<Audi
   // Exempt ONLY the pinned Start listening from the screen-order check.
   const pinnedStart = (s: Stop) => s.name === "Start listening";
   for (let k = 1; k < stops.length; k += 1) {
+    if (stops[k].dock !== stops[k-1].dock) continue;
     if (pinnedStart(stops[k]) || pinnedStart(stops[k - 1])) continue;
     if (stops[k].top < stops[k - 1].top - 8) findings.push(`K1 order: "${stops[k].name}" (y ${stops[k].top}) comes after "${stops[k - 1].name}" (y ${stops[k - 1].top})`);
   }
@@ -245,12 +247,12 @@ test("K3 the Aa sheet: Enter opens, named controls, Escape returns focus to Aa",
   await page.setViewportSize({ width: W, height: H });
   await page.goto(MY_CALLS);
   await waitForHydration(page);
-  const aa = page.getByRole("button", { name: "Text size, contrast, and language" });
+  const aa = page.getByRole("button", { name: "Text size" });
   await aa.focus();
   await page.keyboard.press("Enter");
   await expect(aa).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("button", { name: "Smallest text" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Bigger text" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Smaller" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bigger" })).toBeVisible();
   const sw = page.getByRole("switch", { name: "High contrast" });
   await expect(sw).toHaveAttribute("aria-checked", "false");
   await sw.focus();
@@ -292,7 +294,7 @@ test("K3 the delete confirm: focus moves in, Escape and Keep it return focus", a
 
 // K1 on STOP (V4 order): the false-alarm link is in the red card, then the bottom bar's
 // I hung up and Call Sarah follow top to bottom.
-test("K1 STOP: This is a false alarm, then I hung up, then Call Sarah", async ({ page }) => {
+test("K1 STOP: This is a false alarm, then Call Sarah, then I hung up", async ({ page }) => {
   await page.setViewportSize({ width: W, height: H });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
@@ -309,8 +311,8 @@ test("K1 STOP: This is a false alarm, then I hung up, then Call Sarah", async ({
   const hung = names.indexOf("i-hung-up");
   const call = names.indexOf("stop-call");
   expect(fa, names.join(" | ")).toBeGreaterThanOrEqual(0);
-  expect(hung, names.join(" | ")).toBeGreaterThan(fa);
-  expect(call, names.join(" | ")).toBeGreaterThan(hung);
+  expect(call, names.join(" | ")).toBeGreaterThan(fa);
+  expect(hung, names.join(" | ")).toBeGreaterThan(call);
 });
 
 // Heading order on Listening (issue 104 comment, PR 158 review), on the large-print look
@@ -323,11 +325,11 @@ test("L2 Listening headings: h1, the warning, Notes", async ({ page }) => {
   for (const line of SAMPLE_LINES.slice(0, 2)) await say(page, line);
   await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
   const headings = () => page.evaluate(() => Array.from(document.querySelectorAll("h1, h2, h3")).filter((h) => (h as HTMLElement).offsetParent !== null || h.classList.contains("visually-hidden")).map((h) => `${h.tagName.toLowerCase()} ${(h.textContent ?? "").replace(/\s+/g, " ").trim()}`));
-  expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 Notes"]);
+  expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 What they said", "h2 Notes"]);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
   await expect(page.getByTestId("listening-problem-status")).not.toBeEmpty();
   // Since #435 a dropped session reads "Not listening", not "Listening".
-  expect(await headings()).toEqual(["h1 Not listening", "h2 Be careful", "h2 Notes"]);
+  expect(await headings()).toEqual(["h1 Not listening", "h2 Be careful", "h2 What they said", "h2 Notes"]);
 });
 
 // Retired: the V3 "warning titles as h2" before/after snapshot (its selectors .careful-title,
@@ -382,28 +384,28 @@ test("record: what the live regions say on Listening", async ({ browser }) => {
     lines.push("## A session problem during STOP (the pill's status line, role=status)", "", `> ${said || "(empty)"}`, "");
     await context.close();
   }
-  for (const size of [{ name: "laptop 1366x768", w: 1366, h: 768 }, { name: "iPad landscape 1180x820", w: 1180, h: 820 }, { name: "iPad portrait 820x1180", w: 820, h: 1180 }])
-    for (const textStep of [0, 2]) {
-      const { page, context } = await fresh(size.w, size.h, textStep, true);
-      await say(page, SAMPLE_LINES[0]);
-      await page.waitForTimeout(500);
-      const before = await advice(page);
-      expect(before).toContain("Just so you know, this call is being recorded.");
-      const said = page.getByRole("button", { name: "I said it" });
-      await expect(said).toBeVisible();
-      await said.click();
-      await page.waitForTimeout(400);
-      const after = await advice(page);
-      expect(after).toContain("Hang up if they ask for a code");
-      expect(after).not.toContain("this call is being recorded");
-      const drops = await page.getByTestId("listening").getAttribute("data-drops");
-      lines.push(`## "I said it", ${size.name}, ${textStep === 0 ? 100 : 150}%`, "", `Before: > ${before}`, "", `After: > ${after}`, "", `Drop steps applied (they swap text inside the region): ${drops || "none"}`, "");
-      await context.close();
-    }
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, "announce.md"), lines.join("\n") + "\n");
-  expect(lines.length).toBeGreaterThan(20);
+  expect(lines.length).toBeGreaterThan(10);
 });
+
+for (const size of [{ name: "laptop 1366x768", w: 1366, h: 768 }, { name: "iPad landscape 1180x820", w: 1180, h: 820 }, { name: "iPad portrait 820x1180", w: 820, h: 1180 }])
+  for (const textStep of [0, 2]) test(`Say this first live region ${size.name} ${100+25*textStep}%`, async ({page}) => {
+    await page.setViewportSize({width:size.w,height:size.h});
+    await seedSettings(page,{textStep,contrast:"normal"});
+    await routeChecks(page,sampleReply);
+    await openScripted(page,{helper:SARAH,reminder:true});
+    await say(page,SAMPLE_LINES[0]);
+    const advice=page.getByTestId("advice");
+    await expect(advice).toContainText("Just so you know, this call is being recorded.");
+    const said=page.getByRole("button",{name:"I said it"});
+    await expect(said).toBeVisible();
+    await page.waitForTimeout(650);
+    await said.click();
+    await expect(advice).toContainText("If they ask for a code, a password, a card number, gift cards or your screen, please hang up.");
+    await expect(advice).not.toContainText("this call is being recorded");
+  });
+
 
 // V4 (V4-1): the hang-up rule lives in the calm tip card in the fixed warning space, with the
 // exact words on every size; the old reference list card is gone.
@@ -415,8 +417,8 @@ for (const size of [{ w: W, h: H }, { w: 1366, h: 768 }])
     await say(page, SAMPLE_LINES[0]);
     const card = page.getByTestId("tip-card");
     await expect(card).toBeVisible({ timeout: 10_000 });
-    expect(await card.locator(".v4-tip-rule").innerText()).toBe(
-      "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
+    expect(await card.locator("p").innerText()).toBe(
+      "If they ask for a code, a password, a card number, gift cards or your screen, please hang up.",
     );
     await expect(page.getByTestId("reference-card")).toHaveCount(0);
   });

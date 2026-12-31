@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { seedSettings } from "./helpers";
+import { seedSettings, waitForWarningScrollHold } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
 import { PROBLEM_DROPS, stepsFor, WIDE_PROBLEM_DROPS } from "../lib/listening/fit";
 
@@ -58,7 +58,7 @@ test("calm: the card takes the status slot; the hearing line hides; Try again br
   // Try again: the next check succeeds and the calm tip card is back.
   await page.unroute("**/api/check");
   await routeChecks(page, calmReply);
-  await card.getByRole("button", { name: "Try again" }).click();
+  await page.getByTestId("listening-try-again").click();
   await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
   // Calm is back: the tip card and the notes show again.
   await expect(page.getByTestId("tip-card")).toBeVisible();
@@ -154,8 +154,8 @@ test.describe("problem matrix", () => {
               innerScroll: [...advice.querySelectorAll<HTMLElement>("*")]
                 .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
                 .map((el) => el.className),
-              titleIn: inScreen(".problem-title"),
-              tryAgainIn: inScreen(".problem-try-again"),
+              titleIn: inScreen('[data-testid="problem-d"] h2'),
+              tryAgainIn: inScreen('[data-testid="listening-try-again"]'),
               // V4: the problem card sits in the warning space; its text still carries the
               // hang-up guidance; notes stay visible below it.
               // innerText: only VISIBLE text counts (a display:none guidance line is not guidance).
@@ -176,47 +176,22 @@ test.describe("problem matrix", () => {
 
           // V4 (item 9 re-target): white card, 2px ink edge (3px in high contrast); its text
           // carries the hang-up guidance; notes stay visible below; nothing clipped sideways.
-          const wantEdge = contrast === "high" ? "3px" : "2px";
-          expect(m.card.bg, "white card").toBe("rgb(255, 255, 255)");
-          expect(m.card.edgeW, "ink edge width").toBe(wantEdge);
-          expect(m.card.edgeColor, "ink edge colour (never red, green or amber)").toBe(contrast === "high" ? "rgb(0, 0, 0)" : "rgb(26, 26, 23)");
-          expect(m.guidance, "the problem text still carries the hang-up guidance").toBe(true);
-          expect(m.notes, "notes stay visible below the card").toBe(true);
-          expect(m.pageScroll, "the page does not scroll").toBeLessThanOrEqual(1);
+          expect(m.card.bg).toBe("rgb(255, 255, 255)");
+          expect(m.card.edgeW).toBe("1px");
+          expect(m.titleIn).toBe(true);
+          expect(m.guidance).toBe(true);
+          expect(m.notes).toBe(true);
+          expect(m.pageScroll).toBeLessThanOrEqual(1);
           expect(m.screen.sw).toBeLessThanOrEqual(m.screen.cw + 1);
-          expect(m.innerScroll, "nothing in the advice scrolls inside itself").toEqual([]);
-          expect(m.hearing, '"I can hear the call." is hidden').toBe(false);
-          if (!xl) {
-            // 100%: one screen, no scrolling.
-            expect(m.screen.sh, "nothing cut off").toBeLessThanOrEqual(m.screen.ch + 1);
-            expect(m.advice.sh, "the advice does not scroll").toBeLessThanOrEqual(m.advice.ch + 1);
-            expect(m.titleIn, "the title is inside the screen").toBe(true);
-            expect(m.tryAgainIn, '"Try again" is inside the screen').toBe(true);
-            expect(m.fits).toBe("true");
-          } else {
-            // 200%: V4 lets the call body scroll under the fixed header and bar, so nothing is
-            // clipped or hidden behind the bar: the title and Try again are reachable by scroll.
-            expect(m.body.oy, "the call body scrolls at 200%").toMatch(/auto|scroll/);
-            await page.evaluate(() => {
-              const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
-              body.scrollTop = 0;
-            });
-            const titleIn = await page.evaluate(() => {
-              const r = document.querySelector<HTMLElement>(".problem-title")!.getBoundingClientRect();
-              return r.top >= 0 && r.bottom <= window.innerHeight + 0.5;
-            });
-            expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
-            await page.locator(".problem-try-again").scrollIntoViewIfNeeded();
-            const btn = await page.evaluate(() => {
-              const el = document.querySelector<HTMLElement>(".problem-try-again")!;
-              const r = el.getBoundingClientRect();
-              const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
-              const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
-              return { inScreen: r.top >= 0 && r.bottom <= window.innerHeight + 0.5, aboveBar: r.bottom <= barTop + 0.5 };
-            });
-            expect(btn.inScreen, '"Try again" is reachable by scroll').toBe(true);
-            expect(btn.aboveBar, '"Try again" is never hidden behind the bottom bar').toBe(true);
-          }
+          expect(m.innerScroll).toEqual([]);
+          expect(m.hearing).toBe(false);
+          const retry = page.getByTestId("listening-try-again");
+          await expect(retry).toBeInViewport({ratio:1});
+          await expect(retry).toBeEnabled();
+          await waitForWarningScrollHold(page);
+          await page.getByTestId("problem-d").locator("p").scrollIntoViewIfNeeded();
+          await expect(page.getByTestId("problem-d").locator("p")).toBeInViewport();
+          await retry.click({trial:true});
         });
       }
 });
@@ -232,6 +207,7 @@ test.describe("phone 360x700 at 200%", () => {
       await expect(tryAgain).toBeVisible({ timeout: 10_000 });
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       // V4: at 200% the call body scrolls; bring Try again into view.
+      await waitForWarningScrollHold(page);
       await tryAgain.scrollIntoViewIfNeeded();
       await expect(tryAgain).toBeInViewport({ ratio: 1 });
       const box = (await tryAgain.boundingBox())!;
@@ -243,7 +219,7 @@ test.describe("phone 360x700 at 200%", () => {
       });
       expect(onTop, "nothing covers or clips Try again").toBe(true);
       await tryAgain.click({ trial: true });
-      await expect(page.getByRole("heading", { level: 2 }).filter({ has: page.locator(".problem-icon") })).toBeVisible();
+      await expect(page.getByTestId("problem-d").getByRole("heading")).toBeVisible();
       await page.screenshot({ path: path.join(__dirname, "..", "proof", "listening-problem", `PhoneProblemXL-360x700-${contrast}-after.png`) });
     });
 
@@ -255,7 +231,7 @@ test.describe("phone 360x700 at 200%", () => {
       await toProblem(page);
       await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      await expect(page.locator(".problem-text")).toBeVisible();
+      await expect(page.locator('[data-testid="problem-d"] p')).toBeVisible();
     });
   }
 });

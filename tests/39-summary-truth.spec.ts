@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say, type ReplyFor } from "./listening-script";
 
 // Slice 19 (#75, #76, #78, #85): the summary tells the truth.
@@ -77,24 +77,32 @@ const todoSection = (page: Page) =>
   page.locator("section", { has: page.getByRole("heading", { name: "What to do now" }) });
 const todoItems = (page: Page) => todoSection(page).getByRole("listitem");
 const warningSection = (page: Page) =>
-  page.locator("section", { has: page.getByRole("heading", { name: "Warning signs I heard" }) });
+  page.locator("section", { has: page.getByRole("heading", { name: "Warning signs" }) });
 
 test.describe("R1 bank to-do (#75)", () => {
   test("scam warning, model gives no to-dos: bank to-do first, ticks and survives a reload", async ({ page }) => {
-    await putCall(page, record("r1-none", { title: "" }));
+    await putCall(page, record("r1-none", { title: "", about: [] }));
     await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [] });
     await openSummary(page, "r1-none", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await capture(page, "r1-stop-no-model-todos");
     await expect(todoItems(page).first()).toHaveText(BANK);
-    await todoItems(page).first().getByRole("checkbox").check();
+    // The new summary's actions settle for 600ms before accepting a press.
+    await page.waitForTimeout(650);
+    const checkbox = todoItems(page).first().getByRole("checkbox");
+    await checkbox.check();
+    await expect(checkbox).toBeChecked();
+    await checkbox.uncheck();
+    await expect(checkbox).not.toBeChecked();
+    await todoItems(page).first().getByText(BANK, { exact: true }).click();
+    await expect(checkbox).toBeChecked();
     await page.reload();
     await waitForHydration(page);
     await expect(todoItems(page).first().getByRole("checkbox")).toBeChecked();
   });
 
   test("model returns the bank sentence and two more: no duplicate, at most three generated", async ({ page }) => {
-    await putCall(page, record("r1-dup", { title: "" }));
+    await putCall(page, record("r1-dup", { title: "", about: [] }));
     await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [BANK, "Call the phone company using the number on your bill.", "Tell Sarah.", "Change your password.", "Extra item."] });
     await openSummary(page, "r1-dup", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
@@ -121,7 +129,7 @@ test.describe("R1 bank to-do when the summary fails (#75)", () => {
   test.use({ allowedConsoleErrors: [/502 \(Bad Gateway\)/] });
 
   test("summary failed: the bank to-do is still there", async ({ page }) => {
-    await putCall(page, record("r1-failed", { title: "" }));
+    await putCall(page, record("r1-failed", { title: "", about: [] }));
     await stubSummary(page, "fail");
     await openSummary(page, "r1-failed", true);
     await expect(page.getByTestId("summary-failed")).toBeVisible();
@@ -201,7 +209,7 @@ test.describe("R2 read aloud (#76)", () => {
 
 test.describe("R3 warning signs are kept (#78)", () => {
   test("in-call STOP plus a summary that says ok keeps the in-call reasons", async ({ page }) => {
-    await putCall(page, record("r3-ok", { title: "" }));
+    await putCall(page, record("r3-ok", { title: "", about: [] }));
     await stubSummary(page, { verdict: "ok", reasons: [], todo: [] });
     await openSummary(page, "r3-ok", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
@@ -212,7 +220,7 @@ test.describe("R3 warning signs are kept (#78)", () => {
   });
 
   test("a made-up summary quote is dropped; a real one is kept", async ({ page }) => {
-    await putCall(page, record("r3-fake", { title: "" }));
+    await putCall(page, record("r3-fake", { title: "", about: [] }));
     await stubSummary(page, {
       verdict: "stop",
       reasons: [
@@ -231,7 +239,7 @@ test.describe("R3 warning signs are kept (#78)", () => {
 test.describe("#97 keep the reasons behind the verdict", () => {
   test("in-call STOP plus a Be careful summary with one real lesser sign lists both, in-call first", async ({ page }) => {
     const lesser = { quote: "Your account will be cut off today", why: "Rushing you." };
-    await putCall(page, record("r97-both", { title: "" }));
+    await putCall(page, record("r97-both", { title: "", about: [] }));
     await stubSummary(page, { verdict: "careful", reasons: [lesser], todo: [] });
     await openSummary(page, "r97-both", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
@@ -260,6 +268,8 @@ test.describe("R4 false alarm (#85)", () => {
     await say(page, "Hi, this is Kevin from the phone company.");
     await say(page, "Read me the code we just texted you.");
     await expect(page.getByTestId("status-stop")).toBeVisible();
+    // A newly displayed warning protects its actions for 600ms.
+    await page.waitForTimeout(650);
     await page.getByTestId("false-alarm").click();
     await expect(page.getByTestId("status-stop")).toHaveCount(0);
     if (raiseAgain) {
@@ -294,6 +304,95 @@ test.describe("R4 false alarm (#85)", () => {
     await expect(page.getByTestId("verdict-card")).toContainText("Scam warning");
     await expect(todoItems(page).first()).toHaveText(BANK);
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page.getByTestId("call-row-label").first()).toHaveText(/Scam warning/);
+    await expect(page.getByTestId("call-row-label").first()).toHaveText("STOP");
+    await expect(page.getByTestId("call-row-label").first()).toHaveAttribute("data-verdict", "stop");
   });
+});
+
+test("an unchecked saved call never reassures in the summary, list or read aloud", async ({ page }) => {
+  const saved = record("unchecked-whole", {
+    verdict: "ok", reasons: [], checked: undefined, checkedUpTo: undefined, summaryFailed: true,
+  });
+  await putCall(page, saved);
+  await openSummary(page, "unchecked-whole");
+  await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "unchecked");
+  await expect(page.getByTestId("verdict-card")).toContainText("I couldn't check this call");
+  await expect(page.getByText(/No warning signs/i)).toHaveCount(0);
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await expect(page.getByText(saved.title as string)).toBeVisible();
+  await expect(page.getByText(/No warning signs/i)).toHaveCount(0);
+  const { summarySpeechText } = await import("../lib/call/read-aloud");
+  const speech = summarySpeechText(saved as unknown as import("../lib/db").CallRecord);
+  expect(speech).toContain("I couldn't check this call");
+  expect(speech).not.toMatch(/No warning signs/i);
+});
+
+for(const width of [390,1366]) test(`empty unchecked summary gives transcript direction at ${width}`,async({page})=>{
+  await page.setViewportSize({width,height:width===390?844:768});
+  await putCall(page,record("empty-unchecked",{verdict:"ok",reasons:[],about:[],checked:undefined,checkedUpTo:undefined,summaryFailed:true}));
+  await openSummary(page,"empty-unchecked");
+  const line=page.getByTestId("summary-no-notes");
+  await expect(line).toHaveText("I have no notes for this call. Please read Everything said.");
+  await expect(line).toHaveCSS("font-size", "20px");
+  await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict","unchecked");
+  if(process.env.MCH_DESIGNER_PICS&&width===390){
+    await page.screenshot({path:"proof/v5/step-6/final-saved-unchecked-390x844.png"});
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await page.waitForTimeout(150);
+    await page.screenshot({path:"proof/v5/step-6/final-saved-unchecked-390x844-end.png"});
+  }
+  await putCall(page,record("with-points",{verdict:"ok",reasons:[],about:["A point from the call."],summaryFailed:false}));
+  await openSummary(page,"with-points");
+  await expect(line).toHaveCount(0);
+  await putCall(page,record("writing-empty",{verdict:"ok",reasons:[],about:[],title:"",summaryFailed:undefined}));
+  await page.route("**/api/summary",()=>new Promise(()=>{}));
+  await openSummary(page,"writing-empty",true);
+  await expect(page.getByTestId("call-writing")).toBeVisible();
+  await expect(line).toHaveCount(0);
+});
+
+for (const contrast of ["normal", "high"] as const) test(`empty summary Body and contrast at 320x568 200% ${contrast}`, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast });
+  await putCall(page, record("empty-small", { verdict: "ok", reasons: [], about: [], checked: undefined, checkedUpTo: undefined, summaryFailed: true }));
+  await openSummary(page, "empty-small");
+  const line = page.getByTestId("summary-no-notes");
+  await expect(line).toHaveCSS("font-size", "40px");
+  const measured = await line.evaluate(el => {
+    const luminance = (color: string) => {
+      const values = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(n => n / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+      return values[0] * 0.2126 + values[1] * 0.7152 + values[2] * 0.0722;
+    };
+    let surface = el as HTMLElement;
+    while (getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)" && surface.parentElement) surface = surface.parentElement;
+    const ink = luminance(getComputedStyle(el).color);
+    const background = luminance(getComputedStyle(surface).backgroundColor);
+    const bounds = el.getBoundingClientRect();
+    return { ratio: (Math.max(ink, background) + 0.05) / (Math.min(ink, background) + 0.05), sideways: document.documentElement.scrollWidth - innerWidth, left: bounds.left, right: bounds.right };
+  });
+  expect(measured.ratio).toBeGreaterThanOrEqual(contrast === "high" ? 7 : 4.5);
+  expect(measured.sideways).toBeLessThanOrEqual(0);
+  expect(measured.left).toBeGreaterThanOrEqual(0);
+  expect(measured.right).toBeLessThanOrEqual(320);
+});
+
+test("saved summary content is present under the switch in all empty-point states", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cases = [
+    { name: "unchecked", fields: { checked: undefined, checkedUpTo: undefined, summaryFailed: true }, expected: "summary-no-notes" },
+    { name: "partly-checked", fields: { checked: true, checkedUpTo: 1, summaryFailed: true }, expected: "summary-no-notes" },
+    { name: "words-lost", fields: { checked: false, checkedUpTo: 0, summaryFailed: true }, expected: "summary-failed" },
+    { name: "failed-summary", fields: { checked: true, checkedUpTo: TEXT.length, summaryFailed: true }, expected: "summary-failed" },
+    { name: "checked-empty", fields: { checked: true, summaryFailed: false }, expected: "summary-no-notes" },
+  ];
+  for (const entry of cases) {
+    await putCall(page, record(entry.name, { verdict: "ok", reasons: [], about: [], ...entry.fields }));
+    await openSummary(page, entry.name);
+    const content = page.getByTestId(entry.expected);
+    await expect(content, entry.name).toBeVisible();
+    await expect(content, entry.name).toHaveText(/\S/);
+    expect(await content.evaluate(el => !!el.closest('[class*="sections"]'))).toBe(true);
+    if (entry.expected !== "summary-no-notes") await expect(page.getByTestId("summary-no-notes")).toHaveCount(0);
+  }
 });

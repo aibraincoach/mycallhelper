@@ -34,5 +34,5 @@ test("local dev server (not production): ?lang=fr renders French in the browser"
   await page.goto(`${APP}?lang=fr`);
   await waitForHydration(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("fr");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages("fr").welcome.front.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages("fr").welcome.front.v5.headline);
 });

@@ -1,3 +1,5 @@
+import { messages } from "../lib/i18n";
+import { summarySpeechText } from "../lib/call/read-aloud";
 import { expect, test } from "@playwright/test";
 import { applyReply, callOutcome, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply } from "../lib/listening/level";
 import { BANK_TODO, FALSE_ALARM_HEADING, shownVerdict, todoItems, verdictCopy } from "../lib/summary/display";
@@ -120,4 +122,18 @@ test("keptReasons #97: a company fact from the summary never pushes out the reas
 
 test("keptReasons #97: a false alarm keeps the reasons on screen at the press first", () => {
   expect(keptReasons(call({ falseAlarm: true }), [LESSER], "stop", "careful")).toEqual([CODE, LESSER]);
+});
+
+test("Be careful only promises a reason below when a reason is listed",()=>{
+  for(const lang of ["en","fr","es"] as const){
+    const t=messages(lang);
+    const careful=call({verdict:"careful",reasons:[]});
+    expect(verdictCopy(careful,t).body).toBe(t.summary.verdict.careful.body);
+    expect(summarySpeechText(careful,t)).not.toContain(t.summary.carefulSeeBelow);
+    const withReason={...careful,reasons:[CODE]};
+    expect(verdictCopy(withReason,t).body).toBe(`${t.summary.verdict.careful.body} ${t.summary.carefulSeeBelow}`);
+    expect(summarySpeechText(withReason,t)).toContain(t.summary.carefulSeeBelow);
+    expect(verdictCopy(call({falseAlarm:true,reasons:[]}),t).body).toBe(t.summary.verdict.careful.body);
+    expect(verdictCopy(withReason,t,false).body).toBe(t.summary.verdict.careful.body);
+  }
 });

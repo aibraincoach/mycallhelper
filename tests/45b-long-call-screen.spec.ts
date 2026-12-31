@@ -1,3 +1,4 @@
+import { waitForWarningScrollHold } from "./helpers";
 import { expect, test } from "./fixtures";
 import { openScripted, routeChecks, say, type ReplyFor } from "./listening-script";
 
@@ -27,6 +28,7 @@ test("past a cut, early notes stay on screen and in the saved call; no request o
   await expect(notes.last()).not.toContainText("line 1.");
   // Issue 242: each note shows its time ("0:42") before the text; the saved note has the text only.
   const shown = (await notes.allTextContents()).map((text) => text.replace(/^\d+(?::\d{2}){1,2}\s*/, ""));
+  await waitForWarningScrollHold(page);
   await page.getByTestId("note-scroll").evaluate((el) => (el.scrollTop = 0));
   await page.screenshot({ path: "proof/long-call-check/after-past-a-cut.png" });
 

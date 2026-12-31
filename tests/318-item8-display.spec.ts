@@ -19,12 +19,12 @@ for (const vp of [
     const sheet = page.getByTestId("readability-controls");
     await expect(sheet).toHaveAttribute("data-open", "true");
     await expect(sheet).toHaveAttribute("role", "dialog");
-    await expect(sheet).toContainText("Display");
+    await expect(sheet).toContainText("Text size");
     await expect(page.getByTestId("display-close")).toBeVisible();
     await expect(sheet).toContainText("Text size");
-    await expect(page.getByTestId("text-size-value")).toHaveText("100%");
-    await page.getByRole("button", { name: "Bigger text" }).click();
-    await expect(page.getByTestId("text-size-value")).toHaveText("125%");
+    await expect(page.getByTestId("text-size-value")).toHaveText("Size 1 of 5");
+    await page.getByRole("button", { name: "Bigger" }).click();
+    await expect(page.getByTestId("text-size-value")).toHaveText("Size 2 of 5");
     await expect(sheet).toContainText("High contrast");
     await expect(page.getByTestId("high-contrast-switch")).toBeVisible();
     // Item 8 (planner): fr/es un-offered until reviewed (#308); English only -> no dead row.
@@ -59,8 +59,8 @@ for (const vp of [
       expect(m.width).toBe(390);
     }
     // Back to the default step for the proof shot ("Smallest").
-    await page.getByRole("button", { name: "Smaller text" }).click();
-    await expect(page.getByTestId("text-size-value")).toHaveText("100%");
+    await page.getByRole("button", { name: "Smaller" }).click();
+    await expect(page.getByTestId("text-size-value")).toHaveText("Size 1 of 5");
     // The − button is now disabled and focus fell to the page; Esc must still return focus to Aa.
     await page.waitForTimeout(200);
     await page.screenshot({ path: proofPath(`item8/${vp.name}-display.png`) });
@@ -95,7 +95,7 @@ test("item 8: focus stays inside the dialog; backdrop click closes; 200% scrolls
   await expect(sheet).toHaveAttribute("data-open", "true");
   // Focus trap: Tab from the last control wraps to the first; Shift+Tab from the first wraps back.
   const close = page.getByTestId("display-close");
-  const plus = page.getByRole("button", { name: "Bigger text" });
+  const plus = page.getByRole("button", { name: "Bigger" });
   await plus.focus();
   await page.keyboard.press("Tab");
   const inSheet = await page.evaluate(() => !!document.activeElement?.closest('[data-testid="readability-controls"]'));

@@ -157,7 +157,8 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     await setConnection(page, "failed");
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 1_000 });
     await expect(pill(page)).toHaveAttribute("data-problem", "d");
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.waitForTimeout(650);
+    await page.getByTestId("listening-try-again").click();
     await waitConnected(page, 2);
     await expect(anyProblem(page)).toHaveCount(0);
     expect(log.secrets).toBe(2);
@@ -195,7 +196,8 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     await page.waitForTimeout(300);
     await expect(page.getByTestId("problem-c")).toBeVisible();
     await expect(page.getByTestId("problem-d")).toHaveCount(0);
-    await page.getByTestId("problem-c").getByRole("button", { name: "Try again" }).click();
+    await page.waitForTimeout(650);
+    await page.getByTestId("listening-try-again").click();
     await waitConnected(page, 2);
     await expect(anyProblem(page)).toHaveCount(0);
     expect(await activeCallId(page)).toBe(id);
@@ -357,7 +359,8 @@ test.describe("issue 144 case 6: a listening tab reopened days later", () => {
     await expect(page.getByTestId("problem-c")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("note")).toHaveCount(1);
 
-    await page.getByTestId("problem-c").getByRole("button", { name: "Try again" }).click();
+    await page.clock.fastForward(650);
+    await page.getByTestId("listening-try-again").click();
     await waitConnected(page, 2);
     await expect(anyProblem(page)).toHaveCount(0);
     expect(await activeCallId(page)).toBe(id);

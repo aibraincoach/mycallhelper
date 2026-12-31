@@ -107,6 +107,7 @@ test.describe("B1 transport (stubbed WebRTC, fake microphone)", () => {
     await page.clock.install();
     // Slice 51 (issue 166): the microphone opens only after a press; leave the same one-shot intent.
     await page.goto(MY_CALLS);
+    await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     await waitForHydration(page);

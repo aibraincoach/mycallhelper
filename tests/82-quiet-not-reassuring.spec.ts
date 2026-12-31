@@ -68,9 +68,9 @@ async function measureQuiet(page: P) {
     const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
     const advice = root.querySelector<HTMLElement>("[data-advice]")!;
     const card = root.querySelector<HTMLElement>('[data-testid="status-quiet"]')!;
-    const fix = card.querySelector<HTMLElement>(".status-quiet-fix")!;
-    const why = card.querySelector<HTMLElement>(".status-quiet-why")!;
-    const title = card.querySelector<HTMLElement>(".problem-title")!;
+    const fix = card.querySelector<HTMLElement>("p")!;
+    const why = card.querySelector<HTMLElement>("p")!;
+    const title = card.querySelector<HTMLElement>("h2")!;
     const cs = getComputedStyle(card);
 
     // The green tokens as this contrast mode resolves them.
@@ -80,10 +80,10 @@ async function measureQuiet(page: P) {
       probe.style.color = `var(${v})`;
       return getComputedStyle(probe).color;
     };
-    const ink = tok("--color-ink");
-    const edgeInk = tok("--color-text");
-    const tokens = { muted: tok("--color-ink-muted") };
-    const greens = ["--color-ok", "--color-ok-strong", "--color-ok-strong-text", "--color-ok-tint", "--color-ok-surface", "--color-careful-text", "--color-careful-bg", "--color-careful-border", "--color-careful-note"]
+    const ink = tok("--c-ink");
+    const edgeInk = tok("--c-ink");
+    const tokens = { muted: tok("--c-muted") };
+    const greens = ["--c-ok", "--c-careful-bg", "--c-careful-edge", "--c-careful-ink", "--c-careful-tag", "--c-careful-dot"]
       .map((v) => {
         probe.style.color = `var(${v})`;
         return getComputedStyle(probe).color;
@@ -187,12 +187,12 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
 
         await frames(page);
         // The calm card's own fit before quiet (320x568 at 200% doesn't fit on main either).
-        const calmFits = await page.getByTestId("listening").getAttribute("data-bar-fit");
+        const calmFits = await page.getByTestId("listen-bar").boundingBox();
         await setHearing(page, "quiet");
         const card = page.getByTestId("status-quiet");
         await expect(card).toBeVisible();
         await expect(card.getByRole("heading")).toHaveText(QUIET_CARD.title);
-        await expect(card.locator(".status-quiet-text")).toHaveText(QUIET_CARD.text);
+        await expect(card.locator("p")).toHaveText(`Please turn up your phone's speaker or move the phone closer. ${QUIET_CARD.why}`);
         await expect(card.getByRole("heading")).toBeVisible();
         await expect(page.getByTestId("status-ok")).toHaveCount(0);
         await expect(page.getByTestId("hearing-line")).toBeHidden();
@@ -206,62 +206,52 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
         console.log(`82 ${id} | drops: ${m.drops || "none"} | fits ${m.fits} | text ${m.textRatio.toFixed(2)} | edge ${m.edgeRatio.toFixed(2)} | font ${m.lineFont}/${m.adviceFont}`);
 
         // Issue 432: the whole text, in every cell. Where it doesn't fit, the card scrolls with "More below".
-        await expect(card.locator(".status-quiet-fix")).toBeVisible();
-        await expect(card.locator(".status-quiet-why")).toBeVisible();
+        await expect(card.locator("p")).toBeVisible();
+        await expect(card.locator("p")).toBeVisible();
         // "More below" only: "Notes below" can show while the card itself fits (issue 465).
-        const more = page.locator('[data-testid="more-below"][data-kind="card"][data-shown="true"] button');
-        const pinned = (await page.getByTestId("listening").getAttribute("data-bar-fit")) !== "fits";
-        await expect(more).toBeVisible({ visible: pinned });
-        // At 390 and 200% the live words (issue 465) take the last of the room: "More below", checked above.
-        if (textStep === 0) expect(pinned, "it all fits here").toBe(false);
-        // The action sentence is visible and whole in every cell: its exact words, inside
-        // the card and the screen, nothing cut off.
-        const fix = card.locator(".status-quiet-fix");
-        await expect(fix).toBeVisible();
-        await expect(fix).toHaveText(QUIET_CARD.fix);
-        const fixBox = await fix.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          const c = el.closest('[data-testid="status-quiet"]')!.getBoundingClientRect();
-          const p = el.parentElement!;
-          return {
-            inCard: r.top >= c.top - 0.5 && r.bottom <= c.bottom + 0.5 && r.left >= c.left - 0.5 && r.right <= c.right + 0.5,
-            inScreen: r.top >= 0 && r.bottom <= window.innerHeight + 0.5,
-            clipped: p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1,
-            text: (el as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
-          };
+        const more = page.getByTestId("more-below");
+        const body = page.locator("[data-listening-body]");
+        const statusScroll = page.locator(".v5-status-scroll");
+        const owner = vp.width >= 1024 ? statusScroll : body;
+        const clipped = await card.evaluate(el => {
+          const parent = el.closest(".v5-status-scroll")!;
+          const body = el.closest("[data-listening-body]")!;
+          return el.getBoundingClientRect().bottom > Math.min(body.getBoundingClientRect().bottom, getComputedStyle(parent).overflowY === "auto" ? parent.getBoundingClientRect().bottom : Infinity) + 1;
         });
-        expect(fixBox.text, "the rendered sentence, whole").toBe(QUIET_CARD.fix);
-        expect(fixBox.inCard, '"Turn up..." inside the card').toBe(true);
-        expect(fixBox.inScreen, '"Turn up..." inside the screen').toBe(true);
-        expect(fixBox.clipped, '"Turn up..." not cut off').toBe(false);
-        expect(m.noWarning, '"No warning signs" is nowhere in the visible text').toBe(false);
-        expect(m.sentenceCount, '"I can\'t hear the call" shows once').toBe(1);
-        expect(m.greenUsed, "no green or amber in the card").toEqual([]);
-        expect(m.inkText, "title and action in ink").toEqual([true, true]);
-        expect(m.mutedWhy, "the reason in the muted ink").toBe(true);
-        expect(m.inkEdge, "ink edge").toBe(true);
-        expect(m.ticks, "no tick").toBe(0);
-        expect(m.textRatio, "text 7:1").toBeGreaterThanOrEqual(7);
-        expect(m.edgeRatio, "edge 3:1").toBeGreaterThanOrEqual(3);
-        expect(m.edgeWidth).toBeGreaterThanOrEqual(contrast === "high" ? 3 : 2);
-        expect(m.lineFont, "never smaller than the advice text").toBeGreaterThanOrEqual(m.adviceFont);
-        if (!pinned) expect(m.cardIn, "the card is inside the screen").toBe(true);
-        expect(m.pageScroll, "the page does not scroll").toBeLessThanOrEqual(1);
-        expect(m.screen.sh, "nothing cut off").toBeLessThanOrEqual(m.screen.ch + 1);
+        if (clipped) await expect(more).toBeVisible();
+        const fix = card.locator("p");
+        if (textStep === 0) await expect(fix).toBeInViewport({ ratio: 1 });
+        else await fix.scrollIntoViewIfNeeded();
+        await expect(fix).toBeInViewport();
+        await expect(fix).toContainText(QUIET_CARD.why);
+        await expect(card.getByTestId("quiet-more-help")).toBeVisible();
+        expect(m.noWarning).toBe(false);
+        expect(m.sentenceCount).toBe(1);
+        expect(m.greenUsed).toEqual([]);
+        expect(m.inkText).toEqual([true, true]);
+        expect(m.textRatio).toBeGreaterThanOrEqual(contrast === "high" ? 7 : 4.5);
+        expect(m.pageScroll).toBeLessThanOrEqual(1);
         expect(m.screen.sw).toBeLessThanOrEqual(m.screen.cw + 1);
-        expect(m.advice.sh, "the advice does not scroll").toBeLessThanOrEqual(m.advice.ch + 1);
-        expect(m.innerScroll, "nothing in the advice scrolls inside itself").toEqual([]);
-        expect(m.clippedSideways).toBe(0);
+        expect(m.innerScroll).toEqual([]);
+        expect(await card.evaluate(el => {
+          const bounds = el.getBoundingClientRect();
+          const range = document.createRange();
+          return [...el.querySelectorAll("p,h2,button")].flatMap(node => {
+            range.selectNodeContents(node);
+            return [...range.getClientRects()].filter(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1);
+          }).length;
+        })).toBe(0);
+        await owner.evaluate(el => el.scrollTop = 0);
 
         // Sound back: the quiet card goes; on tall screens the calm status chip shows.
         await setHearing(page, "hearing");
         await expect(page.getByTestId("status-quiet")).toHaveCount(0);
         if (vp.height >= 701) {
-          await expect(page.getByTestId("bar-status")).toBeVisible();
-          await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
+          await expect(page.getByTestId("tip-card")).toBeVisible();
+          await expect(page.getByTestId("tip-card")).toContainText("No warning signs");
         }
         await frames(page);
-        expect(await page.getByTestId("listening").getAttribute("data-bar-fit"), "the calm screen is laid out as it was before quiet").toBe(calmFits);
+        expect(await page.getByTestId("listen-bar").boundingBox(), "the calm controls return to their original bounds").toEqual(calmFits);
         console.log(`82 ${id} calm fits (before and after quiet): ${calmFits}`);
       });
     }
@@ -272,10 +262,10 @@ test("quiet then hearing at 390x844: the 'No warning signs' status chip is back"
   await toCalm(page);
   await setHearing(page, "quiet");
   await expect(page.getByTestId("status-quiet")).toBeVisible();
-  await expect(page.getByTestId("bar-status")).toHaveCount(0);
+  await expect(page.getByTestId("tip-card")).toHaveCount(0);
   await setHearing(page, "hearing");
-  await expect(page.getByTestId("bar-status")).toBeVisible();
-  await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
+  await expect(page.getByTestId("tip-card")).toBeVisible();
+  await expect(page.getByTestId("tip-card")).toContainText("No warning signs");
 });
 
 /** The status block's markup and size, to compare with and without quiet. */

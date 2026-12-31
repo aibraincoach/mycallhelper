@@ -1,3 +1,4 @@
+import { settledCallPress } from "./listening-script";
 import { expect, test } from "./fixtures";
 import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say, type CheckLog } from "./listening-script";
@@ -93,7 +94,7 @@ test.describe("quote-fill after STOP", () => {
     expect(log.some((row) => row.text.includes(LINE5))).toBe(true);
     await expect(page.getByTestId("stop-email-status")).toContainText("I couldn't email Sarah", { timeout: 10_000 });
 
-    await page.getByTestId("i-hung-up").click();
+    await settledCallPress(page.getByTestId("i-hung-up"));
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     const id = new URL(page.url()).searchParams.get("id");
     const stored = await page.evaluate(async (callId) => {
@@ -140,7 +141,7 @@ test.describe("quote-fill after STOP", () => {
     await expect(page.getByTestId("stop-quote")).toHaveCount(0);
     await expect(page.getByText(INVENTED)).toHaveCount(0);
 
-    await page.getByTestId("i-hung-up").click();
+    await settledCallPress(page.getByTestId("i-hung-up"));
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     const id = new URL(page.url()).searchParams.get("id");
     const stored = await page.evaluate(async (callId) => {
@@ -265,7 +266,7 @@ test.describe("quote-fill after STOP", () => {
     expect(after).toBeGreaterThan(before);
     const alarm = page.getByTestId("false-alarm");
     await expect(alarm).toBeVisible();
-    await alarm.click();
+    await settledCallPress(alarm);
     await expect(page.getByTestId("status-stop")).toHaveCount(0);
   });
 
@@ -315,7 +316,7 @@ test.describe("quote-fill after STOP", () => {
       release!();
       await expect(page.getByTestId("stop-quote")).toContainText(QUOTE, { timeout: 10_000 });
       await page.screenshot({ path: `proof/quote-fill/after-${width}x${height}-${step ? 200 : 100}.png`, fullPage: true });
-      await page.getByTestId("i-hung-up").click();
+      await settledCallPress(page.getByTestId("i-hung-up"));
       await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     }
   });

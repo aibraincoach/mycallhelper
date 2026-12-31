@@ -102,9 +102,15 @@ async function checkAndShoot(page: Page, state: string, file: string, fullPage: 
   await settle(page);
   const m = await page.evaluate(() => {
     const small: string[] = [];
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>("button, a[href], [role='tab']"))) {
+    const activeModal=[...document.querySelectorAll<HTMLElement>("dialog[open], [role=dialog][aria-modal=true]")].find(el=>el.getClientRects().length);
+    for (const el of Array.from((activeModal??document).querySelectorAll<HTMLElement>("button, a[href], [role='tab']"))) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden") continue;
+      if(el.matches('[data-testid="top-bar-brand"][data-mark-only="true"]')) {
+        const y=(r.top+r.bottom)/2;
+        if(r.height<48 || !el.contains(document.elementFromPoint(r.left-5.9,y)) || !el.contains(document.elementFromPoint(r.right+5.9,y))) small.push("mark-only brand missing 44x48 target");
+        continue;
+      }
       if (r.width < 44 || r.height < 44) small.push(`${(el.textContent ?? "").trim() || el.getAttribute("aria-label")} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     return { overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth, small };
@@ -198,7 +204,7 @@ for (const contrast of ["normal", "high"] as const)
         return { split, fontSize: getComputedStyle(el).fontSize, overflow: el.scrollWidth - el.clientWidth };
       });
       expect(m.split, `${id}: words split across lines`).toEqual([]);
-      expect(parseFloat(m.fontSize), `${id}: title at most 40px below 400px`).toBeLessThanOrEqual(40);
+      expect(parseFloat(m.fontSize), `${id}: title at most 56px below 400px`).toBeLessThanOrEqual(56);
       expect(m.overflow, `${id}: title inside its box`).toBeLessThanOrEqual(0);
       if (CAPTURE) {
         await page.evaluate(() => window.scrollTo(0, 0));

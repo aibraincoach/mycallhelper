@@ -17,26 +17,28 @@ test("every rendered control does what its label says", async ({ page }) => {
 
   // Slice 41 step 1 (S3): the bar has one "Aa" button at every width, then (from
   // slice 07 wave A) the start card's "Start listening". Nothing else. (Visible text;
-  // the button's accessible name is "Text size, contrast, and language".)
-  expect(await visibleButtonNames(page)).toEqual(["Aa", "Start listening"]);
+  // the button's accessible name is "Text size".)
+  expect(await visibleButtonNames(page)).toEqual(["Text size", "Start listening"]);
 
   // "Aa" opens the three readability controls, in order.
-  const wideTrigger = page.getByRole("button", { name: "Text size, contrast, and language" });
+  const wideTrigger = page.getByRole("button", { name: "Text size" });
   await wideTrigger.click();
   await expect(wideTrigger).toHaveAttribute("aria-expanded", "true");
   // Item 8: the Display sheet has its round × close button too.
   // The sheet is portalled to the page, so its buttons follow Start listening in the tree.
-  expect(await visibleButtonNames(page)).toEqual(["Aa", "Start listening", "×", "−", "+", ""]);
+  expect(await visibleButtonNames(page)).toEqual(["Text size", "Start listening", "Smaller", "Bigger", "", "Done"]);
 
-  // Bigger text raises the step; Smaller text becomes available.
-  await page.getByRole("button", { name: "Bigger text", exact: true }).click();
+  // Bigger raises the step; Smaller becomes available.
+  await page.getByRole("button", { name: "Bigger", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "1");
-  await expect(page.getByRole("button", { name: "Smaller text", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Smaller", exact: true })).toBeEnabled();
 
-  // Smaller text lowers it again; the bottom end is disabled and says why.
-  await page.getByRole("button", { name: "Smaller text", exact: true }).click();
+  // Smaller lowers it again; the bottom end is disabled and says why.
+  await page.getByRole("button", { name: "Smaller", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "0");
-  await expect(page.getByRole("button", { name: "Smallest text", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Smaller", exact: true })).toHaveAttribute("data-limit","true");
+  await page.getByRole("button", { name: "Smaller", exact: true }).click();
+  await expect(page.getByTestId("text-size-limit")).toHaveText("This is the smallest size.");
 
   // High contrast really switches the look, and says which state it is in.
   // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
@@ -45,14 +47,16 @@ test("every rendered control does what its label says", async ({ page }) => {
   await highContrast.click();
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
   await expect(highContrast).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(0, 0, 0)");
 
   // Drive to the top end: the top label changes and disables.
   for (let press = 0; press < 4; press += 1) {
-    await page.getByRole("button", { name: "Bigger text", exact: true }).click();
+    await page.getByRole("button", { name: "Bigger", exact: true }).click();
   }
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "4");
-  await expect(page.getByRole("button", { name: "Biggest text", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Bigger", exact: true })).toHaveAttribute("data-limit","true");
+  await page.getByRole("button", { name: "Bigger", exact: true }).click();
+  await expect(page.getByTestId("text-size-limit")).toHaveText("This is the largest size.");
 
   await page.screenshot({ path: proofPath("06-controls-wide-top-end.png"), fullPage: true });
 
@@ -62,15 +66,15 @@ test("every rendered control does what its label says", async ({ page }) => {
 
   // Phone: the same button opens the same three controls, and they work.
   await page.setViewportSize({ width: 360, height: 780 });
-  const trigger = page.getByRole("button", { name: "Text size, contrast, and language" });
+  const trigger = page.getByRole("button", { name: "Text size" });
   await expect(trigger).toBeVisible();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
 
   await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("button", { name: "Biggest text", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bigger", exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Smaller text", exact: true }).click();
+  await page.getByRole("button", { name: "Smaller", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "3");
 
   await page.getByRole("switch", { name: "High contrast", exact: true }).click();
@@ -92,7 +96,7 @@ for (const size of [
   test(`Escape inside the Aa sheet returns focus to Aa (${size.id})`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(MY_CALLS);
-    const trigger = page.getByRole("button", { name: "Text size, contrast, and language" });
+    const trigger = page.getByRole("button", { name: "Text size" });
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     // Tab into the sheet: the first control that can take focus.
@@ -108,18 +112,20 @@ for (const size of [
 // Issue 376: the designer's dashed #8A8579 mark gives 3.7:1, so normal contrast asks
 // 3:1; high contrast still asks 7:1. The designer is asked to confirm 3.7:1.
 for (const contrast of ["normal", "high"] as const) {
-  const floor = contrast === "normal" ? 3 : 7;
-  test(`disabled "Smallest text" keeps ${floor}:1 at step 0 (${contrast})`, async ({ page }) => {
+  const floor = contrast === "high" ? 7 : 4.5;
+  test(`disabled "Smaller" keeps ${floor}:1 at step 0 (${contrast})`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(MY_CALLS);
     if (contrast === "high") {
-      await page.getByRole("button", { name: "Text size, contrast, and language" }).click();
+      await page.getByRole("button", { name: "Text size" }).click();
       await page.getByRole("switch", { name: "High contrast", exact: true }).click();
       await page.keyboard.press("Escape");
     }
-    await page.getByRole("button", { name: "Text size, contrast, and language" }).click();
-    const smallest = page.getByRole("button", { name: "Smallest text", exact: true });
-    await expect(smallest).toBeDisabled();
+    await page.getByRole("button", { name: "Text size" }).click();
+    const smallest = page.getByRole("button", { name: "Smaller", exact: true });
+    await expect(smallest).toHaveAttribute("data-limit","true");
+    await smallest.click();
+    await expect(page.getByTestId("text-size-limit")).toHaveText("This is the smallest size.");
     const ratio = await smallest.evaluate((el) => {
       const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
       const lum = ([r, g, b]: number[]) => {

@@ -41,8 +41,7 @@ const read = (page: Page) =>
       .filter((el) => el.getClientRects().length && !el.closest('.visually-hidden, [data-testid="more-below"]') && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))
       .map((el) => [`${el.tagName} ${el.textContent!.trim().slice(0, 40)}`, px(el)] as [string, number]);
     const button = document.querySelector<HTMLElement>('[data-testid="start-card"] button')!;
-    const icon = button.querySelector("svg")!.getBoundingClientRect();
-    const node = button.querySelector("span")!.firstChild!;
+    const node = [...button.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) ?? button.querySelector("span")!.firstChild!;
     const range = document.createRange();
     range.selectNodeContents(node);
     const words = range.getBoundingClientRect();
@@ -59,16 +58,10 @@ const read = (page: Page) =>
       texts,
       start: px(button),
       link: link ? px(link) : null,
-      icon: icon.width / px(button),
-      gap: parseFloat(css.columnGap) / px(button),
-      // On one line the label starts right after the gap; on two its box takes the width that is left.
-      shownGap: words.height < 1.5 * parseFloat(css.lineHeight) ? (words.left - icon.right) / px(button) : null,
-      offCentre: Math.abs((icon.top + icon.bottom) / 2 - (words.top + words.bottom) / 2),
-      beside: icon.right <= words.left && icon.top < words.bottom && icon.bottom > words.top,
       split,
       height: b.height,
       sides: [parseFloat(css.paddingLeft), parseFloat(css.paddingRight)],
-      inside: words.left >= b.left && words.right <= b.right && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
+      inside: words.left >= b.left && words.right <= b.right && b.left >= 0 && b.right <= innerWidth && (getComputedStyle(button.parentElement!).position!=="fixed" || (b.top>=0 && b.bottom<=innerHeight+1)),
       sideways: document.documentElement.scrollWidth - innerWidth,
     };
   });
@@ -89,16 +82,11 @@ for (const lang of ["en", "fr", "es"])
           expect.soft(smaller, `${cell}: smaller than one step before`).toEqual([]);
           before = new Map(m.texts);
           const scale = 1 + step * 0.25;
-          expect.soft(m.start, `${cell}: Start listening`).toBeCloseTo(Math.min((width < 500 ? 27 : 22) * scale, 32), 1);
-          if (m.link !== null) expect.soft(m.link, `${cell}: Try a sample call`).toBeCloseTo(Math.min(22 * scale, 28), 1);
-          expect.soft(m.icon, `${cell}: the icon is 0.9em`).toBeCloseTo(0.9, 1);
-          expect.soft(m.gap, `${cell}: the gap is 0.4em`).toBeCloseTo(0.4, 2);
-          if (m.shownGap !== null) expect.soft(m.shownGap, `${cell}: the gap as drawn`).toBeCloseTo(0.4, 1);
-          expect.soft(m.offCentre, `${cell}: the icon is centred on the label's lines`).toBeLessThanOrEqual(1.5);
-          expect.soft(m.beside, `${cell}: the icon is left of the label`).toBe(true);
+          expect.soft(m.start, `${cell}: Start listening`).toBeCloseTo(20 * scale, 1);
+          if (m.link !== null) expect.soft(m.link, `${cell}: Try a sample call`).toBeCloseTo(20 * scale, 1);
           expect.soft(m.split, `${cell}: words broken in the label`).toEqual([]);
           expect.soft(m.height, `${cell}: button height`).toBeGreaterThanOrEqual(56);
-          expect.soft(m.sides, `${cell}: button padding`).toEqual([24, 24]);
+          expect.soft(m.sides, `${cell}: button padding`).toEqual([16, 16]);
           expect.soft(m.inside, `${cell}: label in the button, button on screen`).toBe(true);
           expect.soft(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
         }

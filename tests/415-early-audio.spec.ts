@@ -1,6 +1,7 @@
+import { settledCallPress } from "./listening-script";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { sampleReply, SAMPLE_LINES } from "./listening-script";
 import { hear, installFakeCall, routeFakeCall } from "./73-real-path";
 
@@ -52,6 +53,7 @@ const pcCount = (page: Page): Promise<number> =>
 
 async function gotoListeningWithPress(page: Page): Promise<void> {
   if (!page.url().startsWith("http")) await page.goto(APP);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }
@@ -114,8 +116,8 @@ test("a start that fails drops its hold; Try again connects and hears on a fresh
   expect(await heldStopped(page), "the failed start empties its hold").toBeGreaterThanOrEqual(1);
   expect(await micStopped(page), "the microphone stays open for Try again").toBe(0);
 
-  await page.getByTestId("connect-try-again").click();
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await settledCallPress(page.getByTestId("connect-try-again"));
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(offers, "Try again opens exactly one new session").toBe(2);
   expect(log.secrets, "one secret per attempt").toBe(2);
   await hear(page, SAMPLE_LINES[0]);
@@ -135,7 +137,7 @@ test("without audio worklets the microphone goes straight to the connection", as
   await routeFakeCall(page, sampleReply);
 
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
@@ -176,7 +178,7 @@ test("an engine that runs but delivers nothing sends the microphone directly", a
   await holdConnectionUntilModuleSettles(page);
 
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   const sent = await page.evaluate(() => {
     const w = window as unknown as SpyWindow & { __holders: number };
     const track = w.__fake.pcs.at(-1)!.sender!.track!;
@@ -275,8 +277,8 @@ test("the switch is refused and the holder is empty: the start fails, Try again 
   expect(await heldStopped(page), "the holder is closed").toBeGreaterThanOrEqual(1);
   expect(await micStopped(page), "the microphone stays open for Try again").toBe(0);
 
-  await page.getByTestId("connect-try-again").click();
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await settledCallPress(page.getByTestId("connect-try-again"));
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(await sending(page)).toEqual({ mic: true, live: true, tries: 2, holders });
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
@@ -291,7 +293,7 @@ test("one refused switch is tried again and nobody notices", async ({ page }) =>
   await routeFakeCall(page, sampleReply);
   await holdConnectionUntilModuleSettles(page);
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(await sending(page)).toMatchObject({ mic: true, live: true, tries: 2 });
 });
 
@@ -305,7 +307,7 @@ test("the switch is refused while the holder passes sound: the call carries on t
   await routeFakeCall(page, sampleReply);
   await holdConnectionUntilHolderStarted(page);
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   // The holder catches up in a quiet moment, then asks for the switch.
   await page.evaluate(() => (window as unknown as SpyWindow).__fake.quiet());
   await expect.poll(async () => (await sending(page)).tries, { timeout: 15_000 }).toBe(2);
@@ -326,11 +328,11 @@ test("the holder stops while it catches up and the switch is refused: the call s
   await routeFakeCall(page, sampleReply);
   await holdConnectionUntilHolderStarted(page);
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => Promise.all((window as unknown as SpyWindow).__holders.map((c) => (c.state === "closed" ? null : c.suspend()))));
   await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
   const { holders } = await sending(page);
-  await page.getByTestId("listening-try-again").click();
+  await settledCallPress(page.getByTestId("listening-try-again"));
   await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
   expect(await sending(page)).toEqual({ mic: true, live: true, tries: 2, holders });
 });
@@ -359,7 +361,7 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
   await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => secrets).toBe(1);
   await waitForModuleSettlement(page);
-  await page.getByTestId("cancel-connecting").click();
+  await settledCallPress(page.getByTestId("cancel-connecting"));
   await expect(page.getByTestId("my-calls-screen")).toBeVisible({ timeout: 10_000 });
   expect(
     await page.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage),
@@ -374,7 +376,7 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
   expect(await pcCount(page), "the cancelled start never opens a connection").toBe(0);
 
   await pressStart(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(await pcCount(page), "exactly one connection").toBe(1);
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
@@ -439,7 +441,7 @@ test("a worklet request that never finishes still starts listening, sends the mi
   await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => log.secrets, { timeout: 10_000 }).toBeGreaterThan(0);
   expect(worklet.held(), "the worklet file is still held when the secret is asked").toBeGreaterThan(0);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   const sent = await micSent(page);
   expect(sent.mic, "the microphone's own track is sent").toBe(true);
   expect(sent.live).toBe(true);
@@ -466,7 +468,7 @@ test("if the connection opens before the holder is ready, the microphone is sent
   });
 
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   // No wall clock: the pill arrives while the worklet file is still held, so
   // listening started at the open and not after the holder (which never loads).
   expect(worklet.held(), "the pill came while the worklet file was still held").toBeGreaterThan(0);
@@ -531,7 +533,7 @@ test("first buffers of zeros, then the connection opens: the microphone is sent 
   });
 
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   const sent = await micSent(page);
   expect(sent.mic, "zeros never count as the holder having sound").toBe(true);
   expect(sent.live).toBe(true);
@@ -551,12 +553,13 @@ test("two presses on Try again open no more than one session", async ({ page }) 
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
   const retry = page.getByTestId("connect-try-again");
+  await page.waitForTimeout(650);
   // Both presses land before the screen can redraw.
   await retry.evaluate((b: HTMLButtonElement) => {
     b.click();
     b.click();
   });
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(offers, "the double press retries once").toBe(2);
   expect(log.secrets, "one secret per attempt").toBe(2);
   await hear(page, SAMPLE_LINES[0]);
@@ -580,7 +583,7 @@ test("an early secret and late worklet keep sound until the later connection ope
     await route.fallback();
   });
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 10_000 });
   expect(await micSent(page)).toEqual({ mic: false, live: true });
   const audible = await page.evaluate(async () => {
     const track = (window as unknown as SpyWindow).__fake.pcs.at(-1)!.sender!.track!;
@@ -645,7 +648,7 @@ test("a refused worklet file before the secret drops the holder: addTrack gets t
   });
   const secret = await secretAfterFailure(page);
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(secret.elapsedMs(), "the secret arrived after the failure, well before the one-second cap").toBeLessThan(
     1000,
   );
@@ -673,7 +676,7 @@ test("a throwing worklet constructor before the secret drops the holder: addTrac
   });
   const secret = await secretAfterFailure(page);
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(secret.elapsedMs(), "the secret arrived after the failure, well before the one-second cap").toBeLessThan(
     1000,
   );
@@ -699,7 +702,7 @@ test("a throwing worklet constructor closes the holder and sends the microphone"
   await routeFakeCall(page, sampleReply);
   await holdConnectionUntilModuleSettles(page);
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listening-pill")).toBeVisible();
+  await expect(page.getByTestId("listening-timer")).toBeVisible();
   expect(await micSent(page)).toEqual({ mic: true, live: true });
   await expect.poll(() => holderContextsClosed(page)).toBe(true);
   expect(errors).toEqual([]);
@@ -721,7 +724,7 @@ test("a hung microphone switch with an empty holder fails promptly and Try again
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("connect-try-again")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("listening-pill")).toHaveCount(0);
-  await page.getByTestId("connect-try-again").click();
-  await expect(page.getByTestId("listening-pill")).toBeVisible();
+  await settledCallPress(page.getByTestId("connect-try-again"));
+  await expect(page.getByTestId("listening-timer")).toBeVisible();
   expect(await micSent(page)).toEqual({ mic: true, live: true });
 });

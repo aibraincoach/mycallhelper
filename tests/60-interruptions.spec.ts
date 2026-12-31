@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor, settledCallPress } from "./listening-script";
 
 // Slice 40D Section A (issue 144): interruptions and a bad network during a call.
 // Test first: this file changes no app code. Every case is judged on the plan's
@@ -299,7 +299,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     const claimsToHear = (await page.locator("body").innerText()).includes("I can hear the call");
     const timerShown = (await page.getByTestId("listening-pill").count()) > 0;
 
-    await page.getByTestId("connect-try-again").click();
+    await settledCallPress(page.getByTestId("connect-try-again"));
     await expect.poll(() => secrets.length, { timeout: 10_000 }).toBe(2);
     await expect(failed).toBeVisible({ timeout: 10_000 });
     record("n5", { secrets, claimsToHear, timerShown });
@@ -415,7 +415,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     const calmHeading = await again.getByRole("heading", { name: "No warning signs" }).count();
     await shot(again, "n9-the-call");
     // P2: everything said before the tab closed is on the call.
-    await again.getByRole("tab", { name: "Everything said" }).click();
+    await again.getByRole("button", { name: "Everything said", exact: true }).click();
     await expect(again.getByTestId("saved-full-text")).toContainText(SAMPLE_LINES[1]);
     await shot(again, "n9-everything-said");
     record("n9", { listed: true, notes: stored?.notes.length, rowVerdict, shownAsNoWarningSigns: calmHeading > 0 });
@@ -475,6 +475,8 @@ test.describe("slice 40D: interruptions during a call", () => {
     await routeChecks(page, growingReply, log);
     await openScripted(page, { helper: SARAH });
     const id = await toStop(page);
+    // A new warning protects its actions for 600ms. Test the double press once settled.
+    await page.waitForTimeout(650);
     await page.evaluate(() => {
       const button = document.querySelector<HTMLButtonElement>('[data-testid="false-alarm"]')!;
       button.click();

@@ -5,10 +5,7 @@ import { midWordBreaksIntl, previewLang } from "./i18n-helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { hear, installFakeCall, openRealListening, routeFakeCall } from "./73-real-path";
 
-// Designer ruling on PR 539: the Be careful heading is 36px only when the window
-// is at least 500px wide and at least 500px tall. Otherwise it is 30px. Both are
-// times the text scale, capped by the heading ladder. The icon is 0.9em, 8px from
-// the word, and the heading colour is the careful-head token.
+// V5 uses the Title token, with the long-word fit rule, in the Be careful card.
 
 const VIEWS = [
   [320, 568],
@@ -22,12 +19,6 @@ const VIEWS = [
 
 const STEPS = [0, 1, 2, 3, 4] as const;
 const SCALE = [1, 1.25, 1.5, 1.75, 2] as const;
-
-function expectedSize(width: number, height: number, step: number): number {
-  const base = width < 500 || height < 500 ? 30 : 36;
-  const cap = width < 400 ? 40 : width < 500 ? 48 : 56;
-  return Math.min(base * SCALE[step], cap);
-}
 
 async function openCareful(page: Page, width: number, height: number, contrast: "normal" | "high", lang: "en" | "fr" | "es" = "en") {
   await page.setViewportSize({ width, height });
@@ -47,9 +38,9 @@ async function openCareful(page: Page, width: number, height: number, contrast: 
 
 async function measure(page: Page) {
   return page.evaluate(() => {
-    const head = document.querySelector<HTMLElement>(".v4-careful-head")!;
-    const card = document.querySelector<HTMLElement>(".v4-careful")!;
-    const icon = head.querySelector("svg")!;
+    const head = document.querySelector<HTMLElement>('[data-testid="status-careful"] h2')!;
+    const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
+
     const cs = getComputedStyle(head);
     const hr = head.getBoundingClientRect();
     const cr = card.getBoundingClientRect();
@@ -81,9 +72,7 @@ async function measure(page: Page) {
     return {
       size: parseFloat(cs.fontSize),
       color: cs.color,
-      gap: parseFloat(cs.gap),
-      icon: icon.getBoundingClientRect().width,
-      font: parseFloat(cs.fontSize),
+      colorToken: getComputedStyle(document.documentElement).getPropertyValue("--c-careful-ink").trim(),
       lines,
       cut,
       sideways: document.documentElement.scrollWidth - window.innerWidth,
@@ -104,14 +93,14 @@ for (const [width, height] of VIEWS) {
         }, step);
         await page.waitForTimeout(80);
         const m = await measure(page);
-        const want = expectedSize(width, height, step);
-        expect(m.size, `${width} step ${step} size`).toBeCloseTo(want, 1);
+        const want = 26 * SCALE[step];
+        expect(m.size).toBeLessThanOrEqual(want + 0.05);
+        expect(m.size).toBeGreaterThanOrEqual(26);
+        if(step===4) expect(m.size).toBeGreaterThan(26);
+        expect(m.lines).toBe(1);
         expect(m.size, `${width} step ${step} not smaller than the step before`).toBeGreaterThanOrEqual(previous - 0.05);
         previous = m.size;
-        expect(m.color, `${width} step ${step} colour`).toBe(contrast === "high" ? "rgb(0, 0, 0)" : "rgb(107, 74, 0)");
-        expect(m.gap, `${width} step ${step} gap`).toBeCloseTo(8, 1);
-        expect(m.icon, `${width} step ${step} icon`).toBeCloseTo(m.font * 0.9, 0);
-        expect(m.lines, `${width} step ${step} English stays on one line`).toBe(1);
+        expect(m.color, `${width} step ${step} colour`).toBe("rgb(74, 51, 0)");
         expect(m.cut, `${width} step ${step} heading is not cut`).toEqual([]);
         expect(m.title).toBe("Be careful");
       }
@@ -147,15 +136,13 @@ test("restored Be careful after a reload uses the same heading size", async ({ p
   await hear(page, SAMPLE_LINES[1]);
   await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15_000 });
   const before = await measure(page);
-  expect(before.size).toBeCloseTo(30, 1);
+  expect(before.size).toBeCloseTo(26, 1);
   await page.reload();
   await page.getByTestId("listening").waitFor({ timeout: 15_000 });
   await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
   const after = await measure(page);
   expect(after.size).toBeCloseTo(before.size, 1);
-  expect(after.color).toBe("rgb(107, 74, 0)");
-  expect(after.gap).toBeCloseTo(8, 1);
-  expect(after.icon).toBeCloseTo(after.font * 0.9, 0);
+  expect(after.color).toBe("rgb(74, 51, 0)");
 });
 
 for (const lang of ["fr", "es"] as const) {

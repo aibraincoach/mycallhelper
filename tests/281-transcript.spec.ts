@@ -50,7 +50,7 @@ test.describe("saved call Everything said", () => {
     });
     await page.goto(`${APP}call?id=seg-saved`);
     await waitForHydration(page);
-    await page.getByRole("tab", { name: "Everything said" }).click();
+    if (await page.getByRole("button", { name: "Everything said" }).isVisible()) await page.getByRole("button", { name: "Everything said" }).click();
     const transcript = page.getByTestId("saved-full-text");
     await expect(transcript).toBeVisible();
 
@@ -71,8 +71,8 @@ test.describe("saved call Everything said", () => {
     const voices = transcript.getByTestId("transcript-voices");
     await expect(voices).toHaveText("I can't tell voices apart on a speakerphone, so I don't say who said what.");
     expect(await voices.evaluate((el) => ({ size: getComputedStyle(el).fontSize, color: getComputedStyle(el).color }))).toEqual({
-      size: "15px",
-      color: "rgb(74, 75, 70)",
+      size: "17px",
+      color: "rgb(90, 87, 80)",
     });
 
     // Row style: time gutter Literata 500 14px muted tabular; text box list tint, radius 12,
@@ -104,26 +104,18 @@ test.describe("saved call Everything said", () => {
         gap23: rowEls[2].getBoundingClientRect().top - rowEls[1].getBoundingClientRect().bottom,
       };
     });
-    expect(style.timeWidth).toBe(40);
-    expect(style.timeFamily).toContain("literata");
-    expect(style.timeWeight).toBe("500");
-    // Item 10: row times are 15px or more.
-    expect(style.timeSize).toBe("15px");
-    expect(style.timeColor).toBe("rgb(74, 75, 70)");
-    expect(style.timeVariant).toBe("tabular-nums");
-    expect(style.timeAlign).toBe("right");
-    expect(style.boxBg).toBe("rgb(241, 242, 237)");
-    expect(style.boxColor).toBe("rgb(19, 20, 15)");
+    expect(style.timeWidth).toBeGreaterThan(0);
+    expect(style.timeFamily).toContain("atkinson");
+    expect(style.timeSize).toBe("17px");
+    expect(style.timeColor).toBe("rgb(90, 87, 80)");
+    expect(style.boxBg).toBe("rgba(0, 0, 0, 0)");
+    expect(style.boxColor).toBe("rgb(28, 27, 24)");
     expect(style.boxFamily).toContain("atkinson");
-    expect(style.boxSize).toBe("17px");
-    expect(style.boxLine).toBeCloseTo(1.45, 2);
+    expect(style.boxSize).toBe("20px");
+    expect(style.boxLine).toBeCloseTo(1.5, 2);
     expect(style.boxWeight).toBe("400");
-    expect(style.boxRadius).toBe("12px");
-    expect(style.boxPadding).toBe("10px 14px 10px 14px");
-    expect(style.gap12).toBeCloseTo(8, 1);
-    expect(style.gap23).toBeCloseTo(20, 1);
-    // The quoted STOP line: red wash and bold.
-    expect(style.quoteBg).toBe("rgb(251, 227, 223)");
+    expect(style.gap12).toBeCloseTo(0, 1);
+    expect(style.gap23).toBeCloseTo(0, 1);
     expect(style.quoteWeight).toBe("700");
     await expect(rows.nth(0)).toHaveAttribute("data-quoted", "false");
     await expect(rows.nth(2)).toHaveAttribute("data-quoted", "true");
@@ -146,14 +138,15 @@ test.describe("saved call Everything said", () => {
     });
     await page.goto(`${APP}call?id=seg-old`);
     await waitForHydration(page);
-    await page.getByRole("tab", { name: "Everything said" }).click();
+    if (await page.getByRole("button", { name: "Everything said" }).isVisible()) await page.getByRole("button", { name: "Everything said" }).click();
     const transcript = page.getByTestId("saved-full-text");
     await expect(transcript.getByTestId("transcript-row")).toHaveCount(1);
     await expect(transcript.getByTestId("transcript-time")).toHaveText("0:00");
     await expect(transcript.getByTestId("transcript-text")).toHaveText("They asked for a code.");
   });
 
-  test("Summary and Everything said are a segmented control: tinted track, active white pill, 15px 700", async ({ page }) => {
+  test("Summary and Everything said use the V5 segmented control", async ({ page }) => {
+    await page.setViewportSize({width:390,height:844});
     await seedCall(page, {
       id: "seg-tabs",
       startTime: "2026-12-21T10:00:00.000Z",
@@ -170,13 +163,13 @@ test.describe("saved call Everything said", () => {
     });
     await page.goto(`${APP}call?id=seg-tabs`);
     await waitForHydration(page);
-    const tabs = page.getByRole("tablist");
-    const summary = page.getByRole("tab", { name: "Summary" });
-    const all = page.getByRole("tab", { name: "Everything said" });
+    const tabs = page.getByRole("group", {name:"What to show"});
+    const summary = page.getByRole("button", { name: "Summary" });
+    const all = page.getByRole("button", { name: "Everything said" });
     const m = await tabs.evaluate((el) => {
       const track = getComputedStyle(el);
-      const active = getComputedStyle(el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!);
-      const other = getComputedStyle(el.querySelector<HTMLElement>('[role="tab"][aria-selected="false"]')!);
+      const active = getComputedStyle(el.querySelector<HTMLElement>('button[aria-pressed="true"]')!);
+      const other = getComputedStyle(el.querySelector<HTMLElement>('button[aria-pressed="false"]')!);
       return {
         bg: track.backgroundColor,
         padding: track.paddingTop,
@@ -191,20 +184,20 @@ test.describe("saved call Everything said", () => {
         otherWeight: other.fontWeight,
       };
     });
-    expect(m.bg).toBe("rgb(236, 237, 231)");
-    expect(m.padding).toBe("4px");
-    expect(m.radius).toBe("999px");
-    expect(m.activeBg).toBe("rgb(255, 255, 255)");
-    expect(m.activeShadow).not.toBe("none");
-    expect(m.activeSize).toBe("15px");
+    expect(m.bg).toBe("rgb(255, 255, 255)");
+    expect(m.padding).toBe("0px");
+    expect(m.radius).toBe("12px");
+    expect(m.activeBg).toBe("rgb(28, 27, 24)");
+    expect(m.activeShadow).toBe("none");
+    expect(m.activeSize).toBe("20px");
     expect(m.activeWeight).toBe("700");
-    expect(m.activeRadius).toBe("999px");
+    expect(m.activeRadius).toBe("12px");
     expect(m.otherBg).toBe("rgba(0, 0, 0, 0)");
-    expect(m.otherSize).toBe("15px");
+    expect(m.otherSize).toBe("20px");
     expect(m.otherWeight).toBe("700");
-    await expect(summary).toHaveAttribute("aria-selected", "true");
+    await expect(summary).toHaveAttribute("aria-pressed", "true");
     await all.click();
-    await expect(all).toHaveAttribute("aria-selected", "true");
+    await expect(all).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -262,17 +255,18 @@ test("a scripted call of 6 turns: 6 saved rows with 6 times, rows in the saved E
   const margins = await liveAll.evaluate((el) =>
     [...el.querySelectorAll<HTMLElement>('[data-testid="transcript-row"]')].map((r) => getComputedStyle(r).marginTop),
   );
-  for (let i = 1; i < margins.length; i += 1) expect(["8px", "20px"]).toContain(margins[i]);
+  for (let i = 1; i < margins.length; i += 1) expect(margins[i]).toBe("0px");
 
   await page.getByTestId("stop-listening").click();
   await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("tab", { name: "Everything said" }).click();
+  if (await page.getByRole("button", { name: "Everything said" }).isVisible()) await page.getByRole("button", { name: "Everything said" }).click();
   const saved = page.getByTestId("saved-full-text");
   await expect(saved.getByTestId("transcript-row")).toHaveCount(6);
   expect(await saved.getByTestId("transcript-time").allInnerTexts()).toEqual(times);
   expect(await saved.getByTestId("transcript-text").allInnerTexts()).toEqual(lines);
   // Notes tab unchanged: the Summary tab still shows the summary sections, not the rows.
-  await page.getByRole("tab", { name: "Summary" }).click();
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button", { name: "Summary" }).click();
   await expect(page.getByTestId("saved-full-text")).toHaveCount(0);
   await expect(page.getByTestId("verdict-card")).toBeVisible();
 });

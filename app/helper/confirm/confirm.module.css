@@ -1,60 +1,43 @@
-/* Issue 328 PR (2): the helper's answer page. The hero copies the 404 look
-   (not-found.module.css); the secondary answer and the failed line are local. */
-
-.hcRow {
+.screen {
+  max-width: 640px;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  gap: var(--space-4);
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.loading { color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
+.actions { display: flex; flex-direction: column; gap: var(--s-2); }
+.answer { display: grid; grid-template-columns: minmax(0, 1fr); }
+.answer::before { content: attr(data-reserve-label); visibility: hidden; grid-area: 1 / 1; }
+/* Put the real text in the same grid cell as the reserved label. */
+.answer > span { grid-area: 1 / 1; }
+.answer[aria-disabled="true"] { color: var(--c-muted); background: var(--c-sunken); }
+.problem { scroll-margin-top: var(--s-1); display: flex; align-items: flex-start; gap: var(--s-2); border-color: var(--c-ink); }
+.problemMark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1em; height: 1em; border: max(1.5px, 0.1em) solid currentColor; border-radius: 50%; font-size: var(--t-body); }
+.problemMark :global(.v4-mark-bang)::before { content: "!"; font-weight: 800; }
+@media (min-width: 1024px) { .screen { padding-top: var(--s-3); } }
+@media (max-width: 599.98px) {
+  .screen { gap: var(--s-2); }
+  .screen[data-has-actions="true"] { padding-bottom: calc(var(--v5-page-dock, 128px) + var(--s-2)); }
+  .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; flex-direction: column-reverse; background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-height: 599.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen[data-has-actions="true"] { padding-bottom: 0; }
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .actions { position: static; flex-direction: column; background: none; border: 0; padding: 0; }
+}
+@media (max-height: 599.98px) and (max-width: 399.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen h1 { font-size: min(var(--t-display-phone), 56px); }
+}
+@media (max-width: 359.98px) {
+  .screen h1, :global(html:is([data-text-step="3"], [data-text-step="4"])) .screen h1 { font-size: min(var(--t-display-phone), 44px); }
 }
 
-.hcHero h1 {
-  text-wrap: balance;
+@media (min-width: 600px) {
+  .screen { width: 100%; margin-inline: auto; }
+  .actions { flex-direction: row; flex-wrap: nowrap; gap: var(--s-2); }
+  .actions > .answer { flex: 0 1 280px; min-width: 0; }
 }
 
-.hcPrimary {
-  border: 0;
-}
-
-.hcSecondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--button-primary-min-height);
-  max-width: 100%;
-  padding: var(--button-primary-padding);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-ink);
-  background: var(--color-page);
-  color: var(--color-ink);
-  font-family: inherit;
-  font-size: calc(20px * var(--text-scale));
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: manual;
-  cursor: pointer;
-}
-
-.hcSecondary:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.hcSecondary:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.hcFailed {
-  margin: calc(var(--space-3) - var(--space-5)) 0 0;
-  max-width: 34em;
-  box-sizing: border-box;
-  font-size: calc(18px * var(--text-scale));
-  line-height: 1.45;
-  color: var(--color-ink);
+@media (max-width: 599.98px) {
+  .actions { reading-flow: flex-visual; }
 }
