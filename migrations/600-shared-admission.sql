@@ -93,15 +93,17 @@ BEGIN
   INSERT INTO rate_window(route, scope, identity, expires_at)
     VALUES (p_route, 'ip', p_ip, v_expiry) ON CONFLICT DO NOTHING;
   SELECT times INTO v_ip FROM rate_window WHERE route=p_route AND scope='ip' AND identity=p_ip FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'unavailable'; END IF;
   INSERT INTO rate_window(route, scope, identity, expires_at)
     VALUES (p_route, 'token', p_token, v_expiry) ON CONFLICT DO NOTHING;
   SELECT times INTO v_token FROM rate_window WHERE route=p_route AND scope='token' AND identity=p_token FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'unavailable'; END IF;
   SELECT ARRAY(SELECT t FROM unnest(v_ip) t WHERE t > v_cutoff) INTO v_ip;
   SELECT ARRAY(SELECT t FROM unnest(v_token) t WHERE t > v_cutoff) INTO v_token;
   IF cardinality(v_ip) >= v_limit OR cardinality(v_token) >= v_limit THEN RETURN 'denied'; END IF;
-  UPDATE rate_window SET times=array_append(v_ip,v_now), expires_at=v_expiry
+  UPDATE rate_window SET times=array_append(v_ip,v_now), expires_at=greatest(expires_at,v_expiry)
     WHERE route=p_route AND scope='ip' AND identity=p_ip;
-  UPDATE rate_window SET times=array_append(v_token,v_now), expires_at=v_expiry
+  UPDATE rate_window SET times=array_append(v_token,v_now), expires_at=greatest(expires_at,v_expiry)
     WHERE route=p_route AND scope='token' AND identity=p_token;
   INSERT INTO receipt(operation, created_at, route) VALUES (p_operation,v_now,p_route);
   RETURN 'granted';
@@ -140,8 +142,10 @@ BEGIN
   -- Both counters must pass under lock. Use subtraction to avoid bigint overflow.
   INSERT INTO hourly_count(route,hour) VALUES(p_route,v_hour) ON CONFLICT DO NOTHING;
   SELECT reserved INTO v_hour_count FROM hourly_count WHERE route=p_route AND hour=v_hour FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'unavailable'; END IF;
   INSERT INTO daily_count(provider,day) VALUES(p_provider,v_day) ON CONFLICT DO NOTHING;
   SELECT reserved INTO v_day_count FROM daily_count WHERE provider=p_provider AND day=v_day FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'unavailable'; END IF;
   IF v_hour_count >= v_hour_limit OR p_units > v_daily_limit - v_day_count THEN RETURN 'denied'; END IF;
   UPDATE hourly_count SET reserved=reserved+1 WHERE route=p_route AND hour=v_hour;
   UPDATE daily_count SET reserved=reserved+p_units WHERE provider=p_provider AND day=v_day;
@@ -174,6 +178,7 @@ $$;
 
 -- No automatic cleanup job is provisioned. A future authorized maintenance
 -- worker can use indexed, bounded batches against the expiry columns above.
+-- Keep hour/day counters at least two days after their UTC window ends.
 -- Receipts must outlive every possible operation retry. The local fake models
 -- a 30-day operation retention window; expired operation IDs must not be reused.
 REVOKE ALL ON SCHEMA mch_admission FROM PUBLIC;

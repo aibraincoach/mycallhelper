@@ -1,4 +1,4 @@
-import { type AdmissionPolicy, type AdmissionStore, type Decision, type FreeAdmission, type PaidAdmission, validKey, validPaid, validatePolicy } from "./admission-store";
+import { type AdmissionPolicy, type AdmissionStore, type Decision, type FreeAdmission, type PaidAdmission, FREE_ROUTES, validKey, validPaid, validatePolicy } from "./admission-store";
 
 type Receipt = { at: number; paid?: PaidAdmission; settled?: true };
 const HOUR = 3_600_000;
@@ -12,11 +12,15 @@ export class FakeAdmissionStore implements AdmissionStore {
   private readonly days = new Map<string, bigint>();
   private readonly receipts = new Map<string, Receipt>();
 
-  constructor(private readonly policy: AdmissionPolicy, private readonly clock = Date.now) {
+  readonly policy: AdmissionPolicy;
+  constructor(policy: AdmissionPolicy, private readonly clock = Date.now) {
     validatePolicy(policy);
+    const rates = Object.fromEntries(FREE_ROUTES.map(route => [route, Object.freeze({...policy.rates[route]})])) as AdmissionPolicy["rates"];
+    this.policy = Object.freeze({ rates: Object.freeze(rates), hourly: Object.freeze({...policy.hourly}), daily: Object.freeze({...policy.daily}) });
   }
 
   async admit(request: FreeAdmission): Promise<Decision> {
+    if (!FREE_ROUTES.includes(request.route)) return "denied";
     const policy = this.policy.rates[request.route];
     if (!policy || !validKey(request.operation) || !validKey(request.ip) || !validKey(request.token)) return "denied";
     const now = this.clock();
@@ -62,8 +66,8 @@ export class FakeAdmissionStore implements AdmissionStore {
       const remaining = entries.filter(at => at > now - longest);
       if (remaining.length) this.windows.set(key, remaining); else this.windows.delete(key);
     }
-    for (const key of this.hours.keys()) if (Number(key.split(":")[1]) < Math.floor(now / HOUR)) this.hours.delete(key);
-    for (const key of this.days.keys()) if (Number(key.split(":")[1]) < Math.floor(now / DAY)) this.days.delete(key);
+    for (const key of this.hours.keys()) if (Number(key.split(":")[1]) < Math.floor((now - 2 * DAY) / HOUR)) this.hours.delete(key);
+    for (const key of this.days.keys()) if (Number(key.split(":")[1]) < Math.floor((now - 2 * DAY) / DAY)) this.days.delete(key);
     for (const [key, receipt] of this.receipts) if (receipt.at < now - RECEIPT_TTL) this.receipts.delete(key);
   }
 }

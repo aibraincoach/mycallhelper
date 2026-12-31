@@ -2,7 +2,7 @@ import { fork } from "node:child_process";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { type AdmissionPolicy, type AdmissionStore, type PaidAdmission, opaqueAdmissionKey, reserveNonUrgent, selectAdmissionStore } from "../lib/server/deploy-gate/admission-store";
+import { type AdmissionPolicy, type AdmissionStore, type FreeAdmission, type PaidAdmission, opaqueAdmissionKey, reserveNonUrgent, selectAdmissionStore } from "../lib/server/deploy-gate/admission-store";
 import { FakeAdmissionStore } from "../lib/server/deploy-gate/fake-admission-store";
 
 const RATE = { limit: 2, windowMs: 1000 };
@@ -104,7 +104,7 @@ test("disabled configuration never uses store; enabled requires private daily po
   expect(()=>selectAdmissionStore(true,{...POLICY,daily:{} as AdmissionPolicy["daily"]},store)).toThrow();
   expect(selectAdmissionStore(true,POLICY,store)).toBe(store);
   let attempts=0;
-  const hung: AdmissionStore = {admit:store.admit.bind(store),settle:store.settle.bind(store),reserve:()=>{attempts++;return new Promise(()=>{});}};
+  const hung: AdmissionStore = {policy:store.policy,admit:store.admit.bind(store),settle:store.settle.bind(store),reserve:()=>{attempts++;return new Promise(()=>{});}};
   expect(await reserveNonUrgent(hung,{...paid("stop"),kind:"helper_email",provider:"resend"},"stop",20)).toBe("granted");
   expect(attempts).toBe(0);
   expect(await reserveNonUrgent(hung,paid("not-stop"),"stop",20)).toBe("denied");
@@ -119,8 +119,20 @@ test("opaque keys use distinct purposes; unknown and late reservations cannot au
   expect(a).not.toBe(opaqueAdmissionKey("synthetic-secret", "token", "synthetic-identity"));
   expect(a).not.toBe(opaqueAdmissionKey("other-secret", "ip", "synthetic-identity"));
   const store = new FakeAdmissionStore(POLICY);
-  const delayed: AdmissionStore = {admit:store.admit.bind(store),settle:store.settle.bind(store),
+  const delayed: AdmissionStore = {policy:store.policy,admit:store.admit.bind(store),settle:store.settle.bind(store),
     reserve:async request=>{await store.reserve(request); return new Promise(()=>{});}};
   expect(await reserveNonUrgent(delayed,paid("ambiguous"),"ordinary",10)).toBe("unavailable");
   expect(await store.reserve(paid("ambiguous"))).toBe("duplicate");
+});
+
+test("malformed runtime free route and key deny", async () => {
+  const store = new FakeAdmissionStore(POLICY);
+  const input = {operation:key("op"),ip:key("ip"),token:key("token"),route:"check"} as FreeAdmission;
+  expect(await store.admit({...input,route:"toString"} as unknown as FreeAdmission)).toBe("denied");
+  expect(await store.admit({...input,ip:{toString:()=>key("ip")}} as unknown as FreeAdmission)).toBe("denied");
+});
+
+test("selecting a store cannot validate an unrelated narrower policy", async () => {
+  const loose = {...POLICY,daily:{...POLICY.daily,nexus:100n}};
+  expect(()=>selectAdmissionStore(true,POLICY,new FakeAdmissionStore(loose))).toThrow("Admission policy mismatch");
 });

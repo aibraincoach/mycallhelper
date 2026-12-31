@@ -37,6 +37,9 @@ export type PaidAdmission = {
 export type Decision = "granted" | "denied" | "duplicate" | "unavailable";
 
 export interface AdmissionStore {
+  /** The policy actually enforced by this store, from private configuration. */
+  readonly policy: AdmissionPolicy;
+  /** Each call is one transaction. Admission, reservation and fallback attempts use distinct operation IDs. */
   admit(request: FreeAdmission): Promise<Decision>;
   reserve(request: PaidAdmission): Promise<Decision>;
   /** Only confirmed provider usage may reduce a reservation. Unknown usage stays reserved. */
@@ -49,12 +52,14 @@ const routeProviders: Record<BreakerKind, readonly AdmissionProvider[]> = {
   helper_confirm: ["resend"], helper_status: ["resend"],
 };
 
-export function validKey(key: OpaqueKey): boolean {
-  return /^[a-f0-9]{64}$/.test(key);
+export const FREE_ROUTES: readonly PaidRouteKind[] = ["transcription_secret", "check", "summary", "helper_email", "helper_invite", "helper_confirm", "helper_status"];
+
+export function validKey(key: unknown): key is OpaqueKey {
+  return typeof key === "string" && /^[a-f0-9]{64}$/.test(key);
 }
 
 export function validPaid(request: PaidAdmission): boolean {
-  return validKey(request.operation) && routeProviders[request.kind]?.includes(request.provider)
+  return validKey(request.operation) && Object.hasOwn(routeProviders, request.kind) && routeProviders[request.kind].includes(request.provider)
     && typeof request.units === "bigint" && request.units >= 0n && request.units <= 9223372036854775807n;
 }
 
@@ -77,6 +82,18 @@ export function selectAdmissionStore(enabled: boolean, policy: AdmissionPolicy |
   if (!enabled) return undefined;
   if (!policy || !store) throw new Error("Shared admission requires a store and private policy");
   validatePolicy(policy);
+  validatePolicy(store.policy);
+  // Activation compares the requested policy with the actual store configuration.
+  for (const kind of Object.keys(routeProviders) as BreakerKind[]) {
+    if (policy.hourly[kind] !== store.policy.hourly[kind]) throw new Error("Admission policy mismatch");
+  }
+  for (const route of FREE_ROUTES) {
+    if (policy.rates[route].limit !== store.policy.rates[route].limit ||
+      policy.rates[route].windowMs !== store.policy.rates[route].windowMs) throw new Error("Admission policy mismatch");
+  }
+  for (const provider of PROVIDERS) {
+    if (policy.daily[provider] !== store.policy.daily[provider]) throw new Error("Admission policy mismatch");
+  }
   return store;
 }
 
