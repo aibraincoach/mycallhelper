@@ -77,6 +77,10 @@ test.describe("boards", () => {
       }));
       expect(scroll.x, "nothing scrolls sideways").toBe(0);
       const go = page.getByTestId("call-not-found-go");
+      if (step === 0) {
+        expect(scroll.y, "normal text fits the initial page").toBe(0);
+        await expect(go).toBeInViewport({ ratio: 0.99 });
+      }
       const hiddenAction = await go.evaluate(el => el.getBoundingClientRect().bottom > innerHeight + 1);
       if (hiddenAction) await expect(page.getByTestId("more-below").getByRole("button", { includeHidden: true })).toBeVisible();
       fs.mkdirSync("proof/call-not-found", { recursive: true });
