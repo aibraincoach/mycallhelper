@@ -1,0 +1,43 @@
+name: Admission SQL
+on:
+  pull_request:
+    paths:
+      - 'migrations/**'
+      - 'lib/server/deploy-gate/*admission-store.ts'
+      - 'tests/scripts/admission-sql.py'
+      - '.github/workflows/admission-sql.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic-ci-password
+          POSTGRES_DB: admission_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d admission_test"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: admission_test
+      PGPASSWORD: synthetic-ci-password
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply and test admission migration
+        run: python3 tests/scripts/admission-sql.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admission-synthetic-measurement
+          path: admission-synthetic-measurement.json
+          retention-days: 1
