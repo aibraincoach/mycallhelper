@@ -184,6 +184,8 @@ export function ListeningScreen() {
   const hearingRef = useRef<Hearing>("hearing");
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
   const [startRefusal, setStartRefusal] = useState<StartRefusal | null>(null);
+  const startRefusalRef = useRef<StartRefusal | null>(null);
+  startRefusalRef.current = startRefusal;
   // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
   const [retrying, setRetrying] = useState(false);
   // Slice 48 part 2 (designer review of PR 216): f's Try again failed; the card says so until the next press.
@@ -478,7 +480,7 @@ export function ListeningScreen() {
       if (kind) {
         // A failed check leaves the primary title unchanged during a warning.
         // Session retries and calm-card failures use the primary status transition.
-        if (retryKindRef.current === "check" && !announcedProblemRef.current.byCard) setAnnouncement(tRef.current.problems[kind].title);
+        if (retryKindRef.current === "check" && !announcedProblemRef.current.byCard) setAnnouncement(startRefusalRef.current && kind !== "f" ? startRefusalCopy(startRefusalRef.current, true).title : tRef.current.problems[kind].title);
       } else if (fallback) setAnnouncement(fallback);
     }, 150);
   }, []);
@@ -734,6 +736,7 @@ export function ListeningScreen() {
     connectRetryTimerRef.current = setTimeout(() => {
       connectRetryTimerRef.current = null;
       if (run === connectRunRef.current && connectRetryingRef.current) {
+        setStartRefusal(null);
         connectRetryingRef.current = false;
         setConnectRetrying(false);
       }
@@ -1533,6 +1536,7 @@ export function ListeningScreen() {
       (retrying && retryKindRef.current !== "check") || (connectRetrying && (restoredWarning || everConnectedRef.current)) || restarting);
     const connectFailedOn = !callEnded && connectPhase === "failed" && !connectRetrying;
     const problemOn = callEnded ? null : shownProblem;
+    const refusalOn = problemOn && problemOn !== "f" ? startRefusal : null;
     if (announcedProblemRef.current.kind !== problemOn) {
       announcedProblemRef.current = {kind:problemOn, byCard:!!problemOn && levelState.level === "ok"};
     }
@@ -1546,6 +1550,7 @@ export function ListeningScreen() {
       bar &&
       (!!bar.stopShowing !== stopShowing ||
         (bar.problem ?? null) !== problemOn ||
+        (bar.startRefusal ?? null) !== refusalOn ||
         !!bar.notChecking !== notCheckingOn ||
         !!bar.notHearing !== notHearingOn ||
         (bar.problemAnnouncement ?? "") !== announcementOn ||
@@ -1563,6 +1568,7 @@ export function ListeningScreen() {
         ...bar,
         stopShowing,
         problem: problemOn,
+        startRefusal: refusalOn,
         notChecking: notCheckingOn,
         notHearing: notHearingOn,
         problemAnnouncement: announcementOn,
@@ -1577,7 +1583,7 @@ export function ListeningScreen() {
         level: levelState.level,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded, retrying, retryFailed, connectRetrying, restarting]);
+  }, [levelState.level, ready, cleared, shownProblem, startRefusal, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded, retrying, retryFailed, connectRetrying, restarting]);
 
   sendStopEmailRef.current = () => {
     if (!ready || levelRef.current.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1706,7 +1712,10 @@ export function ListeningScreen() {
           const fromMic = shownProblem === "f";
           const fromCheck = !fromMic && problemSourceRef.current === "check";
           retryKindRef.current = fromMic ? "mic" : fromCheck ? "check" : "listen";
-          retryTimerRef.current = setTimeout(() => endRetry(true), fromCheck ? CHECK_RETRY_LIMIT_MS : CONNECT_RETRY_LIMIT_MS);
+          retryTimerRef.current = setTimeout(() => {
+            if (!fromCheck) setStartRefusal(null);
+            endRetry(true);
+          }, fromCheck ? CHECK_RETRY_LIMIT_MS : CONNECT_RETRY_LIMIT_MS);
           if (fromMic) {
             // Slice 48: a new microphone and a new session; f stays (busy) until both are up.
             void restartMicrophoneRef.current().then((result) => {
