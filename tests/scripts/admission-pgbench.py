@@ -65,11 +65,11 @@ for profile, (clients, spread) in enumerate(profiles):
     reset()
     prefix = f"/tmp/mch-admission-pgbench-{profile}"
     command = ["docker","exec","-e","PGPASSWORD=synthetic-ci-password",CONTAINER,
-               "pgbench","-h","127.0.0.1","-U","postgres","-d","admission_test",
+               "pgbench","-h","127.0.0.1","-U","postgres",
                "-n","-M","prepared","-c",str(clients),"-j",str(min(clients,4)),
                "-T","15","-l",f"--log-prefix={prefix}","--max-tries=1","--failures-detailed",
                "-D","seq=0","-D",f"profile={profile}","-D",f"spread={spread}",
-               "-f","/tmp/mch-admission-bench.sql"]
+               "-f","/tmp/mch-admission-bench.sql","admission_test"]
     started = time.monotonic()
     result = subprocess.run(command, text=True, capture_output=True, timeout=40)
     elapsed = time.monotonic() - started
