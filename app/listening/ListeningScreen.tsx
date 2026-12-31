@@ -1873,12 +1873,16 @@ export function ListeningScreen() {
     const controller = new AbortController();
     const options = { capture: true, signal: controller.signal };
     const scrollKeys = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp", " "]);
-    document.addEventListener("wheel", event => { lastWheelAt.current = event.timeStamp; }, { ...options, passive: true });
+    document.addEventListener("wheel", event => { if (!event.ctrlKey) lastWheelAt.current = event.timeStamp; }, { ...options, passive: true });
     document.addEventListener("keydown", event => {
       if (scrollKeys.has(event.key)) heldScrollKeys.current.add(event.key);
     }, options);
     document.addEventListener("keyup", event => { heldScrollKeys.current.delete(event.key); }, options);
-    window.addEventListener("blur", () => heldScrollKeys.current.clear(), { signal: controller.signal });
+    const clearKeys = () => heldScrollKeys.current.clear();
+    window.addEventListener("blur", clearKeys, { signal: controller.signal });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") clearKeys();
+    }, options);
     return () => controller.abort();
   }, []);
   const resetWarningScroll = () => {
@@ -1898,6 +1902,7 @@ export function ListeningScreen() {
     // Native touch momentum, a trackpad sequence, and a held scroll key can
     // all continue after the instant reset. A fresh input releases the hold.
     document.addEventListener("wheel", event => {
+      if (event.ctrlKey) return;
       const now = event.timeStamp;
       if (now - previousWheel >= 150) { done(); return; }
       previousWheel = now;
@@ -1913,7 +1918,11 @@ export function ListeningScreen() {
       oldKeys.delete(event.key);
       keepTop();
     }, options);
-    window.addEventListener("blur", done, { signal: controller.signal });
+    const releaseKeys = () => { oldKeys.clear(); keepTop(); };
+    window.addEventListener("blur", releaseKeys, { signal: controller.signal });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") releaseKeys();
+    }, options);
     for (const event of ["touchstart", "pointerdown"]) document.addEventListener(event, done, options);
     for (const el of elements) el?.addEventListener("scroll", keepTop, { passive: true, signal: controller.signal });
     keepTop();
