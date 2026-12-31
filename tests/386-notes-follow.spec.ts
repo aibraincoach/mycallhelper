@@ -39,6 +39,7 @@ for (const mark of ["tap", "wheel-down at the end", "End key at the end"] as con
     await expect.poll(atEnd).toBe(true);
     const box = (await s.boundingBox())!;
     const before = await s.evaluate((el) => Math.round(el.scrollTop));
+    const originalHeight = await s.evaluate(el => el.clientHeight);
 
     // A mark from the person that does not scroll.
     if (mark === "tap") {
@@ -63,7 +64,9 @@ for (const mark of ["tap", "wheel-down at the end", "End key at the end"] as con
     await say(page, SAMPLE_LINES[1]);
     await expect(page.getByTestId("note")).toHaveCount(9, { timeout: 15_000 });
     const tall = page.getByTestId("note").last();
-    expect(await tall.evaluate((el) => (el as HTMLElement).offsetHeight > 99)).toBe(true);
+    expect(await tall.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(originalHeight);
+    await expect.poll(() => s.evaluate(el => getComputedStyle(el).overflowY)).toBe("visible");
+    await expect(page.getByTestId("more-below")).toBeVisible();
     await expect(tall).toBeAttached();
 
     // A short note arrives next: the notes have their own box again and still follow it into view.
@@ -74,7 +77,9 @@ for (const mark of ["tap", "wheel-down at the end", "End key at the end"] as con
         let floor = innerHeight;
         for (let p = el.parentElement; p; p = p.parentElement)
           if (getComputedStyle(p).display !== "contents" && getComputedStyle(p).overflowY !== "visible") floor = Math.min(floor, p.getBoundingClientRect().bottom);
-        return el.getBoundingClientRect().bottom <= floor + 1;
+        const rect = el.getBoundingClientRect();
+        const ceiling = Math.max(0, ...Array.from(document.querySelectorAll("[data-listening-body], [data-testid=note-scroll]")).filter(p => p.contains(el) && getComputedStyle(p).overflowY !== "visible").map(p => p.getBoundingClientRect().top));
+        return rect.top >= ceiling - 1 && rect.bottom <= floor + 1;
       });
     await expect.poll(seen, { timeout: 5000, message: "the short note after the tall one is followed into view" }).toBe(true);
   });
