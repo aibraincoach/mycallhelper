@@ -4,6 +4,7 @@ import { sessionFetch } from "@/lib/session/client";
 export const START_ROUTE = "/api/transcription/start";
 export const END_ROUTE = "/api/transcription/end";
 const PASS_KEY = "mch.transcriptionPass";
+const ENDED_PASS_KEY = "mch.transcriptionEndedPass";
 const START_TIMEOUT = 30_000;
 const END_TIMEOUT = 2_000;
 
@@ -15,13 +16,23 @@ function storedPass(): string | undefined {
 }
 
 function clearPass(pass: string): void {
-  try { if (storedPass() === pass) sessionStorage.removeItem(PASS_KEY); } catch {}
+  try {
+    if (storedPass() === pass) sessionStorage.removeItem(PASS_KEY);
+    if (sessionStorage.getItem(ENDED_PASS_KEY) === pass) sessionStorage.removeItem(ENDED_PASS_KEY);
+  } catch {}
+}
+
+function previousEndedPass(): string | undefined {
+  try {
+    const pass = storedPass();
+    return pass && sessionStorage.getItem(ENDED_PASS_KEY) === pass ? pass : undefined;
+  } catch { return undefined; }
 }
 
 /** One request: the server mints and posts the offer; only the answer and pass come back. */
 export async function openServerTranscription(sdp: string, lang: Lang = "en", signal?: AbortSignal): Promise<{sdp:string;pass:string}> {
   const generation = ++newestStart;
-  const previousPass = storedPass();
+  const previousPass = previousEndedPass();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), START_TIMEOUT);
   try {
@@ -42,7 +53,10 @@ export async function openServerTranscription(sdp: string, lang: Lang = "en", si
       void endServerTranscription(result.pass);
       throw new Error("Transcription start abandoned");
     }
-    try { sessionStorage.setItem(PASS_KEY, result.pass); } catch {}
+    try {
+      sessionStorage.setItem(PASS_KEY, result.pass);
+      sessionStorage.removeItem(ENDED_PASS_KEY);
+    } catch {}
     return {sdp:result.sdp, pass:result.pass};
   } finally { clearTimeout(timer); }
 }
@@ -52,6 +66,7 @@ export async function openServerTranscription(sdp: string, lang: Lang = "en", si
  * waits two seconds; a confirmed later response can still clear its old pass.
  */
 export function endServerTranscription(pass: string): Promise<void> {
+  try { if (storedPass() === pass) sessionStorage.setItem(ENDED_PASS_KEY, pass); } catch {}
   const existing = ending.get(pass);
   if (existing) return existing;
   let timeout: ReturnType<typeof setTimeout> | undefined;

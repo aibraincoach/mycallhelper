@@ -1,7 +1,8 @@
+import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
 import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
-import { hangupTranscriptionCall, openTranscriptionCall, verifyCallPass } from "@/lib/server/transcription-call";
+import { endTranscriptionPass, openTranscriptionCall, verifyCallPass } from "@/lib/server/transcription-call";
 
 export const dynamic = "force-dynamic";
 const MAX_BODY = 32_768;
@@ -13,18 +14,17 @@ export async function POST(request: Request): Promise<Response> {
   if (!gate.ok) return gate.response;
   let input: { sdp?: unknown; lang?: unknown; previousPass?: unknown };
   try {
-    const text = await request.text();
-    if (Buffer.byteLength(text) > MAX_BODY) return new Response(null, { status: 413, headers: noStore });
-    input = JSON.parse(text);
+    const body = await readJsonBody(request, MAX_BODY);
+    if (!body.ok) return new Response(null, { status: body.status, headers: noStore });
+    input = body.value as typeof input;
     if (!input || typeof input.sdp !== "string" || !input.sdp.startsWith("v=0")) return new Response(null, { status: 400, headers: noStore });
   } catch { return new Response(null, { status: 400, headers: noStore }); }
   const lang = input.lang === "fr" || input.lang === "es" ? input.lang : "en";
   try {
     const previous = input.previousPass === undefined ? null : verifyCallPass(input.previousPass);
-    if (input.previousPass !== undefined && !previous) return new Response(null, { status: 400, headers: noStore });
     if (request.signal.aborted) return new Response(null, { status: 502, headers: noStore });
     if (!takeProviderCall("transcription_secret")) return breakerResponse();
-    if (previous) await hangupTranscriptionCall(previous.callId);
+    if (previous) await endTranscriptionPass(previous);
     const result = await openTranscriptionCall(input.sdp, lang, safetyIdentifier(request, gate.tokenId), request.signal);
     return Response.json(result, { headers: noStore });
   } catch {

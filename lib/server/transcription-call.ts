@@ -39,17 +39,46 @@ export function verifyCallPass(pass: unknown, now = Date.now(), secret = getSess
   } catch { return null; }
 }
 
+function logFailure(stage: "secret" | "call" | "answer" | "hangup", status: number | null) {
+  console.warn(JSON.stringify({ event: "transcription_failure", stage, status }));
+}
+
 export async function hangupTranscriptionCall(callId: string): Promise<number | null> {
   const key = process.env.OPENAI_API_KEY;
-  if (!key || !CALL_ID.test(callId)) return null;
+  if (!key || !CALL_ID.test(callId)) { logFailure("hangup", null); return null; }
   try {
     const response = await fetch(`${CALLS}/${encodeURIComponent(callId)}/hangup`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(2000),
     });
+    if (!response.ok) logFailure("hangup", response.status);
     return response.status;
-  } catch { return null; }
+  } catch { logFailure("hangup", null); return null; }
+}
+
+// Local protection only; independent server instances do not share this cache.
+// Keep terminal results distinct (404 is not confirmation of a successful end).
+const endAttempts = new Map<string, { expiresAt: number; attempts: number; terminal?: number; pending?: Promise<number | null> }>();
+export async function endTranscriptionPass(pass: CallPass): Promise<number | null> {
+  const now = Date.now();
+  for (const [id, entry] of endAttempts) if (entry.expiresAt <= now && !entry.pending) endAttempts.delete(id);
+  let entry = endAttempts.get(pass.operationId);
+  if (!entry) {
+    if (endAttempts.size >= 4096) return null;
+    entry = { expiresAt: pass.expiresAt, attempts: 0 };
+    endAttempts.set(pass.operationId, entry);
+  }
+  if (entry.terminal !== undefined) return entry.terminal;
+  if (entry.pending) return entry.pending;
+  if (entry.attempts >= 3) return null;
+  entry.attempts++;
+  const state = entry;
+  state.pending = hangupTranscriptionCall(pass.callId).then(status => {
+    if (status === 404 || (status !== null && status >= 200 && status < 300)) state.terminal = status;
+    return status;
+  }).finally(() => { delete state.pending; });
+  return state.pending;
 }
 
 function callIdFromLocation(location: string | null): string | null {
@@ -67,9 +96,13 @@ export async function openTranscriptionCall(
   offer: string, lang: TranscriptionLang, safetyId: string | undefined, signal: AbortSignal,
 ): Promise<{ sdp: string; pass: string }> {
   if (signal.aborted) throw new Error("Start cancelled");
-  const secret = await mintTranscriptionSecret(lang, safetyId, AbortSignal.timeout(15_000));
+  let secret: Awaited<ReturnType<typeof mintTranscriptionSecret>>;
+  try { secret = await mintTranscriptionSecret(lang, safetyId, AbortSignal.timeout(15_000)); }
+  catch (error) { logFailure("secret", error instanceof Error ? Number(error.message.match(/^client_secrets HTTP (\d{3}):/)?.[1]) || null : null); throw error; }
   if (signal.aborted) throw new Error("Start cancelled");
   let callId: string | null = null;
+  let stage: "call" | "answer" = "call";
+  let status: number | null = null;
   try {
     const startedAt = Date.now();
     // Don't abort this fetch on client disconnect: if the provider creates a
@@ -80,12 +113,15 @@ export async function openTranscriptionCall(
       body: offer,
       signal: AbortSignal.timeout(15_000),
     });
+    status = response.status;
     callId = callIdFromLocation(response.headers.get("Location"));
     if (!response.ok || !callId || signal.aborted) throw new Error("Transcription call creation failed");
+    stage = "answer";
     const sdp = await response.text();
     if (!sdp.startsWith("v=0") || signal.aborted) throw new Error("Transcription call answer invalid");
     return { sdp, pass: mintCallPass(callId, startedAt) };
   } catch (error) {
+    logFailure(stage, status);
     if (callId) await hangupTranscriptionCall(callId);
     throw error;
   }

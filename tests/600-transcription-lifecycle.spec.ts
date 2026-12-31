@@ -139,3 +139,31 @@ test("an allocated call whose browser SDP application fails is ended",async({pag
   await expect.poll(()=>ends).toEqual([{pass:"failed-pass"}]);
   await expect.poll(()=>page.evaluate(()=>(window as any).__fake.pcs.every((pc:any)=>pc.closed))).toBe(true);
 });
+
+for (const old of ["expired", "wrong-signature", "garbage"]) test(`unusable ${old} previous pass permits first press`, async ({page}) => {
+  await installFakeCall(page);
+  await routeFakeCall(page,sampleReply);
+  await page.addInitScript(value=>{sessionStorage.setItem("mch.transcriptionPass",value);sessionStorage.setItem("mch.transcriptionEndedPass",value);},old);
+  let starts=0;
+  await page.route("**/api/transcription/start",async route=>{
+    starts++;
+    // Execute the real route contract using its unit-test result (no upstream network).
+    const {previousPass}=route.request().postDataJSON();
+    expect(previousPass).toBe(old);
+    await route.fulfill({json:{sdp:"v=0 fake-answer",pass:"new-pass"}});
+  });
+  await open(page);
+  expect(starts).toBe(1);
+  expect(await page.evaluate(()=>sessionStorage.getItem("mch.transcriptionPass"))).toBe("new-pass");
+});
+
+test("a copied active pass cannot hang up the original tab's live call",async({page})=>{
+  await installFakeCall(page);
+  await routeFakeCall(page,sampleReply);
+  await page.addInitScript(()=>sessionStorage.setItem("mch.transcriptionPass","copied-active-pass"));
+  await page.route("**/api/transcription/start",async route=>{
+    expect(route.request().postDataJSON().previousPass).toBeUndefined();
+    await route.fulfill({json:{sdp:"v=0 fake-answer",pass:"new-tab-pass"}});
+  });
+  await open(page);
+});

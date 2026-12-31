@@ -84,7 +84,7 @@ for(const failure of ["invalid SDP","client departed"] as const) test(`a created
   });
 });
 
-test("an old pass is ended before a reconnect creates another session; tampered or expired passes never reach provider",async()=>{
+test("an old pass is ended before reconnect; unusable previous passes permit a new session without authorizing hangup",async()=>{
   await keyless(async token=>{
     const seen:string[]=[];
     globalThis.fetch=async url=>{
@@ -95,11 +95,12 @@ test("an old pass is ended before a reconnect creates another session; tampered 
     };
     const old=mintCallPass(CALL_ID);
     const expired=mintCallPass(CALL_ID,Date.now()-3600000);
-    for(const pass of [expired, old.slice(0,-1)+(old.endsWith("a")?"b":"a")]){
+    for(const pass of [expired, old.slice(0,-1)+(old.endsWith("a")?"b":"a"), "garbage"]){
       expect((await end(request("end",{pass}))).status).toBe(400);
-      expect((await start(request("start",{sdp:"v=0 offer",previousPass:pass},token))).status).toBe(400);
+      expect((await start(request("start",{sdp:"v=0 offer",previousPass:pass},token))).status).toBe(200);
     }
-    expect(seen).toEqual([]);
+    expect(seen.map(url=>url.split("/").at(-1))).toEqual(["client_secrets","calls","client_secrets","calls","client_secrets","calls"]);
+    seen.length=0;
     const res=await start(request("start",{sdp:"v=0 offer",previousPass:old},token));
     expect(res.status).toBe(200);
     expect(seen.map(url=>url.split("/").at(-1))).toEqual(["hangup","client_secrets","calls"]);
@@ -117,7 +118,33 @@ test("end refuses a forged origin and keeps failed hangup distinct from confirme
     expect(calls).toBe(0);
     expect((await end(request("end",{pass}))).status).toBe(404);
     status=500;
-    expect((await end(request("end",{pass}))).status).toBe(502);
-    expect(calls).toBe(2);
+    expect((await end(request("end",{pass}))).status).toBe(404);
+    const retryPass=mintCallPass(CALL_ID);
+    for(let i=0;i<8;i++) expect((await end(request("end",{pass:retryPass}))).status).toBe(502);
+    expect(calls).toBe(4);
+  });
+});
+
+for (const [name,handler,cap] of [["start",start,32768],["end",end,2048]] as const) test(`${name} rejects streamed bodies at the byte cap`,async()=>{
+  await keyless(async token=>{
+    let pulls=0,cancelled=false;
+    const stream=new ReadableStream<Uint8Array>({pull(controller){pulls++;if(pulls===4)controller.close();else controller.enqueue(new Uint8Array(cap+1));},cancel(){cancelled=true;}},{highWaterMark:0});
+    const input=new Request(`${MCH_TEST_BASE}/api/transcription/${name}`,{method:"POST",headers:{host:MCH_TEST_HOST_HEADER,origin:MCH_TEST_BASE,"content-type":"application/json","x-mch-session":token},body:stream,duplex:"half"} as RequestInit);
+    globalThis.fetch=async()=>{throw Error("unexpected provider call")};
+    expect((await handler(input)).status).toBe(413);
+    expect(cancelled).toBe(true);
+    expect(pulls).toBe(1);
+  });
+});
+
+test("parallel end requests share a single provider call and preserve 404 on replay",async()=>{
+  await keyless(async()=>{
+    const pass=mintCallPass(CALL_ID);
+    let calls=0;
+    globalThis.fetch=async()=>{calls++;await new Promise(resolve=>setTimeout(resolve,25));return new Response(null,{status:404});};
+    const replies=await Promise.all(Array.from({length:16},()=>end(request("end",{pass}))));
+    expect(replies.map(reply=>reply.status)).toEqual(Array(16).fill(404));
+    expect((await end(request("end",{pass}))).status).toBe(404);
+    expect(calls).toBe(1);
   });
 });

@@ -282,7 +282,7 @@ function writeDump(dir: string, delay: number, repeat: number, rate: number, blo
 
 // Run this file alone, with no other browser open. NO_SINK=1 takes the no-speaker option away, as in
 // Safari and Firefox: on a machine whose speaker is slow to open it must then fail.
-for (const delay of [1500, 6000]) {
+for (const delay of [1500, 2000, 6000]) {
   test(`every word said while connecting arrives, connection after ${delay} ms`, async ({ playwright, baseURL }, info) => {
     test.setTimeout(90_000);
     const far = await playwright.chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--disable-features=WebRtcHideLocalIpsWithMdns"] });
@@ -313,7 +313,13 @@ for (const delay of [1500, 6000]) {
         });
       });
       await page.route("**/api/check", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, seq: 0, level: "ok", notes: [], reasons: [], highlight: null, provider: "test", fellBack: false }) }));
+      if (delay === 2000) await page.addInitScript(() => {
+        sessionStorage.setItem("mch.transcriptionPass", "previous-ended-pass");
+        sessionStorage.setItem("mch.transcriptionEndedPass", "previous-ended-pass");
+      });
       await page.route("**/api/transcription/start", async (r) => {
+        if (delay === 2000) expect(r.request().postDataJSON().previousPass).toBe("previous-ended-pass");
+        // Simulate the server waiting two seconds for the previous hangup before SDP.
         await new Promise((x) => setTimeout(x, delay));
         const offer = r.request().postDataJSON().sdp;
         const answer = await page.evaluate(sdp => (window as any).__answer(sdp), offer);
