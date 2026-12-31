@@ -1890,6 +1890,8 @@ export function ListeningScreen() {
     const controller = new AbortController();
     const options = { capture: true, signal: controller.signal };
     const oldKeys = new Set(heldScrollKeys.current);
+    const modifierKeys = new Set(["Control", "Shift", "Alt", "Meta"]);
+    let keysLost = false;
     let previousWheel = lastWheelAt.current;
     let idle: ReturnType<typeof setTimeout>;
     const done = () => { clearTimeout(idle); controller.abort(); };
@@ -1897,7 +1899,7 @@ export function ListeningScreen() {
       for (const el of elements) if (el && el.scrollTop !== 0) el.scrollTo({ top: 0, behavior: "instant" });
       clearTimeout(idle);
       // A held key may wait longer than 150ms before auto-repeat begins.
-      if (!oldKeys.size) idle = setTimeout(done, 150);
+      if (keysLost || !oldKeys.size) idle = setTimeout(done, 150);
     };
     // Native touch momentum, a trackpad sequence, and a held scroll key can
     // all continue after the instant reset. A fresh input releases the hold.
@@ -1910,15 +1912,17 @@ export function ListeningScreen() {
       keepTop();
     }, { ...options, passive: false });
     document.addEventListener("keydown", event => {
+      if (modifierKeys.has(event.key)) return;
       if (!event.repeat || !oldKeys.has(event.key)) { done(); return; }
       if (event.cancelable) event.preventDefault();
       keepTop();
     }, options);
     document.addEventListener("keyup", event => {
+      if (modifierKeys.has(event.key)) return;
       oldKeys.delete(event.key);
       keepTop();
     }, options);
-    const releaseKeys = () => { oldKeys.clear(); keepTop(); };
+    const releaseKeys = () => { keysLost = true; keepTop(); };
     window.addEventListener("blur", releaseKeys, { signal: controller.signal });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") releaseKeys();

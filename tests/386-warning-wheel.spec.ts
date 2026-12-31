@@ -321,3 +321,49 @@ test("386 hidden tab releases a warning hold after a lost keyup", async ({ page 
   expect(await owner.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
   await page.keyboard.up("PageDown");
 });
+
+test("386 modifier keys and zoom do not release old wheel momentum", async ({page,context}) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  const box=(await owner.boundingBox())!;
+  const x=Math.round(box.x+box.width/2),y=Math.round(box.y+80);
+  const cdp=await context.newCDPSession(page);
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:40});
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.keyboard.down("Control");
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:20,modifiers:2});
+  await page.keyboard.up("Control");
+  await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:100});
+  await page.waitForTimeout(50);
+  expect(await owner.evaluate(el=>el.scrollTop)).toBe(0);
+});
+
+test("386 repeat of an old key after blur does not release the warning", async ({page}) => {
+  await page.setViewportSize({width:820,height:1180});
+  await seedSettings(page,{textStep:4,contrast:"normal"});
+  await routeChecks(page,()=>({level:"ok",notes,reasons:[],highlight:null}));
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(notes.length);
+  const owner=page.locator("[data-listening-body]");
+  await page.keyboard.down("PageDown");
+  await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.evaluate(()=>{
+    document.addEventListener("keydown", event => {
+      if (event.repeat && event.key === "PageDown") document.body.dataset.repeatPrevented=String(event.defaultPrevented);
+    });
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.keyboard.down("PageDown");
+  await expect(page.locator("body")).toHaveAttribute("data-repeat-prevented","true");
+  expect(await owner.evaluate(el=>el.scrollTop)).toBe(0);
+  await page.keyboard.up("PageDown");
+});
