@@ -28,6 +28,7 @@ type Measure = {
   pillText: string;
   dataProblem: string | null;
   hasMark: boolean;
+  markFits: boolean;
   warning: Rect[];
   fits: string;
   overflowX: number;
@@ -117,11 +118,17 @@ async function settledMeasure(page: Page, level: "careful" | "stop"): Promise<Me
             markBox.top >= pillBox.top &&
             markBox.bottom <= pillBox.bottom
           );
+          const headerStyle = getComputedStyle(bar);
+          const available = bar.clientWidth - parseFloat(headerStyle.paddingLeft) - parseFloat(headerStyle.paddingRight);
+          const words = bar.firstElementChild?.querySelector("span")?.getBoundingClientRect().width ?? Infinity;
+          const actionWidth = bar.querySelector("nav")?.getBoundingClientRect().width ?? Infinity;
+          const markFits = 32 + 8 + words + (parseFloat(headerStyle.columnGap)||0) + actionWidth <= available + .5;
           return {
             pill: rect(pill),
             pillText: pill.innerText.replace(/\s+/g, " ").trim(),
             dataProblem: pill.getAttribute("data-problem"),
             hasMark,
+            markFits,
             warning,
             fits: root.dataset.fits ?? "",
             overflowX: document.documentElement.scrollWidth - window.innerWidth,
@@ -268,7 +275,7 @@ test.describe("the pill during a warning", () => {
               expect(m.dataProblem, id).toBe(kind);
               // Issue 435: "Not listening" with a still "!" mark, ink on white, no colour.
               expect(m.pillText, `${id}: pill words`).toBe("Not listening");
-              if(v.width>=600) expect(m.hasMark, `${id}: the mark`).toBe(true);
+              if(v.width>=600 || (step===0 && m.markFits)) expect(m.hasMark, `${id}: the mark fits the header`).toBe(true);
               expect(m.iconAnimations, `${id}: nothing moves in the pill`).toBe(0);
               // The 1.5px edge is drawn as 1px on a 1x screen.
 

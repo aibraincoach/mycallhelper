@@ -232,14 +232,14 @@ for (const mode of ["inner", "outer"] as const) {
 
 test.describe("notes arriving during native scroll", () => {
   test.use({ isMobile: true, hasTouch: true });
-  for (const mode of ["inner", "outer"] as const) {
-    test(`386 ${mode}: a note can arrive during momentum and at the end`, async ({ page, context }) => {
+  for (const {mode, width, height, step} of [{mode:"inner",width:390,height:844,step:0},{mode:"outer",width:320,height:568,step:4},{mode:"outer",width:360,height:640,step:0},{mode:"outer",width:768,height:1024,step:0}] as const) {
+    test(`386 ${mode}: a note can arrive during momentum and at the end ${width}x${height}`, async ({ page, context }) => {
       let count = 16;
       const replyFor: ReplyFor = () => ({
         level: "ok", notes: Array.from({ length: count }, (_, i) => SHORT(i)), reasons: [], highlight: null
       });
-      await page.setViewportSize(mode === "inner" ? { width: 390, height: 844 } : { width: 320, height: 568 });
-      await seedSettings(page, { textStep: mode === "inner" ? 0 : 4, contrast: "normal" });
+      await page.setViewportSize({width,height});
+      await seedSettings(page, { textStep: step, contrast: "normal" });
       await routeChecks(page, replyFor);
       await openScripted(page, { helper: SARAH });
       await say(page, SAMPLE_LINES[0]);

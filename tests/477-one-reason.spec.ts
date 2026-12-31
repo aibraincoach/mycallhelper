@@ -1,7 +1,7 @@
 import { waitForWarningScrollHold } from "./helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { proofPath, seedSettings } from "./helpers";
+import { midWordBreaks, proofPath, seedSettings } from "./helpers";
 import { previewLang } from "./i18n-helpers";
 import { openScripted, routeChecks, SARAH, say } from "./listening-script";
 
@@ -195,6 +195,13 @@ test("Say this first: 16px sides on phones, 24px on wider screens, a full-width 
     await expect(line).toBeInViewport();
     const button=page.getByTestId("said-it");
     await expect(button).toBeInViewport();
+    const width = await button.evaluate(el => {
+      const parent = el.parentElement!;
+      const css = getComputedStyle(parent);
+      return { actual: el.getBoundingClientRect().width, available: parent.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) };
+    });
+    expect(width.actual).toBeCloseTo(w < 600 ? width.available : Math.min(280, width.available), 0);
+    expect(await midWordBreaks(page)).toEqual([]);
     expect(await card.evaluate(el => el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
     await expect(card).toHaveCSS("padding-left", w < 360 && step === 4 ? "12px" : "24px");
   }
