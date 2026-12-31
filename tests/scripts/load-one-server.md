@@ -28,3 +28,16 @@ Output includes private JSON, fake-provider admission records, and server logs.
 Keep these outside the repository. A passing run proves local synthetic
 behavior under its recorded profile and unchanged caps. It does not establish
 production provider throughput or multi-instance capacity.
+
+For synthetic fallback profiles, set `MCH_LOAD_FALLBACK_PCT` and
+`MCH_LOAD_ASTRA_MS`. Per-route chosen provider delays can be set with
+`MCH_LOAD_START_MS`, `MCH_LOAD_SUMMARY_MS` and `MCH_LOAD_EMAIL_MS`.
+Set `MCH_LOAD_CONSENT=1` to enable synthetic consent contacts and select
+invite, confirm, status or link as the requested route. The link check is
+local, so its provider-operation count is zero.
+
+To run the modeled peak or doubled profile, set `MCH_LOAD_MIX=1` or
+`MCH_LOAD_MIX=2` and `MCH_LOAD_CONSENT=1`; each uses separate warm
+requests and a bounded paced measurement. Rare operations may have zero
+measured requests; these are reported explicitly. Response bodies are
+validated by route, and transport failures are timed and reported separately.
