@@ -273,7 +273,7 @@ test("600 two route workers cannot send the same STOP twice", async () => {
   expect(key).not.toContain(body.helper.email);
 });
 
-test("600 changed recipient or payload is never a successful receipt", async () => {
+test("600 same normalized recipient with changed payload is never a successful receipt", async () => {
   const provider = fakeIdempotentProvider();
   const body = { ...validBody, callId: `call-${Date.now()}-changed` };
   const deps = { fetchImpl: provider.fetchImpl, log: () => {} };
@@ -281,7 +281,6 @@ test("600 changed recipient or payload is never a successful receipt", async () 
   const worker = freshRouteWorker();
   for (const changed of [
     { ...body, helper: { ...body.helper, email: body.helper.email.toUpperCase() } },
-    { ...body, helper: { ...body.helper, email: "other@example.test" } },
     { ...body, call: { ...body.call, reasons: [{ quote: "changed words", why: "changed reason" }] } },
   ]) {
     const reply = await worker.handleHelperEmailRequest(authedRequest(changed), "other", deps);
@@ -353,4 +352,22 @@ test("600 invitation keys keep their exact daily namespace", async () => {
   expect(inviteIdempotencyKey(address, new Date("2026-12-31T23:59:59Z"))).toBe(`mch-invite-v1/2026-12-31/${hash}`);
   expect(inviteIdempotencyKey("  SARAH@example.test ", new Date("2026-12-31T00:00:00Z"))).toBe(`mch-invite-v1/2026-12-31/${hash}`);
   expect(inviteIdempotencyKey(address, new Date("2027-01-01T00:00:00Z"))).toBe(`mch-invite-v1/2027-01-01/${hash}`);
+});
+
+test("600 corrected address can send after an uncertain first response", async () => {
+  const provider = fakeIdempotentProvider();
+  const body = { ...validBody, callId: `call-${Date.now()}-corrected` };
+  const worker = freshRouteWorker();
+  const lostResponse: typeof fetch = async (url, init) => {
+    await provider.fetchImpl(url, init);
+    throw new Error("response lost");
+  };
+  const first = await worker.handleHelperEmailRequest(authedRequest(body), "worker", { fetchImpl: lostResponse, log: () => {} });
+  expect(await first.json()).toEqual({ ok: false, error: "send_failed" });
+  const corrected = { ...body, helper: { ...body.helper, email: "corrected@example.test" } };
+  const second = await worker.handleHelperEmailRequest(authedRequest(corrected), "worker", { fetchImpl: provider.fetchImpl, log: () => {} });
+  expect(await second.json()).toEqual({ ok: true, id: "mail-2" });
+  expect(provider.sends()).toBe(2);
+  expect(new Set(provider.requests.map(r => r.key)).size).toBe(2);
+  expect(provider.requests[1].key).not.toContain(corrected.helper.email);
 });

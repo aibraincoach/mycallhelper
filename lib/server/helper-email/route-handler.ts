@@ -65,11 +65,11 @@ export function resetHelperEmailCapsForTests(): void {
   perRecipient.clear();
 }
 
-function callMailKey(callId: string, trigger: HelperEmailRequestBody["trigger"]): string {
+function callMailKey(callId: string, trigger: HelperEmailRequestBody["trigger"], address: string): string {
   // Keep SESSION_SECRET stable across deployments during Resend's 24-hour
-  // idempotency window. The slot is per call and trigger, not per recipient.
+  // idempotency window. A corrected recipient has its own provider key.
   const digest = createHmac("sha256", getSessionSecret())
-    .update(JSON.stringify(["mch-call-mail-v1", callId, trigger]))
+    .update(JSON.stringify(["mch-call-mail-v1", callId, trigger, address.trim().toLowerCase()]))
     .digest("hex");
   return `mch-call-mail-v1/${digest}`;
 }
@@ -288,6 +288,7 @@ export async function handleHelperEmailRequest(
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "in_progress" });
     return json(409, { ok: false, error: "in_progress" });
   }
+  const idempotencyKey = callMailKey(body.callId, body.trigger, body.helper.email);
   if (!takeCallSlot(body.callId, body.trigger, now)) {
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "cap_exceeded" });
     return json(429, { ok: false, error: "cap_exceeded" });
@@ -323,7 +324,7 @@ export async function handleHelperEmailRequest(
     subject,
     text,
     html,
-    idempotencyKey: callMailKey(body.callId, body.trigger),
+    idempotencyKey,
   };
   let result = await sendViaResend(sendInput, deps);
   if (body.trigger === "stop" && !result.ok && result.retryAfterMs !== undefined &&
