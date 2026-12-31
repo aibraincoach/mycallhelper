@@ -8,12 +8,18 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 
 const secret = "400-fake-test-session-secret";
 
+let previousSessionSecret: string | undefined;
 test.beforeEach(() => {
+  previousSessionSecret = process.env.SESSION_SECRET;
   resetPaidRouteBucketsForTests();
   resetHelperEmailCapsForTests();
   resetAlarmsForTests();
   process.env.SESSION_SECRET = secret;
   process.env.HELPER_EMAIL_ENABLED = "on";
+});
+test.afterEach(() => {
+  if (previousSessionSecret === undefined) delete process.env.SESSION_SECRET;
+  else process.env.SESSION_SECRET = previousSessionSecret;
 });
 
 function fakeMail(providerStatus = 200) {

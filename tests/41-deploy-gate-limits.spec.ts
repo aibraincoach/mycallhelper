@@ -17,13 +17,19 @@ let ipSeq = 0;
 /** A fresh documentation-range IP per test, so in-memory buckets never collide across tests. */
 const freshIp = () => `203.0.113.${(ipSeq = (ipSeq % 250) + 1)}`;
 
+let previousSessionSecret: string | undefined;
 test.beforeEach(() => {
+  previousSessionSecret = process.env.SESSION_SECRET;
   process.env.SESSION_SECRET = SECRET;
   process.env.HELPER_EMAIL_ENABLED = "on";
   process.env.RESEND_API_KEY = "test-key";
   delete process.env.MCH_MINT_LIMIT; // test the production limit
   resetPaidRouteBucketsForTests();
   resetHelperEmailCapsForTests();
+});
+test.afterEach(() => {
+  if (previousSessionSecret === undefined) delete process.env.SESSION_SECRET;
+  else process.env.SESSION_SECRET = previousSessionSecret;
 });
 
 function mintRequest(ip: string, headers: Record<string, string> = {}) {

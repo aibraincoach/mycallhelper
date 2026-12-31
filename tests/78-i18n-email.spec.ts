@@ -125,8 +125,10 @@ function authedRequest(body: object) {
 
 test.describe("live-site helper email language", () => {
   let previousEnv: string | undefined;
+  let previousSessionSecret: string | undefined;
   test.beforeEach(() => {
     previousEnv = process.env.VERCEL_ENV;
+    previousSessionSecret = process.env.SESSION_SECRET;
     process.env.VERCEL_ENV = "production";
     resetPaidRouteBucketsForTests();
     resetHelperEmailCapsForTests();
@@ -134,6 +136,8 @@ test.describe("live-site helper email language", () => {
     process.env.HELPER_EMAIL_ENABLED = "on";
   });
   test.afterEach(() => {
+    if (previousSessionSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = previousSessionSecret;
     if (previousEnv === undefined) delete process.env.VERCEL_ENV;
     else process.env.VERCEL_ENV = previousEnv;
   });

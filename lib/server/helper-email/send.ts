@@ -7,7 +7,7 @@ export type ResendSendInput = {
   text: string;
   /** Slice 53 (issue 171): the same words as `text`, as a plain single-column HTML body. */
   html?: string;
-  /** Alarm mail and the #328 helper invitation. Call emails leave this unset. */
+  /** Stable logical-send key for alarm, invitation and call emails. */
   idempotencyKey?: string;
   /** Alarm mail only. Helper email sends can finish after the phone times out. */
   signal?: AbortSignal;
