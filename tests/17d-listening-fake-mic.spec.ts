@@ -86,9 +86,11 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
   }, id);
   expect(call).toMatchObject({ id, verdict: "ok", falseAlarm: false, title: "Saved call", hungUp: false });
   expect(call.length).toBeGreaterThanOrEqual(0);
+  expect(call.endingHeardWords).toBe(false);
+  expect(call.endingPending).toBe(false);
   expect(Object.keys(call).sort()).toEqual(
     // Issue 148 (slice 42): lastActiveAt, the resume cut-off. Slice 49: lang, the call's language.
-    ["about", "demo", "falseAlarm", "fullText", "hungUp", "id", "lang", "lastActiveAt", "length", "notes", "reasons", "segments", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
+    ["about", "demo", "endingHeardWords", "endingPending", "falseAlarm", "fullText", "hungUp", "id", "lang", "lastActiveAt", "length", "notes", "reasons", "segments", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
   );
   // Issue #281: the transcript also persists each completed turn as a segment.
   expect(call.segments).toEqual([{ at: 0, text: "Caller: Hi, this is a saved line for the summary test." }]);
