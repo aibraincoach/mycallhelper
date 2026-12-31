@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import { waitForWarningScrollHold } from "./helpers";
 // Checked against V5: all 22 existing lifecycle and recovery tests pass unchanged.
 import { previewLang } from "./i18n-helpers";
@@ -102,7 +103,7 @@ test.describe("startup failures and slow network", () => {
   test("a failed SDP exchange closes the RTCPeerConnection it opened and shows the connecting failed card", async ({ page }) => {
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
-    await page.route("https://api.openai.com/v1/realtime/calls", (route) => route.abort());
+    await page.route("**/api/transcription/start", (route) => route.abort());
     await gotoListening(page);
     const failed = page.getByTestId("listen-connect-failed");
     await expect(failed).toBeVisible({ timeout: 15_000 });
@@ -130,14 +131,14 @@ test.describe("startup failures and slow network", () => {
     await routeFakeCall(page, growingReply);
     let releaseFirst: (() => void) | null = null;
     let offers = 0;
-    await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       offers += 1;
       if (offers === 1) {
         await new Promise<void>((r) => (releaseFirst = r));
-        await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" }).catch(() => {});
+        await route.fulfill({ status: 200, json: fakeStartAnswer() }).catch(() => {});
         return;
       }
-      await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" });
+      await route.fulfill({ status: 200, json: fakeStartAnswer() });
     });
     await gotoListening(page);
     await expect.poll(() => offers).toBe(1);
@@ -146,9 +147,10 @@ test.describe("startup failures and slow network", () => {
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     await page.clock.fastForward(16_000);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 5_000 });
-    const list = await pcs(page);
-    expect(list).toHaveLength(1);
-    expect(list[0].closed, "the timed-out start closed its connection").toBe(true);
+    // The combined server request has two independently bounded 15 s stages.
+    await page.clock.fastForward(15_000);
+    await expect.poll(async () => (await pcs(page))[0]?.closed).toBe(true);
+    expect(await pcs(page)).toHaveLength(1);
     const releaseTimedOutStart = releaseFirst as (() => void) | null;
     releaseTimedOutStart?.();
 
@@ -206,35 +208,37 @@ test.describe("startup failures and slow network", () => {
     expect(mints).toBeGreaterThanOrEqual(2);
   });
 
-  test("a secret route that never answers times out with the connecting failed card; Try Again mints a secret and connects", async ({ page }) => {
+  test("a server start that never answers times out with the connecting failed card; Try Again creates a fresh session", async ({ page }) => {
     test.setTimeout(60_000);
     await page.clock.install();
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
     let releaseFirst: (() => void) | null = null;
     let secrets = 0;
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       secrets += 1;
       if (secrets === 1) {
         await new Promise<void>((r) => (releaseFirst = r));
-        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "first-secret" }) }).catch(() => {});
+        await route.fulfill({ status: 200, json: fakeStartAnswer() }).catch(() => {});
         return;
       }
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "retry-secret" }) });
+      await route.fulfill({ status: 200, json: fakeStartAnswer() });
     });
     await gotoListening(page);
     await expect.poll(() => secrets).toBe(1);
     await expect(page.getByTestId("listen-connecting")).toBeVisible();
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
-    expect(await pcs(page)).toHaveLength(0);
+    expect(await pcs(page)).toEqual([{closed:false,state:"new"}]);
     await page.clock.fastForward(16_000);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 5_000 });
-    expect(await pcs(page), "no connection was opened with a missing secret").toHaveLength(0);
+    await page.clock.fastForward(15_000);
+    await expect.poll(async () => (await pcs(page))[0]?.closed).toBe(true);
+    expect(await pcs(page)).toHaveLength(1);
     const releaseHeldSecret = releaseFirst as (() => void) | null;
     releaseHeldSecret?.();
 
     await settledCallPress(page.getByTestId("connect-try-again"));
-    await waitConnected(page, 1);
+    await waitConnected(page, 2);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
     await expect(page.getByTestId("listening-pill")).toContainText("Listening");
     expect(secrets).toBe(2);
@@ -416,7 +420,7 @@ test.describe("microphone stopped", () => {
     await expect(page.getByTestId("problem-f")).toBeVisible({ timeout: 10_000 });
 
     // Try again opens a new microphone, but the secret route fails: f stays with its failed text.
-    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 500, body: "" }));
+    await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 500, body: "" }));
     const gumBefore = await page.evaluate(() => (window as unknown as { __fake: { gum: number } }).__fake.gum);
     await settledCallPress(page.getByTestId("listening-try-again"));
     await expect(page.getByTestId("problem-f")).toBeVisible();
@@ -434,13 +438,13 @@ test.describe("microphone stopped", () => {
 async function holdOffers(page: Page): Promise<{ offers: () => number; release: (i?: number) => void }> {
   const releases: Array<() => void> = [];
   let count = 0;
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     const i = count;
     count += 1;
     await new Promise<void>((r) => {
       releases[i] = r;
     });
-    await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" }).catch(() => {});
+    await route.fulfill({ status: 200, json: fakeStartAnswer() }).catch(() => {});
   });
   return {
     offers: () => count,
@@ -613,8 +617,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
 
     // Close from the failed bar does the same.
-    await page.unroute("https://api.openai.com/v1/realtime/calls");
-    await page.route("https://api.openai.com/v1/realtime/calls", (route) => route.abort());
+    await page.unroute("**/api/transcription/start");
+    await page.route("**/api/transcription/start", (route) => route.abort());
     await gotoListening(page);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
     await settledCallPress(page.getByTestId("connect-close"));

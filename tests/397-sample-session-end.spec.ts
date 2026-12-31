@@ -181,11 +181,11 @@ test.describe("397 sample recording ends on the real demo path", () => {
     test.setTimeout(120_000);
     const log = await openRealDemo(page);
     await expect.poll(() => pcClosed(page, 0), { timeout: 60_000 }).toBe(true);
-    expect(log.secrets).toBe(1);
+    expect(log.starts).toBe(1);
     expect(await pcCountNow(page)).toBe(1);
     await expect(page.locator('[data-testid="problem-c"], [data-testid="problem-d"]')).toHaveCount(0);
     await page.waitForTimeout(3_000);
-    expect(log.secrets).toBe(1);
+    expect(log.starts).toBe(1);
     expect(await pcCountNow(page)).toBe(1);
     await expect(page.locator('[data-testid="problem-c"], [data-testid="problem-d"]')).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toBeVisible();
@@ -200,9 +200,9 @@ test.describe("397 sample recording ends on the real demo path", () => {
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(40_000);
     await expect(page.getByTestId("problem-d")).toBeVisible();
-    expect(log.secrets).toBe(1);
+    expect(log.starts).toBe(1);
     await page.getByTestId("listening-try-again").click();
-    await expect.poll(() => log.secrets, { timeout: 15_000 }).toBe(2);
+    await expect.poll(() => log.starts, { timeout: 15_000 }).toBe(2);
     await waitConnected(page, 2);
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
     await expect.poll(() => pcClosed(page, 1), { timeout: 60_000 }).toBe(true);
@@ -218,9 +218,9 @@ test.describe("397 sample recording ends on the real demo path", () => {
     const left = 23_000 - (Date.now() - playingFrom);
     if (left > 0) await page.waitForTimeout(left);
     await expect(page.getByTestId("problem-d")).toBeVisible();
-    expect(log.secrets).toBe(1);
+    expect(log.starts).toBe(1);
     await page.getByTestId("listening-try-again").click();
-    await expect.poll(() => log.secrets, { timeout: 15_000 }).toBe(2);
+    await expect.poll(() => log.starts, { timeout: 15_000 }).toBe(2);
     await waitConnected(page, 2);
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
     await expect.poll(() => pcClosed(page, 1), { timeout: 60_000 }).toBe(true);

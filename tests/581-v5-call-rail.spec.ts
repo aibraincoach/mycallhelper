@@ -110,8 +110,7 @@ test('V5 rotation preserves microphone, call warning and focused end action', as
     await page.setViewportSize(size);
     await expect(end).toBeFocused();
     expect(await page.getByTestId('status-stop').textContent()).toBe(before);
-    expect(log.secrets).toBe(1);
-    expect(log.offers).toBe(1);
+    expect(log.starts).toBe(1);
     expect(await page.evaluate(() => (window as any).__fake.gum)).toBe(1);
   }
 });
@@ -161,7 +160,7 @@ for (const size of [{width:844,height:390},{width:740,height:360},{width:1366,he
     await routeFakeCall(page,sampleReply);
     let release!: () => void;
     let hold = new Promise<void>(resolve => { release=resolve; });
-    await page.route('https://api.openai.com/v1/realtime/calls',async route => { await hold; await route.fallback(); });
+    await page.route('**/api/transcription/start',async route => { await hold; await route.fallback(); });
     await page.goto(APP);
     await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem('mch.startIntent',String(Date.now())));

@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
@@ -22,11 +23,8 @@ async function setUp(page: Page, _secret: "fail" | "fake" = "fail"): Promise<voi
   await page.context().grantPermissions(["microphone"]);
   await page.route("https://api.openai.com/**", (r) => r.abort());
   await page.route("https://api.fireworks.ai/**", (r) => r.abort());
-  await page.route("**/api/transcription/secret", (r) =>
-    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "test-secret" }) }),
-  );
-  await page.route("https://api.openai.com/v1/realtime/calls", (r) =>
-    r.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" }),
+  await page.route("**/api/transcription/start", (r) =>
+    r.fulfill({ status: 200, json: fakeStartAnswer() }),
   );
   await page.route("**/api/check", (r) => r.abort());
   await page.addInitScript(() => {

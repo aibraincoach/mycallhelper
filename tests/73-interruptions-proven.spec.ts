@@ -90,8 +90,7 @@ test.describe("issue 144: the real path is under test", () => {
     await installFakeCall(page);
     const log = await routeFakeCall(page, growingReply);
     await openRealListening(page);
-    expect(log.secrets).toBe(1);
-    expect(log.offers).toBe(1);
+    expect(log.starts).toBe(1);
     expect((await fakeCounts(page)).gum).toBe(1);
     await toCareful(page);
     await expect(anyProblem(page)).toHaveCount(0);
@@ -139,7 +138,7 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     await expect(pill(page)).not.toHaveAttribute("data-problem", /./, { timeout: 5_000 });
     await expect(anyProblem(page)).toHaveCount(0);
     // The same session carried on: no new secret, no new connection.
-    expect(log.secrets).toBe(1);
+    expect(log.starts).toBe(1);
     expect(await pcCount(page)).toBe(1);
     await expect(page.getByTestId("status-careful")).toBeVisible();
     await hear(page, SAMPLE_LINES[2]);
@@ -161,7 +160,7 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     await page.getByTestId("listening-try-again").click();
     await waitConnected(page, 2);
     await expect(anyProblem(page)).toHaveCount(0);
-    expect(log.secrets).toBe(2);
+    expect(log.starts).toBe(2);
     expect(await activeCallId(page)).toBe(id);
     await expect(page.getByTestId("listening")).toHaveAttribute("data-level", "ok");
     await expect(page.getByTestId("note")).toHaveCount(1);

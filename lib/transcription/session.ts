@@ -1,17 +1,19 @@
 // The browser half of live transcription (#3, reused by #20).
 //
-// Given a client secret (from lib/server/realtime-secret.ts) and an audio
-// MediaStream, this opens a WebRTC connection to OpenAI realtime
+// Given an audio MediaStream, this sends its SDP offer to our server,
+// which opens a WebRTC connection to OpenAI realtime
 // transcription, runs the client-side commit policy on the stream's level, and
 // reports every server event with a performance.now() timestamp.
 //
 // WebRTC steps per the OpenAI realtime WebRTC guide (checked 2026-12-15):
-// add the audio track, create the "oai-events" data channel, POST the SDP
-// offer to /v1/realtime/calls with the ephemeral secret as the bearer token,
-// and apply the SDP answer.
+// add the audio track, create the "oai-events" data channel, post the SDP
+// offer to the server and apply its SDP answer. The dev harness alone can
+// still supply a client secret for an isolated transport measurement.
 //
 // The secret is never put into an event, so event logs are safe to keep.
 
+import type { Lang } from "@/lib/i18n";
+import { openServerTranscription, endServerTranscription } from "./server-client";
 import type { EarlyAudio } from "@/lib/listening/early-audio";
 import { speakerlessContext } from "@/lib/listening/speakerless-context";
 import { createCommitPolicy, type CommitPolicyOptions, type CommitReason } from "./commit-policy";
@@ -46,7 +48,10 @@ export type TranscriptionSession = {
 };
 
 export type StartOptions = {
-  secret: string;
+  /** Legacy development harness only; normal listening opens via the server. */
+  secret?: string;
+  lang?: Lang;
+  signal?: AbortSignal;
   stream: MediaStream;
   /** Sound held since the microphone opened; sent first, then the microphone takes over. */
   early?: EarlyAudio | null;
@@ -133,7 +138,13 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
   track.addEventListener("unmute", onUnmute);
 
   let openedTimer: ReturnType<typeof setTimeout> | undefined;
+  let armOpenTimeout: () => void = () => {};
+  let pass: string | undefined;
+  let closeRequested = false;
+  let closeOnPageHide: (()=>void) | undefined;
+  let rejectOpening: (error: Error) => void = () => {};
   const opened = new Promise<void>((resolve, reject) => {
+    rejectOpening = reject;
     dc.onopen = () => {
       if (openedTimer) {
         clearTimeout(openedTimer);
@@ -141,10 +152,13 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
       }
       resolve();
     };
-    openedTimer = setTimeout(() => {
-      openedTimer = undefined;
-      reject(new Error("The data channel did not open within 15 s."));
-    }, OPEN_TIMEOUT_MS);
+    armOpenTimeout = () => {
+      openedTimer = setTimeout(() => {
+        openedTimer = undefined;
+        reject(new Error("The data channel did not open within 15 s."));
+      }, OPEN_TIMEOUT_MS);
+    };
+    if (options.secret) armOpenTimeout();
   });
   // While the SDP exchange is still pending this rejection must not go unhandled.
   void opened.catch(() => {});
@@ -155,39 +169,62 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     track.removeEventListener("unmute", onUnmute);
   };
 
+  // Pending attempts own no established connection. Close their local RTC
+  // immediately, while the outstanding server response can still be collected
+  // and any late call pass sent back to the end route.
+  const cancelOpening = () => {
+    closedByUs = true;
+    early?.close();
+    if (pass) void endServerTranscription(pass);
+    dc.close();
+    pc.close();
+    rejectOpening(new Error("Transcription start cancelled"));
+  };
+  const leaveOpening = () => { track.stop(); cancelOpening(); };
+  options.signal?.addEventListener("abort", cancelOpening, { once: true });
+  window.addEventListener("pagehide", leaveOpening);
   let ctx: AudioContext | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
   try {
+    if (options.signal?.aborted) throw new Error("Transcription start cancelled");
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    const sdpController = new AbortController();
-    let sdpTimer: ReturnType<typeof setTimeout> | undefined;
-    const sdpTimeout = new Promise<never>((_, reject) => {
-      sdpTimer = setTimeout(() => {
-        sdpController.abort();
-        reject(new Error("The WebRTC connection timed out."));
-      }, SDP_TIMEOUT_MS);
-    });
-    let response: Response;
-    try {
-      response = await Promise.race([
-        fetch(CALLS_URL, {
-          method: "POST",
-          body: offer.sdp,
-          headers: { Authorization: `Bearer ${options.secret}`, "Content-Type": "application/sdp" },
-          signal: sdpController.signal,
-        }),
-        sdpTimeout,
-      ]);
-    } catch (error) {
-      throw new Error(`WebRTC SDP exchange failed: ${(error as Error)?.message ?? String(error)}`);
-    } finally {
-      if (sdpTimer) clearTimeout(sdpTimer);
+    if (options.secret) {
+      const sdpController = new AbortController();
+      let sdpTimer: ReturnType<typeof setTimeout> | undefined;
+      const sdpTimeout = new Promise<never>((_, reject) => {
+        sdpTimer = setTimeout(() => {
+          sdpController.abort();
+          reject(new Error("The WebRTC connection timed out."));
+        }, SDP_TIMEOUT_MS);
+      });
+      let response: Response;
+      try {
+        response = await Promise.race([
+          fetch(CALLS_URL, {
+            method: "POST",
+            body: offer.sdp,
+            headers: { Authorization: `Bearer ${options.secret}`, "Content-Type": "application/sdp" },
+            signal: sdpController.signal,
+          }),
+          sdpTimeout,
+        ]);
+      } catch (error) {
+        throw new Error(`WebRTC SDP exchange failed: ${(error as Error)?.message ?? String(error)}`);
+      } finally {
+        if (sdpTimer) clearTimeout(sdpTimer);
+      }
+      if (!response.ok) {
+        throw new Error(`WebRTC SDP exchange failed: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+      }
+      await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
+    } else {
+      const response = await openServerTranscription(offer.sdp ?? "", options.lang, options.signal);
+      pass = response.pass;
+      if (options.signal?.aborted || closedByUs) throw new Error("Transcription start cancelled");
+      armOpenTimeout();
+      await pc.setRemoteDescription({ type: "answer", sdp: response.sdp });
     }
-    if (!response.ok) {
-      throw new Error(`WebRTC SDP exchange failed: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
-    }
-    await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
     await opened;
     live = true;
     client("data-channel-open");
@@ -273,6 +310,30 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
       if (reason) send(reason);
     }, options.levelIntervalMs ?? 20);
 
+    if (closedByUs || options.signal?.aborted) throw new Error("Transcription start cancelled");
+    options.signal?.removeEventListener("abort", cancelOpening);
+    window.removeEventListener("pagehide", leaveOpening);
+    const close = () => {
+      if (closeRequested) return;
+      closeRequested = true;
+      closedByUs = true;
+      removeTrackListeners();
+      if (closeOnPageHide) window.removeEventListener("pagehide", closeOnPageHide);
+      if (timer) clearInterval(timer);
+      if (openedTimer) clearTimeout(openedTimer);
+      const audio = ctx;
+      if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+      early?.close();
+      const finish = () => { dc.close(); pc.close(); };
+      if (pass) {
+        // The old sender must not duplicate audio during a reconnect.
+        try { void sender?.replaceTrack?.(null).catch(()=>{}); } catch {}
+        void endServerTranscription(pass).finally(finish);
+      }
+      else finish();
+    };
+    closeOnPageHide = () => { track.stop(); close(); };
+    window.addEventListener("pagehide", closeOnPageHide);
     return {
       events,
       commit,
@@ -284,21 +345,15 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
         client("audio-resume", { state: audio.state });
         void audio.resume().catch(() => {});
       },
-      close() {
-        closedByUs = true;
-        removeTrackListeners();
-        if (timer) clearInterval(timer);
-        if (openedTimer) clearTimeout(openedTimer);
-        const audio = ctx;
-        if (audio && audio.state !== "closed") void audio.close().catch(() => {});
-        early?.close();
-        dc.close();
-        pc.close();
-      },
+      close,
     };
   } catch (error) {
     // A failed start must not leave a connection, timer or microphone listener behind.
     closedByUs = true;
+    options.signal?.removeEventListener("abort", cancelOpening);
+    window.removeEventListener("pagehide", leaveOpening);
+    if (closeOnPageHide) window.removeEventListener("pagehide", closeOnPageHide);
+    if (pass) void endServerTranscription(pass);
     if (openedTimer) clearTimeout(openedTimer);
     if (timer) clearInterval(timer);
     early?.close();

@@ -27,7 +27,7 @@ async function allCalls(page: Page): Promise<Rec[]> {
 async function blockPaid(page: Page) {
   await page.route("https://api.openai.com/**", (r) => r.abort());
   await page.route("https://api.fireworks.ai/**", (r) => r.abort());
-  await page.route("**/api/transcription/secret", (r) => r.fulfill({ status: 502, body: "" }));
+  await page.route("**/api/transcription/start", (r) => r.fulfill({ status: 502, body: "" }));
   await page.route("**/api/check", (r) => r.abort());
 }
 

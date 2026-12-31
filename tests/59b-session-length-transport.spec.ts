@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
@@ -56,8 +57,8 @@ async function stubWebRtc(page: Page): Promise<void> {
         // Like a real sender: what is sent can be switched (issue 415).
         const at = this.tracks.length - 1;
         return {
-          replaceTrack: async (next: MediaStreamTrack) => {
-            this.tracks[at] = next;
+          replaceTrack: async (next: MediaStreamTrack | null) => {
+            if(next) this.tracks[at] = next;
           },
         };
       }
@@ -84,11 +85,7 @@ async function stubWebRtc(page: Page): Promise<void> {
       }
     }
     (window as unknown as { RTCPeerConnection: unknown }).RTCPeerConnection = FakePeerConnection;
-    const realFetch = window.fetch.bind(window);
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).startsWith("https://api.openai.com/v1/realtime/calls")
-        ? Promise.resolve(new Response("v=0 fake answer", { status: 200 }))
-        : realFetch(input, init);
+
   });
 }
 
@@ -99,9 +96,9 @@ test.describe("B1 transport (stubbed WebRTC, fake microphone)", () => {
     await page.route("https://api.fireworks.ai/**", (r) => r.abort());
     await page.route("**/api/check", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, seq: 0, level: "ok", notes: [], reasons: [], highlight: null, provider: "test", fellBack: false }) }));
     let secrets = 0;
-    await page.route("**/api/transcription/secret", (r) => {
+    await page.route("**/api/transcription/start", (r) => {
       secrets += 1;
-      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: `ek_test_${secrets}`, expiresAt: 0 }) });
+      return r.fulfill({ json: fakeStartAnswer() });
     });
     await stubWebRtc(page);
     await page.clock.install();

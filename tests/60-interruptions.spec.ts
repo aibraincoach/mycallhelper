@@ -284,7 +284,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     await page.route("https://api.fireworks.ai/**", (r) => r.abort());
     await page.route("**/api/check", (r) => r.abort());
     const secrets: number[] = [];
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       const status = secrets.length === 0 ? 503 : 500;
       secrets.push(status);
       await route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ ok: false }) });

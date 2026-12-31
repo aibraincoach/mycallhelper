@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import type { Page } from "@playwright/test";
 import { APP, waitForHydration } from "./helpers";
 import { routeChecks, type ReplyFor } from "./listening-script";
@@ -13,16 +14,13 @@ import { routeChecks, type ReplyFor } from "./listening-script";
 //   - the connection: RTCPeerConnection is a fake whose state the test sets
 //     ("disconnected", "connected", "failed") and whose "oai-events" data channel
 //     the test speaks through, with the realtime transcription events listen.ts reads;
-//   - the network: our secret route answers a fake secret, the realtime calls URL
-//     answers a fake SDP answer, and /api/check is answered by a scripted reply.
+//   - the network: our start route answers a fake SDP answer and signed-pass stand-in, and /api/check is answered by a scripted reply.
 // Also spied: AudioContext.prototype.resume (for the audio resume on return) and
 // document.visibilityState (to fake a locked screen or another app in front).
 
 export type FakeCallLog = {
-  /** Requests to our secret route (each new transcription session asks once). */
-  secrets: number;
-  /** SDP offers posted to the realtime calls URL (stubbed; nothing leaves the machine). */
-  offers: number;
+  /** One offer to our server per attempt, even if a test overrides the response. */
+  starts: number;
   /** x-mch-session header of each /api/check request, in order. */
   checkTokens: string[];
 };
@@ -125,8 +123,8 @@ export async function installFakeCall(page: Page, options: { wakeLock?: boolean 
         const sender = {
           track: track as MediaStreamTrack | null,
           async replaceTrack(t: MediaStreamTrack | null) {
-            fake.replaceTries += 1;
-            if (fake.replaceFails > 0) {
+            if (t) fake.replaceTries += 1;
+            if (t && fake.replaceFails > 0) {
               fake.replaceFails -= 1;
               throw new DOMException("refused", "InvalidModificationError");
             }
@@ -172,18 +170,13 @@ export async function installFakeCall(page: Page, options: { wakeLock?: boolean 
 
 /** Route our own APIs and the realtime calls URL. Call after installFakeCall, before opening the page. */
 export async function routeFakeCall(page: Page, replyFor: ReplyFor, options: { checkStatus?: number } = {}): Promise<FakeCallLog> {
-  const log: FakeCallLog = { secrets: 0, offers: 0, checkTokens: [] };
+  const log: FakeCallLog = { starts: 0, checkTokens: [] };
+  page.on("request", request => { if (request.method() === "POST" && request.url().endsWith("/api/transcription/start")) log.starts++; });
   // routeChecks blocks OpenAI and Fireworks and answers /api/check; the routes below,
   // registered later, take precedence where they overlap.
   await routeChecks(page, replyFor);
-  await page.route("**/api/transcription/secret", (route) => {
-    log.secrets += 1;
-    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: `test-secret-${log.secrets}` }) });
-  });
-  await page.route("https://api.openai.com/v1/realtime/calls", (route) => {
-    log.offers += 1;
-    return route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" });
-  });
+  await page.route(/\/api\/transcription\/start$/, route => route.fulfill({ json: fakeStartAnswer() }));
+  await page.route("**/api/transcription/end", route => route.fulfill({ json: {ok:true} }));
   await page.route("**/api/check", (route) => {
     log.checkTokens.push(route.request().headers()["x-mch-session"] ?? "");
     if (options.checkStatus) return route.fulfill({ status: options.checkStatus, body: "" });

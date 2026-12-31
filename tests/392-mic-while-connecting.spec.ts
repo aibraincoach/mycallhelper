@@ -14,7 +14,7 @@ async function startHeldConnect(page: import("@playwright/test").Page) {
   });
   await installFakeCall(page);
   await routeFakeCall(page, () => ({ level: "ok", notes: [] }));
-  await page.route("**/api/transcription/secret", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await held;
     await route.fulfill({ status: 502, body: "" });
   });
@@ -41,7 +41,7 @@ test.describe("a microphone that stops while connecting", () => {
     await expect(failed).toContainText("Please press Try again to keep listening.");
     await expect(failed).not.toContainText("Check your internet");
 
-    await page.unroute("**/api/transcription/secret");
+    await page.unroute("**/api/transcription/start");
     await settledCallPress(page.getByTestId("connect-try-again"));
     await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 15_000 });
     await waitConnected(page);
@@ -56,7 +56,7 @@ test.describe("a microphone that stops while connecting", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installFakeCall(page);
     await routeFakeCall(page, () => ({ level: "ok", notes: [] }));
-    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
     await page.goto(APP);
     await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));

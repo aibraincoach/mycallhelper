@@ -1,13 +1,13 @@
 // Listening, as a service the screen orchestrates (#20, wave A).
 //
-// Opens a transcription session for an audio source: mints a client secret
-// through our own route (the API key never reaches the browser), starts the
+// Opens a transcription session for an audio source through our own server
+// (neither the API key nor the ephemeral secret reaches the browser), starts the
 // WebRTC session (lib/transcription/session.ts, which runs the commit policy),
 // and reports completed text, live partial text, the hearing line and
 // connection problems as plain callbacks. Nothing here records or stores
 // audio: the stream goes only to the WebRTC connection.
 
-import { sessionFetch } from "@/lib/session/client";
+import { ensureSession } from "@/lib/session/client";
 import type { Lang } from "@/lib/i18n";
 import { EARLY_AUDIO_LOST, startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
 import { holdEarlyAudio, type EarlyAudio } from "./early-audio";
@@ -43,8 +43,7 @@ async function startHold(stream: MediaStream, signal: AbortSignal | undefined): 
   const pending = holdEarlyAudio(stream, signal);
   if (!signal) return pending;
   // A hold that lands after its start was abandoned closes at once. Abort also
-  // closes a hold that already resolved, including while the secret or the
-  // session is still opening, so nothing held plays into the next attempt.
+  // closes a hold that already resolved, including while the server call is still opening, so nothing held plays into the next attempt.
   const closeIfHeld = (held: EarlyAudio | null) => {
     if (signal.aborted) held?.close();
   };
@@ -54,8 +53,6 @@ async function startHold(stream: MediaStream, signal: AbortSignal | undefined): 
   }, { once: true });
   return Promise.race([pending, rejectOnAbort(signal)]);
 }
-
-export const SECRET_ROUTE = "/api/transcription/secret";
 
 export type ListenCallbacks = {
   /** A finished piece of the word-for-word text (one committed turn). */
@@ -84,8 +81,6 @@ export type ListenCallbacks = {
 export const CONNECTION_GRACE_MS = 3_000;
 /** Issue 144: how long a mute from the background may take to lift after the page is back. */
 export const MUTE_GRACE_MS = 3_000;
-/** How long minting a client secret may take before the start fails with a problem and Try again. */
-export const SECRET_TIMEOUT_MS = 15_000;
 
 export type Listening = {
   /**
@@ -100,39 +95,6 @@ export type Listening = {
   resume(): void;
   close(): void;
 };
-
-/**
- * Mint a client secret through our own route. Throws on any failure (§4.8 d).
- * Slice 49 (issue 14): the call's language goes in the body; the server passes it
- * to the transcription session as the language hint (French and Spanish only).
- */
-export async function fetchClientSecret(lang: Lang = "en"): Promise<string> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new Error("secret route: timed out"));
-    }, SECRET_TIMEOUT_MS);
-  });
-  try {
-    const response = await Promise.race([
-      sessionFetch(
-        SECRET_ROUTE,
-        lang === "en"
-          ? { method: "POST", signal: controller.signal }
-          : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }), signal: controller.signal },
-      ),
-      timeout,
-    ]);
-    if (!response.ok) throw new Error(`secret route: HTTP ${response.status}`);
-    const data = (await response.json()) as { value?: unknown };
-    if (typeof data.value !== "string" || !data.value) throw new Error("secret route: no secret");
-    return data.value;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
 
 export async function startListening(
   stream: MediaStream,
@@ -152,7 +114,7 @@ export async function startListening(
   } = {},
 ): Promise<Listening> {
   // Hold what is said while the connection opens. The sample starts its own sound later instead.
-  // The secret is asked at once, side by side with the holder. The holder has at most
+  // Authorization warms alongside the holder. The holder has at most
   // one second from the microphone's arrival; a holder that is not ready then is closed
   // and the microphone is sent directly. A holder that gets ready after that is closed too.
   const arrivedAt = performance.now();
@@ -188,26 +150,22 @@ export async function startListening(
           holdResult = null;
         }
       }, HOLDER_WAIT_MS);
-  let secret: string;
+  // Warm the ordinary session token alongside the audio hold. The actual
+  // transcription start sends its offer only after the hold is ready.
+  const auth = ensureSession();
+  void auth.catch(()=>{});
+  let early: EarlyAudio | null;
   try {
-    secret = options.signal
-      ? await Promise.race([fetchClientSecret(options.lang), rejectOnAbort(options.signal)])
-      : await fetchClientSecret(options.lang);
+    const pending = Promise.all([auth, pendingHold]);
+    const [, held] = options.signal ? await Promise.race([pending, rejectOnAbort(options.signal)]) : await pending;
+    early = holdResult ?? held ?? null;
   } catch (error) {
-    if (cap) clearTimeout(cap);
     abortHold();
-    void pendingHold.then((held) => held?.close());
+    void pendingHold.then(held => held?.close());
     throw error;
+  } finally {
+    if (cap) clearTimeout(cap);
   }
-  if (cap) clearTimeout(cap);
-  if (options.signal?.aborted) {
-    abortHold();
-    void pendingHold.then((held) => held?.close());
-    throw aborted();
-  }
-  // The holder object is ready as soon as its stream exists; the worklet file
-  // may still be loading. Do not wait out the rest of the second for it.
-  let early: EarlyAudio | null = skipHold ? null : (holdResult !== undefined ? holdResult : await pendingHold);
   if (early && performance.now() - arrivedAt >= HOLDER_WAIT_MS && !early.started()) {
     // The second is already up and no sound reached the holder: close it and
     // send the microphone directly.
@@ -216,7 +174,7 @@ export async function startListening(
     early = null;
   }
   if (early?.closed()) {
-    // The holder failed before the secret arrived and closed itself. Drop it,
+    // The holder failed before the offer was sent and closed itself. Drop it,
     // whatever the time, so the call starts exactly as on main: addTrack with
     // the microphone, no replaceTrack.
     early = null;
@@ -311,7 +269,8 @@ export async function startListening(
   // Slice 37 Part B: one report per session when the session closes by itself (not by our close()).
   let reported = false;
   const starting = startTranscriptionSession({
-    secret,
+    lang: options.lang,
+    signal: options.signal,
     stream,
     early,
     policy: options.maxSpeechMs ? { maxSpeechMs: options.maxSpeechMs } : undefined,

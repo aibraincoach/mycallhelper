@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import { settledCallPress } from "./listening-script";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -91,7 +92,7 @@ async function waitForModuleSettlement(page: Page): Promise<void> {
 
 async function holdConnectionUntilModuleSettles(page: Page): Promise<void> {
   await watchModuleSettlement(page);
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await waitForModuleSettlement(page);
     await route.fallback();
   });
@@ -103,11 +104,11 @@ test("a start that fails drops its hold; Try again connects and hears on a fresh
   const log = await routeFakeCall(page, sampleReply);
   await watchModuleSettlement(page);
   let offers = 0;
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await waitForModuleSettlement(page);
     offers += 1;
     if (offers === 1) return route.abort();
-    return route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" });
+    return route.fulfill({ status: 200, json: fakeStartAnswer() });
   });
 
   await gotoListeningWithPress(page);
@@ -119,7 +120,7 @@ test("a start that fails drops its hold; Try again connects and hears on a fresh
   await settledCallPress(page.getByTestId("connect-try-again"));
   await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(offers, "Try again opens exactly one new session").toBe(2);
-  expect(log.secrets, "one secret per attempt").toBe(2);
+  expect(log.starts, "one server start per attempt").toBe(2);
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
@@ -251,7 +252,7 @@ async function holdConnectionUntilHolderStarted(page: Page): Promise<void> {
       }
     };
   });
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await page.waitForFunction(() => (window as unknown as { __holderStarted: boolean }).__holderStarted);
     await route.fallback();
   });
@@ -344,14 +345,16 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
   await routeFakeCall(page, sampleReply);
   await holdConnectionUntilModuleSettles(page);
   let secrets = 0;
+  const ended: unknown[]=[];
+  await page.route("**/api/transcription/end",route=>{ended.push(route.request().postDataJSON());return route.fulfill({json:{ok:true}});});
   let releaseFirst: () => void = () => {};
   const firstHeld = new Promise<void>((r) => (releaseFirst = r));
-  await page.route("**/api/transcription/secret", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     secrets += 1;
     if (secrets > 1) return route.fallback();
     await firstHeld;
     await route
-      .fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "late-secret" }) })
+      .fulfill({ status: 200, json: {sdp:"v=0 fake-answer",pass:"late-cancelled-pass"} })
       .catch(() => {});
   });
 
@@ -373,11 +376,14 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
   // The abandoned answer lands after the cancel: it must open nothing.
   releaseFirst();
   await page.waitForTimeout(1000);
-  expect(await pcCount(page), "the cancelled start never opens a connection").toBe(0);
+  expect(await pcCount(page), "one offer was allocated before the server answer").toBe(1);
+  expect(await page.evaluate(()=>(window as unknown as SpyWindow).__fake.pcs.every(pc=>pc.closed)), "abandoned RTC is closed").toBe(true);
+  await expect.poll(()=>ended).toContainEqual({pass:"late-cancelled-pass"});
 
   await pressStart(page);
   await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
-  expect(await pcCount(page), "exactly one connection").toBe(1);
+  expect(await pcCount(page), "one fresh attempt after the closed offer").toBe(2);
+  expect(await page.evaluate(()=>(window as unknown as SpyWindow).__fake.pcs.filter(pc=>!pc.closed).length), "exactly one established connection").toBe(1);
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
@@ -439,8 +445,8 @@ test("a worklet request that never finishes still starts listening, sends the mi
 
   await gotoListeningWithPress(page);
   await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
-  await expect.poll(() => log.secrets, { timeout: 10_000 }).toBeGreaterThan(0);
-  expect(worklet.held(), "the worklet file is still held when the secret is asked").toBeGreaterThan(0);
+  await expect.poll(() => log.starts, { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(worklet.held(), "the worklet file is still held when the server offer is sent").toBeGreaterThan(0);
   await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   const sent = await micSent(page);
   expect(sent.mic, "the microphone's own track is sent").toBe(true);
@@ -461,7 +467,7 @@ test("if the connection opens before the holder is ready, the microphone is sent
   // The fake connection can open before the check below looks, so "connecting"
   // is already gone. Hold the SDP answer until the connecting screen shows and
   // the worklet file is held, then let it go.
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await page.getByTestId("listen-connecting").waitFor({ state: "visible", timeout: 20_000 });
     await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
     await route.fallback();
@@ -484,7 +490,7 @@ test("a secret that fails while the holder is still opening is handled at once",
   await installStopSpy(page);
   await watchHolderContexts(page);
   await routeFakeCall(page, sampleReply);
-  await page.route("**/api/transcription/secret", (route) =>
+  await page.route("**/api/transcription/start", (route) =>
     route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "no" }) }),
   );
   const worklet = await holdWorkletForever(page);
@@ -527,7 +533,7 @@ test("first buffers of zeros, then the connection opens: the microphone is sent 
     };
   });
   await routeFakeCall(page, sampleReply);
-  await page.route("**/api/transcription/secret", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await page.waitForFunction(() => (window as unknown as { __holderNode: boolean }).__holderNode);
     await route.fallback();
   });
@@ -544,10 +550,10 @@ test("two presses on Try again open no more than one session", async ({ page }) 
   await installFakeCall(page);
   const log = await routeFakeCall(page, sampleReply);
   let offers = 0;
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     offers += 1;
     if (offers === 1) return route.abort();
-    return route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" });
+    return route.fulfill({ status: 200, json: fakeStartAnswer() });
   });
 
   await gotoListeningWithPress(page);
@@ -561,7 +567,7 @@ test("two presses on Try again open no more than one session", async ({ page }) 
   });
   await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
   expect(offers, "the double press retries once").toBe(2);
-  expect(log.secrets, "one secret per attempt").toBe(2);
+  expect(log.starts, "one server start per attempt").toBe(2);
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
@@ -578,7 +584,7 @@ test("an early secret and late worklet keep sound until the later connection ope
     };
   });
   await holdConnectionUntilHolderStarted(page);
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 4000));
     await route.fallback();
   });
@@ -617,19 +623,24 @@ test("an early secret and late worklet keep sound until the later connection ope
 async function secretAfterFailure(page: Page): Promise<{ elapsedMs: () => number }> {
   let elapsed = -1;
   await routeFakeCall(page, sampleReply);
-  await page.route("**/api/transcription/secret", async (route) => {
-    const hitAt = Date.now();
-    // The test's own injection flags the refusal the moment it happens; the
-    // holder closes as its direct consequence.
-    await page.waitForFunction(() => (window as unknown as { __earlyFailed?: boolean }).__earlyFailed === true, null, {
-      polling: 50,
-      timeout: 8000,
+  // The offer now precedes secret minting. Hold the ordinary authorization
+  // token until the worklet fails, so this still proves the pre-offer case.
+  await page.route("**/api/session", async route => {
+    await expect.poll(()=>page.evaluate(()=>(window as unknown as {__earlyFailed?:boolean}).__earlyFailed===true).catch(()=>false),{timeout:8000}).toBe(true);
+    await route.fallback().catch(()=>{});
+  });
+  await page.route("**/api/transcription/start", async route => {
+    const state = await page.evaluate(()=>{
+      const w=window as unknown as {__earlyFailed?:boolean;__earlyFailedAt?:number};
+      return {failed:w.__earlyFailed===true,elapsed:performance.now()-(w.__earlyFailedAt??0)};
     });
-    elapsed = Date.now() - hitAt;
+    expect(state.failed,"worklet failed before the offer").toBe(true);
+    elapsed=state.elapsed;
     await route.fallback();
   });
-  return { elapsedMs: () => elapsed };
+  return {elapsedMs:()=>elapsed};
 }
+
 test("a refused worklet file before the secret drops the holder: addTrack gets the microphone, replaceTrack never runs", async ({
   page,
 }) => {
@@ -639,17 +650,17 @@ test("a refused worklet file before the secret drops the holder: addTrack gets t
   // on a network failure, instead of racing the dev server under load. The
   // flag marks the refusal itself, which the holder's close follows directly.
   await page.addInitScript(() => {
-    const w = window as unknown as { __earlyFailed?: boolean };
+    const w = window as unknown as { __earlyFailed?: boolean; __earlyFailedAt?:number };
     AudioWorklet.prototype.addModule = (url: string) =>
       Promise.reject(new Error("worklet file refused")).catch((error: unknown) => {
-        if (typeof url === "string" && url.includes("early-audio")) w.__earlyFailed = true;
+        if (typeof url === "string" && url.includes("early-audio")) { w.__earlyFailed = true; w.__earlyFailedAt=performance.now(); }
         throw error;
       });
   });
   const secret = await secretAfterFailure(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
-  expect(secret.elapsedMs(), "the secret arrived after the failure, well before the one-second cap").toBeLessThan(
+  expect(secret.elapsedMs(), "the server offer followed the failure within the one-second cap").toBeLessThan(
     1000,
   );
   const sent = await sending(page);
@@ -668,7 +679,8 @@ test("a throwing worklet constructor before the secret drops the holder: addTrac
       constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
         super(ctx, name, options);
         if (name === "early-audio") {
-          (window as unknown as { __earlyFailed?: boolean }).__earlyFailed = true;
+          const w=window as unknown as {__earlyFailed?:boolean;__earlyFailedAt?:number};
+          w.__earlyFailed=true;w.__earlyFailedAt=performance.now();
           throw new Error("worklet constructor failed");
         }
       }
@@ -677,7 +689,7 @@ test("a throwing worklet constructor before the secret drops the holder: addTrac
   const secret = await secretAfterFailure(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-timer")).toBeVisible({ timeout: 20_000 });
-  expect(secret.elapsedMs(), "the secret arrived after the failure, well before the one-second cap").toBeLessThan(
+  expect(secret.elapsedMs(), "the server offer followed the failure within the one-second cap").toBeLessThan(
     1000,
   );
   const sent = await sending(page);

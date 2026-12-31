@@ -532,7 +532,7 @@ test("Display opened by hand on a restored STOP after reload stays open", async 
   let intercepted!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   const requestSeen = new Promise<void>(resolve => { intercepted = resolve; });
-  const pattern = "**/api/transcription/secret";
+  const pattern = "**/api/transcription/start";
   await page.route(pattern, async (route) => {
     intercepted();
     await held;

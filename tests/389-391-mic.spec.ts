@@ -48,11 +48,11 @@ async function releaseGum(page: import("@playwright/test").Page) {
 async function reachFailedStartAgain(page: import("@playwright/test").Page) {
   await page.clock.fastForward(45 * MIN);
   await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 10_000 });
-  await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+  await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
   await page.clock.fastForward(650);
   await page.getByTestId("start-again").click();
   await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
-  await page.unroute("**/api/transcription/secret");
+  await page.unroute("**/api/transcription/start");
 }
 
 test.describe("a failed start turns the microphone off", () => {
@@ -106,7 +106,7 @@ test.describe("a failed start turns the microphone off", () => {
     await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 10_000 });
     expect((await trackStates(page)).every((s) => s === "ended")).toBe(true);
 
-    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
     await page.clock.fastForward(650);
     await page.getByTestId("start-again").click();
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
@@ -115,7 +115,7 @@ test.describe("a failed start turns the microphone off", () => {
     expect(afterFail.length).toBeGreaterThanOrEqual(2);
     expect(afterFail.every((s) => s === "ended")).toBe(true);
 
-    await page.unroute("**/api/transcription/secret");
+    await page.unroute("**/api/transcription/start");
     await page.clock.fastForward(650);
     await page.getByTestId("listening-try-again").click();
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 15_000 });

@@ -107,7 +107,7 @@ for (const { width, height, step } of sizes) {
     let release!: () => void;
     const hold = new Promise<void>(resolve => { release = resolve; });
     let offers = 0;
-    await page.route("https://api.openai.com/v1/realtime/calls", async route => {
+    await page.route("**/api/transcription/start", async route => {
       if (++offers === 1) { await hold; await route.fulfill({ status: 503, body: "" }); }
       else await route.fallback();
     });
@@ -302,7 +302,7 @@ test("V5 restored warning remains while reconnecting, with no running timer", as
   const reason = await page.getByTestId("stop-why").innerText();
   let release!: () => void;
   const hold = new Promise<void>(resolve => { release = resolve; });
-  await page.route("https://api.openai.com/v1/realtime/calls", async route => { await hold; await route.fallback(); });
+  await page.route("**/api/transcription/start", async route => { await hold; await route.fallback(); });
   await page.reload();
   await expect(stop).toBeVisible();
   await expect(page.getByTestId("stop-why")).toHaveText(reason);

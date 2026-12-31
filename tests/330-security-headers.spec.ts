@@ -145,8 +145,7 @@ test.describe("call path with the policy on", () => {
     await installFakeCall(page);
     const log = await routeFakeCall(page, sampleReply);
     await openRealListening(page);
-    expect(log.secrets).toBeGreaterThan(0);
-    expect(log.offers).toBeGreaterThan(0);
+    expect(log.starts).toBeGreaterThan(0);
     expect(await page.evaluate(() => (window as unknown as { __fake: { gum: number } }).__fake.gum)).toBeGreaterThan(0);
     expect(await page.evaluate(() => (window as unknown as { __csp: unknown[] }).__csp)).toEqual([]);
   });

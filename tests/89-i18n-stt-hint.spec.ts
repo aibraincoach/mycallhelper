@@ -21,7 +21,7 @@ for (const lang of ["fr", "es", "en"] as const) {
   test(`browser: a ${lang} call's session request carries ${lang === "en" ? "no language" : `lang "${lang}"`}`, async ({ page }) => {
     await page.route("https://api.openai.com/**", (route) => route.abort());
     const bodies: Array<string | null> = [];
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       bodies.push(route.request().postData());
       await route.fulfill({ status: 502, body: "" });
     });
@@ -34,8 +34,7 @@ for (const lang of ["fr", "es", "en"] as const) {
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(lang);
     expect(bodies.length).toBeGreaterThan(0);
-    if (lang === "en") expect(bodies[0] ?? "").toBe("");
-    else expect(JSON.parse(bodies[0] ?? "{}")).toEqual({ lang });
+    expect(JSON.parse(bodies[0] ?? "{}")).toEqual({lang,sdp:expect.any(String)});
     // The call stores its language for the helper email.
     const stored = await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: { getAllCalls(): Promise<Array<{ lang?: string }>> } }).__myCallHelperDb;

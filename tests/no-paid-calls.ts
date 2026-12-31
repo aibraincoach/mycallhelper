@@ -4,7 +4,8 @@ import type { Page } from "@playwright/test";
 // blocks OpenAI outright and fails (or aborts) our secret route.
 export async function noPaidCalls(page: Page, secret: "fail" | "never" = "fail"): Promise<void> {
   await page.route("https://api.openai.com/**", (route) => route.abort());
-  await page.route("**/api/transcription/secret", (route) =>
+  await page.route("**/api/transcription/secret", route=>route.abort());
+  await page.route("**/api/transcription/start", (route) =>
     secret === "fail" ? route.fulfill({ status: 502, body: "" }) : route.abort(),
   );
 }

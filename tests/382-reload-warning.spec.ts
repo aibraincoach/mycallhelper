@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import { waitForWarningScrollHold } from "./helpers";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,7 +68,7 @@ for (const level of ["careful", "stop"] as const) {
     await openRealToLevel(page, level);
     let release: (() => void) | undefined;
     let attempts = 0;
-    await page.route("**/api/transcription/secret", async route => {
+    await page.route("**/api/transcription/start", async route => {
       if (++attempts > 1) await new Promise<void>(resolve => { release = resolve; });
       await route.fulfill({status: 502, body: ""});
     });
@@ -99,7 +100,7 @@ test.describe("382 reload during a warning", () => {
     await openRealToLevel(page, "stop");
 
     let release: (() => void) | null = null;
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       if (!release) await new Promise<void>((resolve) => (release = resolve));
       await route.fulfill({ status: 502, body: "" });
     });
@@ -143,7 +144,7 @@ test.describe("382 reload during a warning", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openRealToLevel(page, "stop");
     let release: (() => void) | null = null;
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       if (!release) await new Promise<void>((resolve) => (release = resolve));
       await route.fulfill({ status: 502, body: "" });
     });
@@ -178,7 +179,7 @@ test.describe("382 reload during a warning", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openRealToLevel(page, "careful");
     let release: (() => void) | null = null;
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       if (!release) await new Promise<void>((resolve) => (release = resolve));
       await route.fulfill({ status: 502, body: "" });
     });
@@ -198,9 +199,9 @@ test.describe("382 reload during a warning", () => {
     await openRealToLevel(page, "careful");
 
     let release: (() => void) | null = null;
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       if (!release) await new Promise<void>((resolve) => (release = resolve));
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "held-secret" }) });
+      await route.fulfill({ status: 200, json: fakeStartAnswer() });
     });
     await page.reload();
     await page.getByTestId("listening").waitFor({ timeout: 15_000 });
@@ -224,7 +225,7 @@ test.describe("382 reload during a warning", () => {
     await openRealToLevel(page, "careful");
 
     let release: (() => void) | null = null;
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       if (!release) await new Promise<void>((resolve) => (release = resolve));
       await route.fulfill({ status: 502, body: "" });
     });
@@ -252,7 +253,7 @@ test.describe("382 reload during a warning", () => {
           await page.evaluate(()=>sessionStorage.clear());
           await openRealToLevel(page,level);
           let release:(()=>void)|undefined;
-          await page.route("**/api/transcription/secret",async route=>{
+          await page.route("**/api/transcription/start",async route=>{
             if(!release)await new Promise<void>(resolve=>release=resolve);
             await route.fulfill({status:502,body:""});
           });
@@ -289,7 +290,7 @@ test.describe("382 reload during a warning", () => {
             await expect(item).toBeInViewport();
           }
           await expect(end).toBeInViewport();
-          await page.unroute("**/api/transcription/secret");
+          await page.unroute("**/api/transcription/start");
         }
       }
     }
@@ -315,9 +316,9 @@ test.describe("382 reload during a warning", () => {
         let release: (() => void) | null = null;
         let hold = true;
         let succeed = false;
-        await page.route("**/api/transcription/secret", async (route) => {
+        await page.route("**/api/transcription/start", async (route) => {
           if (hold && !release) await new Promise<void>((resolve) => (release = resolve));
-          if (succeed) await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "held-secret" }) });
+          if (succeed) await route.fulfill({ status: 200, json: fakeStartAnswer() });
           else await route.fulfill({ status: 502, body: "" });
         });
         await page.reload();
@@ -380,7 +381,7 @@ test.describe("382 reload during a warning", () => {
         const after = await place();
         expect(after.cardTop, `${cell}: the card does not jump when the reconnect succeeds ${JSON.stringify({ during, after })}`).toBe(during.cardTop);
         expect(after.scroll, `${cell}: scrollTop stays 0 when the reconnect succeeds`).toBe(0);
-        await page.unroute("**/api/transcription/secret");
+        await page.unroute("**/api/transcription/start");
       }
     }
   });
@@ -393,9 +394,9 @@ test.describe("382 reload during a warning", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openRealToLevel(page, "stop");
     let release: (() => void) | null = null;
-    await page.route("**/api/transcription/secret", async (route) => {
+    await page.route("**/api/transcription/start", async (route) => {
       if (!release) await new Promise<void>((resolve) => (release = resolve));
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "held-secret" }) });
+      await route.fulfill({ status: 200, json: fakeStartAnswer() });
     });
     await page.reload();
     await page.getByTestId("listening").waitFor({ timeout: 15_000 });
@@ -434,7 +435,7 @@ test.describe("382 reload during a warning", () => {
           await page.goto(APP);
           await page.evaluate(() => sessionStorage.clear());
           await openRealToLevel(page, level);
-          await page.route("**/api/transcription/secret", () => new Promise(() => {}));
+          await page.route("**/api/transcription/start", () => new Promise(() => {}));
           await page.reload();
           await page.getByTestId("listening").waitFor({ timeout: 15_000 });
           await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 5_000 });
@@ -470,7 +471,7 @@ test.describe("382 reload during a warning", () => {
           // Be careful keeps a Stop while reconnecting on a short screen (top bar); STOP has its own bar.
           if (level === "careful") expect(m.topStop, `${cell}: Stop is there for Be careful`).toBe(true);
           else expect(m.bottomBar, `${cell}: STOP's own bar is there`).toBe(true);
-          await page.unroute("**/api/transcription/secret");
+          await page.unroute("**/api/transcription/start");
         }
       }
     }
@@ -510,7 +511,7 @@ test.describe("382 reload during a warning", () => {
       await seedSettings(page, { textStep: 0, contrast: "normal" });
       await installFakeCall(page);
       let release: (() => void) | null = null;
-      await page.route("**/api/transcription/secret", async (route) => {
+      await page.route("**/api/transcription/start", async (route) => {
         if (!release) await new Promise<void>((resolve) => (release = resolve));
         await route.fulfill({ status: 502, body: "" });
       });
@@ -544,7 +545,7 @@ test.describe("382 reload during a warning", () => {
         expect(closeBox!.top, "390x844 100%: Close top in view with no warning").toBeGreaterThanOrEqual(-1);
         expect(closeBox!.bottom, "390x844 100%: Close in view with no warning").toBeLessThanOrEqual(closeBox!.height + 1);
       }
-      await page.unroute("**/api/transcription/secret");
+      await page.unroute("**/api/transcription/start");
     }
 
     // Phones up to 600px: 8px from the date line to the card. STOP top padding is 12px there.
@@ -604,7 +605,7 @@ test.describe("382 reload during a warning", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openRealToLevel(page, "stop");
 
-    await page.route("**/api/transcription/secret", () => new Promise(() => {}));
+    await page.route("**/api/transcription/start", () => new Promise(() => {}));
     await page.reload();
     await page.getByTestId("listening").waitFor({ timeout: 15_000 });
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
@@ -716,7 +717,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
         }
 
         let release: (() => void) | null = null;
-        await page.route("**/api/transcription/secret", async (route) => {
+        await page.route("**/api/transcription/start", async (route) => {
           if (!release) await new Promise<void>((resolve) => (release = resolve));
           await route.fulfill({ status: 502, body: "" });
         });
@@ -730,7 +731,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
         }
         await expect.poll(() => release !== null).toBe(true);
         release!();
-        await page.unroute("**/api/transcription/secret");
+        await page.unroute("**/api/transcription/start");
       }
     }
     expect(cutCells, "some warning words are cut on this short phone").toBeGreaterThan(0);
@@ -769,7 +770,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
         }, emailedAt);
 
         let release: (() => void) | null = null;
-        await page.route("**/api/transcription/secret", async (route) => {
+        await page.route("**/api/transcription/start", async (route) => {
           if (!release) await new Promise<void>((resolve) => (release = resolve));
           await route.fulfill({ status: 502, body: "" });
         });
@@ -854,7 +855,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
           expect(seen.cardCut, `${cell}: STOP card is cut, so placement stays as on main ${JSON.stringify(seen)}`).toBe(true);
         }
 
-        await page.unroute("**/api/transcription/secret");
+        await page.unroute("**/api/transcription/start");
         await page.unroute("**/api/helper-email");
       }
     });

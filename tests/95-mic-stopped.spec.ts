@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import { waitForWarningScrollHold } from "./helpers";
 import { settledCallPress } from "./listening-script";
 import path from "node:path";
@@ -281,11 +282,11 @@ async function gateNextSecret(page: Page) {
   let open: () => void = () => {};
   const opened = new Promise<void>((r) => (open = r));
   const gated = { outcome: "ok" as "ok" | "fail", asked: 0 };
-  await page.route("**/api/transcription/secret", async (route: Route) => {
+  await page.route("**/api/transcription/start", async (route: Route) => {
     gated.asked += 1;
     await opened;
     if (gated.outcome === "fail") return route.fulfill({ status: 500, body: "" });
-    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "test-secret-retry" }) });
+    return route.fulfill({ status: 200, json: fakeStartAnswer() });
   });
   return { release: () => open(), gated };
 }

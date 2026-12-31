@@ -13,7 +13,7 @@ async function start(page: import("@playwright/test").Page) {
 }
 
 test("Cancel while connecting: My calls lists no call", async ({ page }) => {
-  await page.route("**/api/transcription/secret", () => {});
+  await page.route("**/api/transcription/start", () => {});
   await start(page);
   await settledCallPress(page.getByTestId("cancel-connecting"));
   await expect(page).toHaveURL(/\/my-calls$/);
@@ -22,7 +22,7 @@ test("Cancel while connecting: My calls lists no call", async ({ page }) => {
 });
 
 test("Close after a failed start: My calls lists no call", async ({ page }) => {
-  await page.route("**/api/transcription/secret", (r) => r.fulfill({ status: 503, body: "{}" }));
+  await page.route("**/api/transcription/start", (r) => r.fulfill({ status: 503, body: "{}" }));
   await start(page);
   await settledCallPress(page.getByTestId("connect-close"));
   await expect(page).toHaveURL(/\/my-calls$/);
@@ -31,7 +31,7 @@ test("Close after a failed start: My calls lists no call", async ({ page }) => {
 });
 
 test("a call with words, reloaded and then cancelled, is kept", async ({ page }) => {
-  await page.route("**/api/transcription/secret", () => {});
+  await page.route("**/api/transcription/start", () => {});
   await start(page);
   await page.getByTestId("cancel-connecting").waitFor({ timeout: 20_000 });
   await page.evaluate(async () => {
