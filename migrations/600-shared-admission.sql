@@ -58,7 +58,7 @@ CREATE TABLE mch_admission.receipt (
   route mch_admission.route NOT NULL,
   provider mch_admission.provider,
   units bigint CHECK (units >= 0),
-  actual bigint CHECK (actual >= 0 AND actual <= units),
+  actual bigint CHECK (actual >= 0 AND actual <= CASE WHEN route = 'transcription_secret' AND provider = 'openai' THEN units::numeric * 3 ELSE units END),
   CHECK ((provider IS NULL AND units IS NULL AND actual IS NULL)
       OR (provider IS NOT NULL AND units IS NOT NULL))
 );
@@ -166,7 +166,7 @@ BEGIN
   IF p_operation IS NULL OR p_actual IS NULL OR p_actual < 0 THEN RETURN false; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended(p_operation,0));
   SELECT * INTO v_receipt FROM receipt WHERE operation=p_operation FOR UPDATE;
-  IF NOT FOUND OR v_receipt.provider IS NULL OR v_receipt.actual IS NOT NULL OR p_actual > v_receipt.units
+  IF NOT FOUND OR v_receipt.provider IS NULL OR v_receipt.actual IS NOT NULL OR p_actual > (CASE WHEN v_receipt.route = 'transcription_secret' AND v_receipt.provider = 'openai' THEN v_receipt.units::numeric * 3 ELSE v_receipt.units END)
     THEN RETURN false; END IF;
   UPDATE daily_count SET reserved=reserved-(v_receipt.units-p_actual)
     WHERE provider=v_receipt.provider AND day=(v_receipt.created_at AT TIME ZONE 'UTC')::date;

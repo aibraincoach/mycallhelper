@@ -268,3 +268,10 @@ test("HTTP200 whose body times out is unanswered, pauses after three, and never 
    process.env.MCH_ADMISSION_MODE="off";const off=await runCheck({provider:"astra",text:"Synthetic",lastLevel:"ok",timeoutMs:20});expect(off.error).toMatch(/^timeout/);
  }finally{restore();globalThis.fetch=realFetch;if(oldKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldKey;if(oldMode===undefined)delete process.env.MCH_ADMISSION_MODE;else process.env.MCH_ADMISSION_MODE=oldMode;}
 });
+
+test("session usage accounting applies the margin before rounding", async () => {
+  const { speechCost, SPEECH_MINUTE } = await import("../lib/server/deploy-gate/admission-context");
+  expect(speechCost(0,600_000)).toBe(14n*SPEECH_MINUTE);
+  expect(speechCost(0,60_001)).toBe(2n*SPEECH_MINUTE);
+  expect(speechCost(0,3_600_000)).toBe(60n*SPEECH_MINUTE);
+});

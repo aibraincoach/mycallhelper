@@ -50,7 +50,9 @@ export class FakeAdmissionStore implements AdmissionStore {
 
   async settle(operation: string, actual: bigint): Promise<boolean> {
     const receipt = this.receipts.get(operation);
-    if (!receipt?.paid || receipt.settled || actual < 0n || actual > receipt.paid.units) return false;
+    if (!receipt?.paid || receipt.settled || actual < 0n) return false;
+    const ceiling = receipt.paid.kind === "transcription_secret" ? receipt.paid.units * 3n : receipt.paid.units;
+    if (actual > ceiling) return false;
     const day = `${receipt.paid.provider}:${Math.floor(receipt.at / DAY)}`;
     const reserved = this.days.get(day);
     if (reserved === undefined) return false;

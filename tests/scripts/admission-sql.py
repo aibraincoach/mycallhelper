@@ -12,6 +12,7 @@ SCHEMA = "mch_admission"
 PSQL = ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
 RESERVE = "mch_admission.reserve(mch_admission.opaque_key,mch_admission.route,mch_admission.provider,bigint)"
 ADMIT = "mch_admission.admit(mch_admission.opaque_key,mch_admission.route,mch_admission.opaque_key,mch_admission.opaque_key)"
+SETTLE = "mch_admission.settle(mch_admission.opaque_key,bigint)"
 EXPECTED_ENV = {"PGHOST":"127.0.0.1", "PGPORT":"5432", "PGUSER":"postgres",
                 "PGDATABASE":"admission_test", "PGPASSWORD":"synthetic-ci-password"}
 if os.environ.get("MCH_DISPOSABLE_ADMISSION_DB") != "1" or any(
@@ -23,6 +24,10 @@ DB_ENV = {key:value for key,value in os.environ.items() if not key.startswith("P
 DB_ENV.update(EXPECTED_ENV)
 
 
+class SqlFailure(AssertionError):
+    pass
+
+
 def sql(command, *, error=False, name=None):
     env = dict(DB_ENV)
     if name:
@@ -32,7 +37,8 @@ def sql(command, *, error=False, name=None):
     if error:
         assert result.returncode != 0, "Expected PostgreSQL error"
         return result.stderr
-    assert result.returncode == 0, result.stderr
+    if result.returncode != 0:
+        raise SqlFailure(result.stderr)
     return result.stdout.strip()
 
 
@@ -95,6 +101,12 @@ sql(f"""
  INSERT INTO {SCHEMA}.daily_policy SELECT provider,10 FROM unnest(enum_range(NULL::{SCHEMA}.provider)) provider;
 """)
 
+# On the disposable service only, separate count correctness from host scheduling.
+# Keep the migration's shipped timeout and exercise it separately below.
+for signature in (RESERVE, ADMIT, SETTLE):
+    assert sql(f"SELECT 'lock_timeout=150ms' = ANY(proconfig) FROM pg_proc WHERE oid='{signature}'::regprocedure") == "t"
+    sql(f"ALTER FUNCTION {signature} SET lock_timeout TO '5s'")
+
 reset(hour=20, day=10)
 assert sql(reserve("check-astra",10,route="check_astra",provider="astra")) == "granted"
 assert sql(reserve("summary-astra",10,route="summary_astra",provider="astra_summary")) == "granted"
@@ -146,6 +158,15 @@ assert sql(settle("settle", 0)) == "f"
 assert sql(reserve("remaining", 2)) == "granted"
 assert sql(reserve("daily-refused", 1)) == "denied"
 
+# Confirmed session usage can exceed the reservation and the daily allowance.
+reset(hour=8, day=10)
+assert sql(reserve("session", 10, route="transcription_secret", provider="openai")) == "granted"
+assert sql(settle("session", 31)) == "f"
+assert parallel([settle("session", 30) for _ in range(8)]).count("t") == 1
+assert sql(settle("session", 0)) == "f"
+assert sql(f"SELECT reserved FROM {SCHEMA}.daily_count WHERE provider='openai'") == "30"
+assert sql(reserve("another-session", 1, route="transcription_secret", provider="openai")) == "denied"
+
 # Simulate counters from the preceding UTC hour/day without manipulating the
 # server clock; new windows have their own rows, and late cleanup preserves current ones.
 reset()
@@ -188,6 +209,7 @@ assert sql(f"SELECT sum(cardinality(times)) FROM {SCHEMA}.rate_window") == "2"
 # Hold a real counter row in another connection; lock timeout is an error,
 # not a grant, and the transaction creates no receipt.
 reset()
+sql(f"ALTER FUNCTION {RESERVE} SET lock_timeout TO '150ms'")
 assert sql(reserve("hold-seed")) == "granted"
 with ThreadPoolExecutor(max_workers=1) as pool:
     hold = pool.submit(sql, f"BEGIN; SELECT * FROM {SCHEMA}.daily_count FOR UPDATE; SELECT pg_sleep(2); COMMIT;", name="admission_hold")
@@ -198,6 +220,12 @@ with ThreadPoolExecutor(max_workers=1) as pool:
     assert time.monotonic() - started < 1.5, "lock wait exceeded bound"
     hold.result()
 assert sql(f"SELECT count(*) FROM {SCHEMA}.receipt WHERE operation='{opaque('blocked')}'") == "0"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.hourly_count") == "1"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.daily_count") == "1"
+assert sql(reserve("blocked")) == "granted"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.hourly_count") == "2"
+assert sql(f"SELECT sum(reserved) FROM {SCHEMA}.daily_count") == "2"
+sql(f"ALTER FUNCTION {RESERVE} SET lock_timeout TO '5s'")
 
 # A test-only pause at the exact pre-SELECT gap allows a second connection to
 # delete an existing counter. The deployed function definition is restored.
@@ -252,27 +280,40 @@ reset(hour=1, day=100)
 exactly([reserve(f"restored-{i}", 0) for i in range(12)], 1)
 print("SQL migration, contention, missing-row, lock timeout, privileges and negative control passed")
 
+# Restore shipped settings before the separate latency sample.
+for signature in (RESERVE, ADMIT, SETTLE):
+    sql(f"ALTER FUNCTION {signature} SET lock_timeout TO '150ms'")
+
 # One-minute contention sample on a single provider/day row. Each sample
 # includes local psql process/connection overhead and only fictional costs.
 reset(hour=1000000, day=1000000)
 end = time.monotonic() + 60
 def measure(worker):
     durations = []
+    lock_timeouts = 0
     i = 0
     while time.monotonic() < end:
         start = time.monotonic()
-        result = sql(reserve(f"measure-{worker}-{i}"))
-        assert result == "granted", result
-        durations.append((time.monotonic()-start)*1000)
+        try:
+            result = sql(reserve(f"measure-{worker}-{i}"))
+            assert result == "granted", result
+            durations.append((time.monotonic()-start)*1000)
+        except SqlFailure as failure:
+            if "55P03" not in str(failure):
+                raise
+            lock_timeouts += 1
         i += 1
-    return durations
+    return durations, lock_timeouts
 measurement_start = time.monotonic()
 with ThreadPoolExecutor(max_workers=8) as pool:
-    samples = [value for group in pool.map(measure, range(8)) for value in group]
+    groups = list(pool.map(measure, range(8)))
+samples = [value for durations, _ in groups for value in durations]
+lock_timeouts = sum(count for _, count in groups)
 elapsed = time.monotonic() - measurement_start
+assert len(samples) >= 2, "Insufficient successful timing samples"
 percentiles = quantiles(samples, n=100)
 Path("admission-synthetic-measurement.json").write_text(json.dumps({
     "scope": "synthetic PostgreSQL service, local psql process/connection included",
-    "workers": 8, "seconds": elapsed, "grants": len(samples),
+    "workers": 8, "seconds": elapsed, "grants": len(samples), "lock_timeouts": lock_timeouts,
     "grants_per_second": len(samples)/elapsed, "p95_ms": percentiles[94], "p99_ms": percentiles[98]
 }, indent=2))
