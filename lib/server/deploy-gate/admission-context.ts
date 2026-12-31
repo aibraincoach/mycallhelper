@@ -8,8 +8,9 @@ import type { BreakerKind, PaidRouteKind } from "./paid-route-guard";
 export type AdmissionMode = "off" | "count" | "on";
 export const SPEECH_RESERVATION = 1_020_000n; // OpenAI millionths of a dollar, 60 minutes.
 export const SPEECH_MINUTE = 17_000n;
+const SPEECH_COST_MARGIN = 1.35; // margin until real numbers replace it
 export function speechCost(startedAt: number, endedAt: number): bigint {
-  return SPEECH_MINUTE * BigInt(Math.min(60, Math.max(1, Math.ceil((endedAt - startedAt) / 60_000))));
+  return SPEECH_MINUTE * BigInt(Math.min(60, Math.max(1, Math.ceil((endedAt - startedAt) * SPEECH_COST_MARGIN / 60_000))));
 }
 const WAIT_MS = 2_000;
 

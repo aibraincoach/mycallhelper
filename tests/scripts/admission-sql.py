@@ -146,6 +146,15 @@ assert sql(settle("settle", 0)) == "f"
 assert sql(reserve("remaining", 2)) == "granted"
 assert sql(reserve("daily-refused", 1)) == "denied"
 
+# Confirmed session usage can exceed the reservation and the daily allowance.
+reset(hour=8, day=10)
+assert sql(reserve("session", 10, route="transcription_secret", provider="openai")) == "granted"
+assert sql(settle("session", 31)) == "f"
+assert parallel([settle("session", 30) for _ in range(8)]).count("t") == 1
+assert sql(settle("session", 0)) == "f"
+assert sql(f"SELECT reserved FROM {SCHEMA}.daily_count WHERE provider='openai'") == "30"
+assert sql(reserve("another-session", 1, route="transcription_secret", provider="openai")) == "denied"
+
 # Simulate counters from the preceding UTC hour/day without manipulating the
 # server clock; new windows have their own rows, and late cleanup preserves current ones.
 reset()

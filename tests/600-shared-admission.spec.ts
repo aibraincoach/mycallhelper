@@ -144,3 +144,15 @@ test("summary Astra budget is independent of the running-call backup budget",asy
  expect(await store.reserve({operation:key("summary-astra"),kind:"summary_astra",provider:"astra_summary",units:10n})).toBe("granted");
  expect(await store.reserve({operation:key("wrong-summary"),kind:"summary_astra",provider:"astra",units:0n})).toBe("denied");
 });
+
+test("session usage accounting records confirmed additional usage once",async()=>{
+  const store=new FakeAdmissionStore({...POLICY,daily:{...POLICY.daily,openai:10n}});
+  const operation=key("session");
+  const request={operation,kind:"transcription_secret" as const,provider:"openai" as const,units:10n};
+  expect(await store.reserve(request)).toBe("granted");
+  expect(await store.settle(operation,31n)).toBe(false);
+  const settlements = await Promise.all(Array.from({length:8},()=>store.settle(operation,30n)));
+  expect(settlements.filter(Boolean)).toHaveLength(1);
+  expect(await store.settle(operation,0n)).toBe(false);
+  expect(await store.reserve({...request,operation:key("another"),units:1n})).toBe("denied");
+});
