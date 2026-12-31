@@ -3,7 +3,7 @@ import type { BreakerKind, PaidRouteKind } from "./paid-route-guard";
 
 if (typeof window !== "undefined") throw new Error("Admission store is server-only.");
 
-export const PROVIDERS = ["nexus", "astra", "openai", "resend"] as const;
+export const PROVIDERS = ["nexus", "astra", "astra_summary", "openai", "resend"] as const;
 export type AdmissionProvider = typeof PROVIDERS[number];
 export type OpaqueKey = string;
 
@@ -47,7 +47,7 @@ export interface AdmissionStore {
 }
 
 const routeProviders: Record<BreakerKind, readonly AdmissionProvider[]> = {
-  check: ["nexus"], check_astra: ["astra"], summary: ["nexus"], summary_astra: ["astra"],
+  check: ["nexus"], check_astra: ["astra"], summary: ["nexus"], summary_astra: ["astra_summary"],
   transcription_secret: ["openai"], helper_email: ["resend"], helper_invite: ["resend"],
   helper_confirm: ["resend"], helper_status: ["resend"],
 };
