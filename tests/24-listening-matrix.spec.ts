@@ -146,9 +146,13 @@ for(const {width,heights} of surfaces) for(const height of heights) for(const te
     await page.getByTestId("false-alarm").scrollIntoViewIfNeeded();
     await expect(page.getByTestId("false-alarm")).toBeInViewport({ratio:1});
     expect.soft(await midWordBreaks(page)).toEqual([]);
-    await page.keyboard.press("Tab");
-    await hungUp.focus();
-    expect(await hungUp.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe("none");
+    for(let key=0;key<20;key++){
+      await page.keyboard.press("Tab");
+      if(await hungUp.evaluate(el=>document.activeElement===el))break;
+    }
+    await expect(hungUp).toBeFocused();
+    await expect(hungUp).toBeInViewport({ratio:1});
+    expect(await hungUp.evaluate(el=>el.matches(":focus-visible")&&getComputedStyle(el).boxShadow!=="none")).toBe(true);
   });
 }
 
