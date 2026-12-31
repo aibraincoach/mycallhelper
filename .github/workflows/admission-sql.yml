@@ -27,6 +27,7 @@ jobs:
           --health-timeout 2s
           --health-retries 15
     env:
+      MCH_DISPOSABLE_ADMISSION_DB: "1"
       PGHOST: 127.0.0.1
       PGPORT: 5432
       PGUSER: postgres

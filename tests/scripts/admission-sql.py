@@ -12,10 +12,19 @@ SCHEMA = "mch_admission"
 PSQL = ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
 RESERVE = "mch_admission.reserve(mch_admission.opaque_key,mch_admission.route,mch_admission.provider,bigint)"
 ADMIT = "mch_admission.admit(mch_admission.opaque_key,mch_admission.route,mch_admission.opaque_key,mch_admission.opaque_key)"
+EXPECTED_ENV = {"PGHOST":"127.0.0.1", "PGPORT":"5432", "PGUSER":"postgres",
+                "PGDATABASE":"admission_test", "PGPASSWORD":"synthetic-ci-password"}
+if os.environ.get("MCH_DISPOSABLE_ADMISSION_DB") != "1" or any(
+    os.environ.get(key) != value for key, value in EXPECTED_ENV.items()
+):
+    raise SystemExit("Only the explicitly disposable loopback database is allowed")
+# Ignore other PostgreSQL environment controls (e.g. PGSERVICE or PGHOSTADDR).
+DB_ENV = {key:value for key,value in os.environ.items() if not key.startswith("PG")}
+DB_ENV.update(EXPECTED_ENV)
 
 
 def sql(command, *, error=False, name=None):
-    env = dict(os.environ)
+    env = dict(DB_ENV)
     if name:
         env["PGAPPNAME"] = name
     result = subprocess.run(PSQL + ["-c", command], env=env, text=True,
@@ -74,7 +83,7 @@ def wait_for_sleep(name):
 
 # Migration must apply to an empty, disposable database.
 assert sql("SELECT count(*) FROM pg_namespace WHERE nspname='mch_admission'") == "0"
-subprocess.run(PSQL + ["-f", "migrations/600-shared-admission.sql"], check=True, timeout=20)
+subprocess.run(PSQL + ["-f", "migrations/600-shared-admission.sql"], check=True, timeout=20, env=DB_ENV)
 assert sql(f"SELECT count(*) FROM {SCHEMA}.route_policy") == "0"
 assert sql(reserve("no-policy")) == "unavailable"
 assert sql(admit("no-policy")) == "unavailable"
@@ -136,15 +145,38 @@ reset()
 sql(f"""
  INSERT INTO {SCHEMA}.hourly_count VALUES ('check',date_trunc('hour',clock_timestamp(),'UTC')-interval '1 hour',3);
  INSERT INTO {SCHEMA}.daily_count VALUES ('nexus',(clock_timestamp() AT TIME ZONE 'UTC')::date-1,10);
+ INSERT INTO {SCHEMA}.hourly_count VALUES ('check',date_trunc('hour',clock_timestamp(),'UTC')-interval '3 days',3);
+ INSERT INTO {SCHEMA}.daily_count VALUES ('nexus',(clock_timestamp() AT TIME ZONE 'UTC')::date-3,10);
+ INSERT INTO {SCHEMA}.rate_window VALUES ('check','ip','{opaque("expired-ip")}',ARRAY[clock_timestamp()-interval '1 day'],clock_timestamp()-interval '1 day');
+ INSERT INTO {SCHEMA}.receipt(operation,created_at,route) VALUES ('{opaque("expired-operation")}',clock_timestamp()-interval '31 days','check');
 """)
 exactly([reserve(f"new-window-{i}") for i in range(8)], 3)
 sql(f"""
  DELETE FROM {SCHEMA}.hourly_count WHERE hour < date_trunc('hour',clock_timestamp(),'UTC')-interval '2 days';
  DELETE FROM {SCHEMA}.daily_count WHERE day < (clock_timestamp() AT TIME ZONE 'UTC')::date-2;
+ DELETE FROM {SCHEMA}.rate_window WHERE expires_at < clock_timestamp();
+ DELETE FROM {SCHEMA}.receipt WHERE created_at < clock_timestamp()-interval '30 days';
 """)
 assert sql(reserve("still-closed")) == "denied"
 assert sql(f"SELECT count(*) FROM {SCHEMA}.hourly_count") == "2"
 assert sql(f"SELECT count(*) FROM {SCHEMA}.daily_count") == "2"
+assert sql(f"SELECT count(*) FROM {SCHEMA}.rate_window WHERE identity='{opaque('expired-ip')}'") == "0"
+assert sql(f"SELECT count(*) FROM {SCHEMA}.receipt WHERE operation='{opaque('expired-operation')}'") == "0"
+# Settlement after rollover adjusts only the retained old day.
+sql(f"""INSERT INTO {SCHEMA}.receipt(operation,created_at,route,provider,units)
+ VALUES ('{opaque("old-day")}',clock_timestamp()-interval '1 day','check','nexus',4)""")
+assert sql(settle("old-day",2)) == "t"
+assert sql(f"SELECT reserved FROM {SCHEMA}.daily_count WHERE day=(clock_timestamp() AT TIME ZONE 'UTC')::date-1") == "8"
+assert sql(f"SELECT reserved FROM {SCHEMA}.daily_count WHERE day=(clock_timestamp() AT TIME ZONE 'UTC')::date") == "3"
+
+# Old sliding-window entries cease to count while recent ones still do.
+reset(rate=1)
+sql(f"""INSERT INTO {SCHEMA}.rate_window VALUES
+ ('check','ip','{opaque("ip")}',ARRAY[clock_timestamp()-interval '1 minute'],clock_timestamp()+interval '1 minute'),
+ ('check','token','{opaque("token")}',ARRAY[clock_timestamp()-interval '1 minute'],clock_timestamp()+interval '1 minute')""")
+assert sql(admit("after-cutoff")) == "granted"
+assert sql(admit("still-recent")) == "denied"
+assert sql(f"SELECT sum(cardinality(times)) FROM {SCHEMA}.rate_window") == "2"
 
 # Hold a real counter row in another connection; lock timeout is an error,
 # not a grant, and the transaction creates no receipt.
@@ -195,6 +227,10 @@ for statement in [
 # Negative control only in this disposable database. Remove row locks and
 # synchronize contenders after reading counters so the invariant fails.
 reset(hour=1, day=100)
+sql(f"""
+ INSERT INTO {SCHEMA}.hourly_count VALUES ('check',date_trunc('hour',clock_timestamp(),'UTC'),0);
+ INSERT INTO {SCHEMA}.daily_count VALUES ('nexus',(clock_timestamp() AT TIME ZONE 'UTC')::date,0);
+""")
 definition = original(RESERVE)
 try:
     changed = definition.replace(" FOR UPDATE", "")
@@ -205,6 +241,8 @@ try:
     assert results.count("granted") > 1, "negative control did not prove the limit assertion"
 finally:
     sql(definition)
+reset(hour=1, day=100)
+exactly([reserve(f"restored-{i}", 0) for i in range(12)], 1)
 print("SQL migration, contention, missing-row, lock timeout, privileges and negative control passed")
 
 # One-minute contention sample on a single provider/day row. Each sample
