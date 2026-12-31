@@ -28,6 +28,18 @@ for (const how of ["touch", "wheel"] as const)
     let said = 0;
     const attempts = view.outer ? 3 : 15;
     for (let t = 0; t < attempts; t++) {
+      // A completed check can grow the note list immediately before the reset.
+      // Wait for the note geometry to reach the compositor before using real input.
+      await expect(page.getByTestId("note")).toHaveCount(count);
+      await s.evaluate(async el => {
+        let last = "", stable = 0;
+        while (stable < 4) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          const size = `${el.scrollHeight}/${el.clientHeight}`;
+          stable = size === last ? stable + 1 : 0;
+          last = size;
+        }
+      });
       await page.mouse.move(x, box.y + box.height / 2);
       await page.mouse.wheel(0, 10000);
       await expect.poll(gap).toBeLessThanOrEqual(1);
