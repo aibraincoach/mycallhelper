@@ -76,11 +76,13 @@ for profile, (clients, spread) in enumerate(profiles):
     logs = checked(["docker","exec",CONTAINER,"sh","-c",f"cat {prefix}.*"])
     values = []
     failed_transactions = 0
+    completing_clients = set()
     for line in logs.splitlines():
         fields = line.split()
         assert len(fields) >= 6, "Unexpected pgbench log format"
         if fields[2].isdigit():
             values.append(int(fields[2])/1000)
+            completing_clients.add(int(fields[0]))
         else:
             assert fields[2] in ("failed","serialization","deadlock","skipped"), fields[2]
             failed_transactions += 1
@@ -88,6 +90,9 @@ for profile, (clients, spread) in enumerate(profiles):
     errors = [line for line in result.stderr.splitlines() if "ERROR:" in line or "FATAL:" in line]
     lock_timeouts = sum("lock timeout" in line for line in errors)
     other_errors = len(errors)-lock_timeouts
+    aborted_lines = [line for line in result.stderr.splitlines() if "aborted" in line]
+    aborted_ids = sorted({int(match.group(1)) for line in aborted_lines
+                          if (match := re.search(r"client (\d+)", line))})
     assert other_errors == 0, result.stderr
     assert result.returncode == 0 or lock_timeouts, result.stderr
     grants = int(sql("SELECT count(*) FROM mch_admission.receipt"))
@@ -98,11 +103,15 @@ for profile, (clients, spread) in enumerate(profiles):
     tps = re.search(r"^tps = ([\d.]+)", result.stdout, re.MULTILINE)
     assert tps and grants > 0, "pgbench produced no throughput result"
     metrics.append({
-        "clients":clients,"provider_rows":4 if spread else 1,
-        "seconds_wall":elapsed,"grants":grants,"grants_per_second":float(tps.group(1)),
-        "p50_ms":percentile(values,0.50),"p95_ms":percentile(values,0.95),"p99_ms":percentile(values,0.99),
+        "requested_clients":clients,"provider_rows":4 if spread else 1,
+        "completing_clients":len(completing_clients),
+        "sustained_fixed_client_profile":not lock_timeouts and not aborted_lines and len(completing_clients)==clients,
+        "seconds_wall":elapsed,"grants":grants,
+        "pgbench_tps_excluding_initial_connection":float(tps.group(1)),
+        "wall_grants_per_second":grants/elapsed,
+        "successful_p50_ms":percentile(values,0.50),"successful_p95_ms":percentile(values,0.95),"successful_p99_ms":percentile(values,0.99),
         "lock_timeouts":lock_timeouts,"other_errors":other_errors,"failed_transactions":failed_transactions,
-        "aborted_clients":sum("aborted" in line for line in result.stderr.splitlines())
+        "aborted_client_lines":len(aborted_lines),"aborted_client_ids":aborted_ids
     })
 
 Path("admission-pgbench-measurement.json").write_text(json.dumps({
