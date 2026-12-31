@@ -1,3 +1,4 @@
+import { recordAlarmSuccess } from "@/lib/server/scam-check/alarm";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
 import {
@@ -82,5 +83,6 @@ export async function handleHelperStatusRequest(
   });
   const status = consent === "yes" ? "yes" : consent === "no" ? "no" : consent === "unanswered" ? "waiting" : "unknown";
   log({ t: new Date().toISOString(), route: "helper_status", clientKey, status });
+  if (status !== "unknown") recordAlarmSuccess("helper_status", "resend");
   return json(200, { ok: true, status });
 }

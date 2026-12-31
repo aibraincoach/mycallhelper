@@ -128,8 +128,8 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   if (nexus.ok) return shape(nexus, "nexus-auto", false, input.seq, started, "ok");
 
   const nexusStatus = classify(nexus.error);
-  if (nexusStatus === "rate_limited") raiseAlarm({ kind: "nexus_429" });
-  if (nexusStatus === "usage_cap") raiseAlarm({ kind: "nexus_402" });
+  if (nexusStatus === "rate_limited") raiseAlarm({ kind: "nexus_429", operation: "check", at: now() });
+  if (nexusStatus === "usage_cap") raiseAlarm({ kind: "nexus_402", operation: "check", at: now() });
 
   // SPEC req 4 (PM, 02:14Z): Astra on ANY Nexus failure — 429, timeout, 5xx,
   // network error, invalid JSON, contract failure. §4.8 d only if Astra also

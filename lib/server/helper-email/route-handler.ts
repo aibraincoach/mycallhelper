@@ -1,3 +1,4 @@
+import { recordAlarmSuccess } from "@/lib/server/scam-check/alarm";
 import { breakerResponse, takeHelperEmailProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { createHash } from "node:crypto";
 import type { CallReason, Verdict } from "@/lib/db";
@@ -342,5 +343,6 @@ export async function handleHelperEmailRequest(
 
   const counts = perCallCounts.get(body.callId);
   if (counts) counts.sent = { ...counts.sent, [body.trigger]: { at: new Date().toISOString(), recipient } };
+  recordAlarmSuccess(body.trigger === "stop" ? "helper_email_stop" : "helper_email_summary", "resend");
   return json(200, { ok: true, id: result.id });
 }

@@ -1,7 +1,7 @@
+import { recordAlarmSuccess } from "@/lib/server/scam-check/alarm";
 import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
 import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { mintTranscriptionSecret, type TranscriptionLang } from "@/lib/server/realtime-secret";
-import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
 
 /** Slice 49 (issue 14): the call's language from the optional JSON body ({"lang":"fr"}); English otherwise. */
 async function requestedLang(request: Request): Promise<TranscriptionLang> {
@@ -25,14 +25,13 @@ async function requestedLang(request: Request): Promise<TranscriptionLang> {
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  // An alarm email started by this request finishes after the answer.
-  finishAlarmsAfterAnswer();
   const gate = guardPaidRoute(request, "transcription_secret", { maxBodyBytes: 1024 });
   if (!gate.ok) return gate.response;
   const lang = await requestedLang(request);
   if (!takeProviderCall("transcription_secret")) return breakerResponse();
   try {
     const secret = await mintTranscriptionSecret(lang, safetyIdentifier(request, gate.tokenId));
+    recordAlarmSuccess("transcription_secret", "astra");
     return Response.json({ value: secret.value }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     // Log the reason on the server only; never send it (or anything about the
