@@ -222,3 +222,159 @@ test("PR #108 review: text with no spaces is cut at the position, never sent emp
   expect(sent.every((s) => s.text.length > 0)).toBe(true);
   expect(Math.max(...sent.map((s) => s.text.length))).toBeLessThanOrEqual(18_000);
 });
+
+test("608 notes from facts repeated across a cut appear once, while new facts remain", async () => {
+  const sent: Sent[] = [];
+  const facts = [
+    ["I am calling from the library.", "Caller says they are from the library."],
+    ["Your library card expires next Tuesday.", "Library card expires next Tuesday."],
+    ["You can renew it at the front desk.", "Card can be renewed at the front desk."],
+  ] as const;
+  const route: typeof fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as Sent;
+    sent.push(body);
+    const notes = facts.filter(([phrase]) => body.text.includes(phrase)).map(([, note]) => note);
+    return new Response(JSON.stringify({
+      ok: true, seq: body.seq, level: "ok", notes, reasons: [], highlight: null,
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  // A long conversation about the library, with a concrete new fact just before the cut.
+  const conversation = [
+    "I was wondering whether the library is open on Saturday.",
+    "Yes, it is. The weather has been lovely and lots of people have been visiting.",
+    "I usually go in the morning, but this weekend my family might come with me.",
+    "That sounds nice. We have been talking about the books we enjoyed last summer.",
+    "I remember reading one on the train. It was a pleasant journey.",
+    "Oh, that reminds me of a trip I took with my sister a few years ago.",
+  ].join(" ");
+  let text = facts[0][0];
+  const steps: string[] = [];
+  while (text.length + conversation.length < 12_000) {
+    text += " " + conversation;
+    steps.push(text);
+  }
+  text += " " + conversation + " " + facts[1][0];
+  expect(text.length).toBeGreaterThan(12_000);
+  steps.push(text, text + " " + facts[2][0]);
+
+  const { last, unavailable } = await run(steps, route);
+  const beforeCut = sent.at(-2)!;
+  const afterCut = sent.at(-1)!;
+  expect(unavailable).toBe(0);
+  expect(beforeCut.text).toContain(facts[0][0]);
+  expect(beforeCut.text).toContain(facts[1][0]);
+  expect(afterCut.text).not.toContain(facts[0][0]);
+  expect(afterCut.text).toContain(facts[1][0]);
+  expect(afterCut.text).toContain(facts[2][0]);
+  expect(afterCut.text.length).toBeLessThan(700);
+  expect(last?.notes).toEqual(facts.map(([, note]) => note));
+});
+
+test("608 three cuts preserve a repeated note's original index and keep older unrelated repeats", async () => {
+  let clock = 0;
+  const replies = [
+    { notes: ["Older fact.", "Repeated fact."], highlight: null },
+    { notes: [" REPEATED   FACT. ", "Second fact."], highlight: 0 },
+    { notes: ["Repeated fact.", "Older fact.", "New detail."], highlight: 2 },
+    { notes: ["Repeated fact.", "Older fact."], highlight: 0 },
+  ];
+  let request = 0;
+  const client = createCheckClient({onLevel() {}, onUnavailable() {}}, {
+    now: () => (clock += 10_000),
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as Sent;
+      const reply = replies[request++];
+      return new Response(JSON.stringify({ok:true,seq:body.seq,level:"careful",reasons:[{quote:"warning phrase",why:"A warning sign."}],...reply}));
+    },
+  });
+  try {
+    let text = "";
+    for (let index = 0; index < replies.length; index++) {
+      text += index < 2 ? " " + words(2300) + " warning phrase" : " more warning phrase";
+      client.updateText(text, true);
+      await expect.poll(() => client.state.notesSeq).toBe(index + 1);
+      if (index === 1) {
+        expect(client.state.notes).toEqual(["Older fact.", "Repeated fact.", "Second fact."]);
+        expect(client.state.highlight).toBe(1);
+      }
+      if (index === 2) {
+        expect(client.state.notes).toEqual(["Older fact.", "Repeated fact.", "Second fact.", "Older fact.", "New detail."]);
+        expect(client.state.highlight).toBe(4);
+      }
+    }
+    expect(client.state.notes).toEqual(["Older fact.", "Repeated fact.", "Second fact.", "Older fact."]);
+    expect(client.state.highlight).toBe(1);
+    expect(client.state.level).toBe("careful");
+    expect(client.state.reasons).toEqual([{quote:"warning phrase",why:"A warning sign."}]);
+  } finally { client.stop(); }
+});
+
+for (const long of [false, true]) {
+  test(`608 reload ${long ? "above" : "below"} forced cut keeps restored notes correctly`, async () => {
+    const restored = ["Older fact.", "Repeated fact."];
+    const client = createCheckClient({onLevel() {}, onUnavailable() {}}, {
+      restoredNotes: restored,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(String(init?.body)) as Sent;
+        return new Response(JSON.stringify({ok:true,seq:body.seq,level:"ok",reasons:[],highlight:null,
+          notes: long ? ["Repeated fact.", "New fact."] : [...restored,"New fact."]}));
+      },
+    });
+    try {
+      client.updateText(words(long ? 4000 : 1000), true);
+      await expect.poll(() => client.state.notesSeq).toBe(1);
+      expect(client.state.notes).toEqual([...restored,"New fact."]);
+    } finally { client.stop(); }
+  });
+}
+
+test("608 forced cut during outage retains notes and only suppresses exact repeats", async () => {
+  let clock = 0;
+  let attempt = 0;
+  const client = createCheckClient({onLevel() {}, onUnavailable() {}}, {
+    now: () => (clock += 10_000),
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as Sent;
+      attempt++;
+      if (attempt === 2) return new Response("",{status:502});
+      const notes = attempt === 1 ? ["Card expires Tuesday."] : [" CARD   expires Tuesday. ", "New card expires Tuesday."];
+      return new Response(JSON.stringify({ok:true,seq:body.seq,level:"ok",reasons:[],notes,highlight:null}));
+    },
+  });
+  try {
+    const first = words(1000);
+    client.updateText(first,true);
+    await expect.poll(() => client.state.notesSeq).toBe(1);
+    client.updateText(first + " " + words(1000),true);
+    await expect.poll(() => attempt).toBeGreaterThanOrEqual(2);
+    client.updateText(first + " " + words(4000),true);
+    await expect.poll(() => client.state.notes).toEqual(["Card expires Tuesday.","New card expires Tuesday."]);
+  } finally { client.stop(); }
+});
+
+test("608 all repeated notes can be omitted without changing STOP or its warning", async () => {
+  let clock = 0;
+  let attempt = 0;
+  const reason = {quote:"read me your code",why:"Keep that code private."};
+  const client = createCheckClient({onLevel() {}, onUnavailable() {}}, {
+    now: () => (clock += 10_000),
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as Sent;
+      attempt++;
+      return new Response(JSON.stringify({ok:true,seq:body.seq,level:attempt===1?"ok":"stop",
+        notes:["Caller asks for a code."],reasons:attempt===1?[]:[reason],highlight:attempt===1?null:0}));
+    },
+  });
+  try {
+    const text = words(2300) + " read me your code";
+    client.updateText(text,true);
+    await expect.poll(() => client.state.notesSeq).toBe(1);
+    client.updateText(text + " now please",true);
+    await expect.poll(() => client.state.level).toBe("stop");
+    expect(client.state.notes).toEqual(["Caller asks for a code."]);
+    expect(client.state.highlight).toBe(0);
+    expect(client.state.reasons).toEqual([reason]);
+    expect(client.state.signs.map(sign=>sign.reason)).toContainEqual(reason);
+  } finally { client.stop(); }
+});
