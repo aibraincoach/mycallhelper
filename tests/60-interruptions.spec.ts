@@ -293,8 +293,8 @@ test.describe("slice 40D: interruptions during a call", () => {
     await waitForHydration(page);
     const failed = page.getByTestId("listen-connect-failed");
     await expect(failed).toBeVisible({ timeout: 15_000 });
-    await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
-    await expect(failed).toContainText("Check your internet, then press Try again.");
+    await expect(failed.getByRole("heading")).toHaveText("I can't start listening right now");
+    await expect(failed).toContainText("Something went wrong on our side. Please try again in a few minutes. If you're on a call now and something feels wrong, please hang up and call back on a number you trust.");
     await shot(page, "n5-secret-failed");
     const claimsToHear = (await page.locator("body").innerText()).includes("I can hear the call");
     const timerShown = (await page.getByTestId("listening-pill").count()) > 0;

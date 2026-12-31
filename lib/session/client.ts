@@ -1,3 +1,4 @@
+import { appResponseRefusal, TranscriptionNoAnswer, TranscriptionStartRefusal } from "./response-error";
 const SESSION_ROUTE = "/api/session";
 const RENEW_MS = 8 * 60 * 1000;
 const SKEW_MS = 30_000;
@@ -45,14 +46,18 @@ async function fetchSession(): Promise<void> {
       timeout,
     ]);
   } catch (error) {
-    throw new Error(`session: ${(error as Error)?.message ?? "network error"}`);
+    throw new TranscriptionNoAnswer();
   } finally {
     if (timer) clearTimeout(timer);
   }
-  if (!response.ok) throw new Error(`session: HTTP ${response.status}`);
-  const data = (await response.json()) as { token?: unknown; expiresAt?: unknown };
-  if (typeof data.token !== "string" || typeof data.expiresAt !== "number") {
-    throw new Error("session: bad payload");
+  if (!response.ok || response.redirected) {
+    const refusal = await appResponseRefusal(response);
+    if (refusal) throw new TranscriptionStartRefusal(refusal);
+    throw new TranscriptionNoAnswer();
+  }
+  const data = (await response.json().catch(() => null)) as { token?: unknown; expiresAt?: unknown } | null;
+  if (!data || typeof data.token !== "string" || typeof data.expiresAt !== "number") {
+    throw new TranscriptionNoAnswer();
   }
   token = data.token;
   expiresAt = data.expiresAt;

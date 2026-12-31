@@ -7,6 +7,7 @@
 // calls" button is hidden so nobody leaves a call by accident, and "Stop
 // listening" sits before the readability controls.
 
+import type { StartRefusal } from "@/lib/transcription/server-client";
 import { en, type Messages } from "@/lib/i18n";
 
 export type ListeningBar = {
@@ -44,6 +45,8 @@ export type ListeningBar = {
    * pill shows it ("Problem · 04:12"); the card itself only shows when the screen is calm.
    */
   problem?: "c" | "d" | "f" | null;
+  startRefusal?: StartRefusal | null;
+  refusalRestart?: boolean;
   /**
    * Issue 435: the app isn't hearing the call (microphone stopped, connection lost, listening
    * stopped itself). The pill says "Not listening". Not set when only the advice fails: the

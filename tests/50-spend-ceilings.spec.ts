@@ -365,7 +365,8 @@ test.describe("what a visitor sees", () => {
     await page.getByRole("button", { name: "Allow the microphone" }).click();
     const failed = page.getByTestId("listen-connect-failed");
     await expect(failed).toBeVisible({ timeout: 15_000 });
-    await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
+    await expect(failed.getByRole("heading")).toHaveText("I can't start listening right now");
+    await expect(failed).toContainText("A lot of people are using My Call Helper at the moment.");
     await expect(page.getByTestId("connect-try-again")).toBeVisible();
   });
 
@@ -375,7 +376,8 @@ test.describe("what a visitor sees", () => {
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click({ timeout: 60_000 });
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
+    await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("I can't start the practice call right now");
+    await expect(page.getByTestId("problem-d")).toContainText("A lot of people are using My Call Helper at the moment. Please try again later.");
   });
 
   test("Astra ceiling mid-call: the listening problem shows and clears; notes kept and keep arriving; a STOP on screen stays", async ({ page }) => {
