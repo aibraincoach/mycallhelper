@@ -84,14 +84,6 @@ export const test = base.extend<{
       );
     }
     if (fakeTranscription) {
-      await context.route("**/api/transcription/secret", (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          headers: { "Cache-Control": "no-store" },
-          body: JSON.stringify({ value: "mch-test-fake-secret" }),
-        }),
-      );
       // Held, not answered: the request never reaches the server/provider.
       await context.route("**/api/transcription/start", () => {});
       await context.route("**/api/transcription/end", route => route.fulfill({json:{ok:true}}));
