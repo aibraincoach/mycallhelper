@@ -127,16 +127,21 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
       await page.evaluate(() => {
         const descriptor = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
         const held: (() => void)[] = [];
+        let released = false;
         (window as any).__held587 = held;
         Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
           configurable: true,
           get() { return descriptor.get!.call(this); },
           set(fn) {
             if (this.mode !== "readwrite" || !fn) return descriptor.set!.call(this, fn);
-            descriptor.set!.call(this, (event: Event) => held.push(() => fn.call(this, event)));
+            descriptor.set!.call(this, (event: Event) => {
+              if (released) fn.call(this, event);
+              else held.push(() => fn.call(this, event));
+            });
           },
         });
         (window as any).__release587 = () => {
+          released = true;
           Object.defineProperty(IDBTransaction.prototype, "oncomplete", descriptor);
           held.splice(0).forEach(done => done());
         };
@@ -210,7 +215,11 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
     }
     expect(record.fullText).toContain(LAST);
     expect(JSON.stringify(record.reasons)).toContain("That code unlocks your account");
-    await expect.poll(async () => (await read()).length).toBeGreaterThan(0);
+    await expect.poll(async () => {
+      const saved = await read();
+      return { length: saved.length, pending: saved.endingPending };
+    }).toEqual({ length: expect.any(Number), pending: false });
+    expect((await read()).length).toBeGreaterThan(0);
     if (stage === "changed helper") {
       expect(posts).toBe(0);
     } else {
