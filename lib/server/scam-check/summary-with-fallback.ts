@@ -103,7 +103,7 @@ export async function summaryWithFallback(input: {
     if (!takeProviderCall("summary_astra", now())) return { ...total(ASTRA_CEILING), provider: "astra", fellBack, nexusStatus };
     if (!await admitAstra(input.admission,"summary",input.text,input.lang,undefined,input.validPass)) return { ...total(ASTRA_CEILING), provider:"astra",fellBack,nexusStatus };
     const outcome = await safely(() => providers.astra({ text: input.text, timeoutMs: ASTRA_SUMMARY_TIMEOUT_MS, lang: input.lang, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
-    await settleAstra(input.admission,outcome.usage);
+    await settleAstra(input.admission,outcome.usage,outcome.providerStatus);
     return { ...total(outcome), provider: "astra", fellBack, nexusStatus };
   };
 

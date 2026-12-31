@@ -26,8 +26,8 @@ export async function admitAstra(context:AdmissionContext|undefined,kind:"check"
   const decision=await context.reserve("astra",kind==="check"?"check_astra":"summary_astra",kind==="check"?"astra":"astra_summary",units);
   return decision==="granted" || (decision==="unavailable" && !!validPass);
 }
-export async function settleAstra(context:AdmissionContext|undefined,usage:Usage|undefined):Promise<void> {
+export async function settleAstra(context:AdmissionContext|undefined,usage:Usage|undefined,providerStatus?:number):Promise<void> {
   if(!context || context.mode==="off")return;
-  const operation=context.operation("astra"), actual=astraActualUsage(usage);
+  const operation=context.operation("astra"), actual=providerStatus !== undefined && providerStatus >= 400 && providerStatus < 500 ? 0n : astraActualUsage(usage);
   if(operation && actual!==undefined)await context.settle(operation,actual,true);
 }

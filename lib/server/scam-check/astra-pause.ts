@@ -1,35 +1,43 @@
-/** Mode-on backup checks stop sending provider requests during a sustained outage.
- * The first three simultaneous attempts may run; once paused, exactly one probe
- * can run after each cooldown. A good answer restores ordinary operation. */
+type Attempt = { generation: number; probe: boolean };
+
+/** Count unanswered results, not simultaneous requests. Once paused, exactly
+ * one probe may run after the cooldown. An older answer can clear the outage;
+ * older failures cannot extend a pause. */
 export class AstraCheckPause {
   private failures = 0;
-  private pending = 0;
+  private generation = 0;
   private until = 0;
   private pauseMs = 0;
+  private probePending = false;
 
-  begin(now: number): boolean {
-    if (now < this.until) return false;
-    if (this.pauseMs > 0 ? this.pending > 0 : this.pending + this.failures >= 3) return false;
-    this.pending++;
-    return true;
+  begin(now: number): Attempt | null {
+    if (now < this.until || this.probePending) return null;
+    const probe = this.pauseMs > 0;
+    if (probe) this.probePending = true;
+    return { generation: this.generation, probe };
   }
 
-  finish(now: number, answered: boolean): void {
-    this.pending = Math.max(0, this.pending - 1);
+  finish(attempt: Attempt, now: number, answered: boolean): void {
     if (answered) {
       this.failures = 0;
+      if (this.pauseMs > 0) this.generation++;
       this.until = 0;
       this.pauseMs = 0;
+      this.probePending = false;
       return;
     }
-    this.failures++;
-    if (this.failures < 3) return;
-    this.pauseMs = this.pauseMs ? Math.min(this.pauseMs * 2, 300_000) : 60_000;
+    if (attempt.generation !== this.generation) return;
+    if (!attempt.probe && ++this.failures < 3) return;
+    this.pauseMs = attempt.probe ? Math.min(this.pauseMs * 2, 300_000) : 60_000;
     this.until = now + this.pauseMs;
+    this.generation++;
+    this.probePending = false;
   }
 
   /** Admission refusal is free; it is not a provider timeout. */
-  abandon(): void { this.pending = Math.max(0, this.pending - 1); }
+  abandon(attempt: Attempt): void {
+    if (attempt.probe && attempt.generation === this.generation) this.probePending = false;
+  }
 }
 
 export const astraCheckPause = new AstraCheckPause();

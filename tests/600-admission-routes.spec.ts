@@ -23,12 +23,12 @@ class RecordingStore extends FakeAdmissionStore {
   async reserve(input:PaidAdmission):Promise<Decision>{if(this.hangReserve)return new Promise(()=>{});if(this.unavailable)return "unavailable";if(this.refuseNexus&&input.provider==="nexus")return "denied";const result=await super.reserve(input);if(result==="granted"&&input.provider==="openai")this.open.set(input.operation,input.units);return result;}
   async settle(operation:string,actual:bigint):Promise<boolean>{if(this.hangSettle)return new Promise(()=>{});const result=await super.settle(operation,actual);if(result&&this.open.has(operation)){this.open.delete(operation);this.settled.set(operation,actual);}return result;}
 }
-async function scenario(fn:(store:RecordingStore,open:(previousPass?:string,remembered?:string)=>Promise<Response>,close:(pass:string)=>Promise<Response>,calls:{starts:number;ends:number;endStatus:number;createStatus:number},jobs:Array<()=>Promise<void>>)=>Promise<void>,daily?:bigint,mode="on"){
+async function scenario(fn:(store:RecordingStore,open:(previousPass?:string,remembered?:string)=>Promise<Response>,close:(pass:string)=>Promise<Response>,calls:{starts:number;ends:number;endStatus:number;createStatus:number;endDelay:number},jobs:Array<()=>Promise<void>>)=>Promise<void>,daily?:bigint,mode="on"){
  const original={...process.env},realFetch=globalThis.fetch;
  process.env.SESSION_SECRET="fake-admission-routes-signing";process.env.OPENAI_API_KEY="synthetic-provider";process.env.MCH_ADMISSION_MODE=mode;
  const jobs:Array<()=>Promise<void>>=[];
- const store=new RecordingStore(policy(daily)),calls={starts:0,ends:0,endStatus:200,createStatus:201};setAdmissionStoreForTests(store,work=>jobs.push(work));resetPaidRouteBucketsForTests();
- globalThis.fetch=async url=>{const address=String(url);if(address.endsWith("client_secrets"))return Response.json({value:"synthetic-ephemeral",expires_at:0});if(address.endsWith("/calls")){calls.starts++;if(calls.createStatus!==201)return new Response(null,{status:calls.createStatus});return new Response("v=0 synthetic-answer",{status:201,headers:{Location:`/v1/realtime/calls/rtc_${calls.starts}`}});}if(address.endsWith("/hangup")){calls.ends++;return new Response(null,{status:calls.endStatus});}throw Error("unexpected provider");};
+ const store=new RecordingStore(policy(daily)),calls={starts:0,ends:0,endStatus:200,createStatus:201,endDelay:0};setAdmissionStoreForTests(store,work=>jobs.push(work));resetPaidRouteBucketsForTests();
+ globalThis.fetch=async url=>{const address=String(url);if(address.endsWith("client_secrets"))return Response.json({value:"synthetic-ephemeral",expires_at:0});if(address.endsWith("/calls")){calls.starts++;if(calls.createStatus!==201)return new Response(null,{status:calls.createStatus});return new Response("v=0 synthetic-answer",{status:201,headers:{Location:`/v1/realtime/calls/rtc_${calls.starts}`}});}if(address.endsWith("/hangup")){calls.ends++;if(calls.endDelay)await new Promise(resolve=>setTimeout(resolve,calls.endDelay));return new Response(null,{status:calls.endStatus});}throw Error("unexpected provider");};
  const token=mintSessionToken().token;
  const req=(path:string,body:unknown,remembered?:string)=>new Request(`${MCH_TEST_BASE}/api/transcription/${path}`,{method:"POST",headers:{host:MCH_TEST_HOST_HEADER,origin:MCH_TEST_BASE,"content-type":"application/json","x-mch-session":token,...(remembered?{"x-mch-call-pass":remembered}:{})},body:JSON.stringify(body)});
  try{await fn(store,(previousPass,remembered)=>start(req("start",{sdp:"v=0 offer",...(previousPass?{previousPass}:{})},remembered)),pass=>end(req("end",{pass})),calls,jobs);}finally{setAdmissionStoreForTests(undefined);globalThis.fetch=realFetch;for(const key of ["SESSION_SECRET","OPENAI_API_KEY","MCH_ADMISSION_MODE"]){if(original[key]===undefined)delete process.env[key];else process.env[key]=original[key];}resetPaidRouteBucketsForTests();}
@@ -137,5 +137,13 @@ test("invalid link verification never reserves or schedules a Resend request",as
  await scenario(async(_store,_open,_close,_calls,jobs)=>{
    const request=new Request(`${MCH_TEST_BASE}/api/helper-email/check-link`,{method:"POST",headers:{host:MCH_TEST_HOST_HEADER,origin:MCH_TEST_BASE,"content-type":"application/json","x-mch-session":mintSessionToken().token},body:JSON.stringify({token:"invalid",action:"agree"})});
    expect((await checkLink(request)).status).toBe(403);expect(jobs).toHaveLength(0);
+ });
+});
+
+
+test("slow 700ms confirmed hangup gets a fresh settlement window before next reserve",async()=>{
+ await scenario(async(store,open,_close,calls)=>{
+   const old=await pass(await open());calls.endDelay=700;const newer=await pass(await open(old));
+   expect(store.settled.get(id(old))).toBe(SPEECH_MINUTE);expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
  });
 });

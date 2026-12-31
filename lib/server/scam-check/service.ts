@@ -47,6 +47,8 @@ export type CallOutcome<T> = {
   usage?: Usage;
   capExceeded?: boolean;
   capTruncated?: boolean;
+  providerAnswered?: boolean;
+  providerStatus?: number;
 };
 
 const NEXUS_URL = "https://api.fireworks.ai/inference/v1/chat/completions";
@@ -87,6 +89,10 @@ function parseJson(text: string): { ok: true; value: unknown } | { ok: false; er
   } catch (error) {
     return { ok: false, error: `invalid JSON: ${(error as Error).message}` };
   }
+}
+
+class ProviderHttpError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
 }
 
 type RawCall = { text: string; servedModel?: string; usage?: Usage; capExceeded?:boolean; capTruncated?:boolean };
@@ -157,9 +163,10 @@ async function callAstra(
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  const body = await response.text();
-  if (!response.ok) throw new Error(`OpenAI HTTP ${response.status}: ${(safetyId ? body.replaceAll(safetyId, "[redacted]") : body).slice(0, 500)}`);
-  const data = JSON.parse(body);
+  const body = await response.text().catch(() => "");
+  if (!response.ok) throw new ProviderHttpError(response.status, `OpenAI HTTP ${response.status}: ${(safetyId ? body.replaceAll(safetyId, "[redacted]") : body).slice(0, 500)}`);
+  let data: any;
+  try { data = JSON.parse(body); } catch { return { text:"" }; }
   const text =
     (Array.isArray(data?.output) ? data.output : [])
       .filter((item: { type?: string }) => item?.type === "message")
@@ -191,7 +198,7 @@ async function timed<T>(
   try {
     const raw = await run();
     const latencyMs = Math.round(performance.now() - started);
-    const capFlags={...(raw.capExceeded!==undefined?{capExceeded:raw.capExceeded}:{}),...(raw.capTruncated!==undefined?{capTruncated:raw.capTruncated}:{})};
+    const capFlags={providerAnswered:true,providerStatus:200,...(raw.capExceeded!==undefined?{capExceeded:raw.capExceeded}:{}),...(raw.capTruncated!==undefined?{capTruncated:raw.capTruncated}:{})};
     if (raw.capTruncated) return {ok:false,raw:raw.text,latencyMs,attempt:1,error:"output_cap",servedModel:raw.servedModel,usage:raw.usage,...capFlags};
     const parsed = parseJson(raw.text);
     if (!parsed.ok) {
@@ -218,6 +225,7 @@ async function timed<T>(
       raw: "",
       latencyMs: Math.round(performance.now() - started),
       attempt: 1,
+      ...(error instanceof ProviderHttpError ? {providerStatus:error.status,providerAnswered:false} : {}),
       // A timeout has its own name, so callers can tell it from other errors.
       error: err?.name === "TimeoutError" ? `timeout: ${err.message}` : err.message,
     };

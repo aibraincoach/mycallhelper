@@ -133,14 +133,15 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   const astra = async (fellBack: boolean, nexusStatus: FallbackResult["nexusStatus"]): Promise<FallbackResult> => {
     const enforce = input.admission?.mode === "on";
     const pause = input.pause ?? astraCheckPause;
-    if (enforce && (!input.validPass || !pause.begin(now()))) return shape(ASTRA_CEILING,"astra",fellBack,input.seq,started,nexusStatus);
+    const attempt = enforce && input.validPass ? pause.begin(now()) : null;
+    if (enforce && !attempt) return shape(ASTRA_CEILING,"astra",fellBack,input.seq,started,nexusStatus);
     if (!takeProviderCall("check_astra",now()) || !await admitAstra(input.admission,"check",input.text,input.lang,input.lastLevel,input.validPass)) {
-      if(enforce)pause.abandon();
+      if(attempt)pause.abandon(attempt);
       return shape(ASTRA_CEILING,"astra",fellBack,input.seq,started,nexusStatus);
     }
     const outcome = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
-    if(enforce)pause.finish(now(),outcome.ok);
-    await settleAstra(input.admission,outcome.usage);
+    if(attempt)pause.finish(attempt,now(),outcome.providerAnswered ?? (outcome.ok || outcome.usage !== undefined));
+    await settleAstra(input.admission,outcome.usage,outcome.providerStatus);
     return shape(outcome,"astra",fellBack,input.seq,started,nexusStatus);
   };
   if (input.forced === "astra") return astra(false,"skipped");

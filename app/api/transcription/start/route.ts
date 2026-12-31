@@ -27,8 +27,10 @@ export async function POST(request: Request): Promise<Response> {
     if (!takeProviderCall("transcription_secret")) return breakerResponse();
     const admission = admissionFor(request,"transcription_secret",gate.tokenId);
     const running = !!previous || (admission.mode !== "off" && !!verifyCallPass(request.headers.get("x-mch-call-pass")));
-    admission.resetWaitBudget(running ? 500 : 2000);
-    if (previous) await endTranscriptionPass(previous, async at => { await admission.settle(previous.operationId,speechCost(previous.startedAt,at)); });
+    if (previous) await endTranscriptionPass(previous, async at => {
+      admission.resetWaitBudget(500);
+      await admission.settle(previous.operationId,speechCost(previous.startedAt,at));
+    });
     admission.resetWaitBudget(running ? 500 : 2000);
     const speech = admission.operation("speech");
     if (admission.mode !== "off") {
