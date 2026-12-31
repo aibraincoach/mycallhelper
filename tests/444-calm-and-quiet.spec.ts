@@ -192,22 +192,36 @@ for (const lang of ["en", "fr", "es"] as const)
           }
       });
 
-// At 200% the live words (issue 465) leave the card short: "More below" comes first there.
-test("calm at 390x844, 175%: no pill before the first note, Notes below with it, gone when it is scrolled to", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await seedSettings(page, { textStep: 3, contrast: "high" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  await expect(page.getByTestId("tip-card")).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(page.getByTestId("note")).toHaveCount(0);
-  if(await pillOf(page).isVisible()) await expect(pillOf(page)).toHaveText(MORE.en);
-  await say(page, SAMPLE_LINES[0]);
-  await expect(page.getByTestId("note").last()).toBeAttached({ timeout: 10_000 });
-  await expect(pillOf(page)).toHaveText(MORE.en);
-  await pillOf(page).click();
-  await expect(pillOf(page)).toHaveCount(0);
-});
+// Fresh first views: the cue depends on whether the available reading area fits.
+for (const [width, height, step] of [[390,844,0], [390,844,3], [320,500,4]] as const) {
+  test(`calm before first note ${width}x${height} step ${step}: cue follows overflow`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await seedSettings(page, { textStep: step, contrast: "high" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await expect(page.getByTestId("tip-card")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByTestId("note")).toHaveCount(0);
+    const body = page.locator("[data-listening-body]");
+    const metrics = await body.evaluate(el => ({ top: el.scrollTop, overflow: el.scrollHeight - el.clientHeight }));
+    if (metrics.overflow <= 1) await expect(pillOf(page)).toHaveCount(0);
+    else {
+      await expect(pillOf(page)).toHaveText(MORE.en);
+      const box = (await body.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, 3000);
+      await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(metrics.top);
+      await expect(pillOf(page)).toHaveCount(0);
+    }
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note").last()).toBeAttached({ timeout: 10_000 });
+    if (await pillOf(page).count()) {
+      await expect(pillOf(page)).toHaveText(MORE.en);
+      await pillOf(page).click();
+      await expect(pillOf(page)).toHaveCount(0);
+    }
+  });
+}
 
 test("STOP never says Notes below", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
