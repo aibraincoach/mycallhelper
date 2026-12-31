@@ -183,7 +183,7 @@ test.describe("slice 11 sample demo", () => {
       await installAudioSpy(page);
       // The secret route fails (no paid call): the fixture graph still opens and
       // reaches transcription before the problem screen.
-      await page.route("**/api/transcription/secret", (route) =>
+      await page.route("**/api/transcription/start", (route) =>
         route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false }) }),
       );
       await page.goto(`${APP}listening?audioSource=fixture:sample-call`);
@@ -199,7 +199,7 @@ test.describe("slice 11 sample demo", () => {
         if (md) md.getUserMedia = () => Promise.resolve(new MediaStream());
       });
       // The secret route fails (no paid call): the mic still opens first.
-      await page.route("**/api/transcription/secret", (route) =>
+      await page.route("**/api/transcription/start", (route) =>
         route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false }) }),
       );
       await page.goto(MY_CALLS);

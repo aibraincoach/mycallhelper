@@ -121,7 +121,7 @@ test("under the development policy, the worklet loads and the holder starts", as
     if (!response.ok) throw new Error(`Worklet warm-up failed: ${response.status}`);
     await response.arrayBuffer();
   }, WORKLET);
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     await page.waitForFunction(() => {
       const w = window as unknown as PolicyWindow;
       return w.__worklet !== null;

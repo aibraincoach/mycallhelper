@@ -48,7 +48,7 @@ export type CheckLog = Array<{ text: string; seq: number }>;
 export async function routeChecks(page: Page, replyFor: ReplyFor, log: CheckLog = []): Promise<CheckLog> {
   await page.route("https://api.openai.com/**", (route) => route.abort());
   await page.route("https://api.fireworks.ai/**", (route) => route.abort());
-  await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+  await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
   // Registered before /api/check so tests can override this handler after routeChecks().
   await page.route("**/api/helper-email", async (route) => {
     await route.fulfill({

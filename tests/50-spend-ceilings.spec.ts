@@ -342,7 +342,7 @@ test.describe("what a visitor sees", () => {
     const busy = await atCeiling("transcription_secret");
     await page.route("https://api.openai.com/**", (r) => r.abort());
     await page.route("https://api.fireworks.ai/**", (r) => r.abort());
-    await page.route("**/api/transcription/secret", (r) => r.fulfill({ status: busy.status, contentType: "application/json", body: busy.body }));
+    await page.route("**/api/transcription/start", (r) => r.fulfill({ status: busy.status, contentType: "application/json", body: busy.body }));
     await page.route("**/api/check", (r) => r.abort());
   }
 

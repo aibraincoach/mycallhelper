@@ -106,7 +106,7 @@ for (const lang of ["en", "fr", "es"] as const) {
         await installFakeCall(page);
         await routeFakeCall(page, sampleReply);
         await seed(page, { helper: SARAH_PHONE });
-        await page.route("https://api.openai.com/v1/realtime/calls", (route) => {
+        await page.route("**/api/transcription/start", (route) => {
           if (state === "connection-failed") return route.abort();
           // Keep the fake SDP request pending so Connecting stays on screen.
         });

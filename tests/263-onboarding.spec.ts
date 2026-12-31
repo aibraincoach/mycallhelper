@@ -48,7 +48,7 @@ test.describe("real-call action with microphone already allowed",()=>{
       if(navigator.mediaDevices) navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("denied in test","NotAllowedError"));
       navigator.permissions.query=(async()=>({state:"granted"}) as PermissionStatus) as typeof navigator.permissions.query;
     });
-    await page.route("**/api/transcription/secret",route=>route.fulfill({status:502,body:""}));
+    await page.route("**/api/transcription/start",route=>route.fulfill({status:502,body:""}));
     await page.route("https://api.openai.com/**",route=>route.abort());
     await page.goto(APP);
     await waitForHydration(page);

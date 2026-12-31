@@ -80,14 +80,14 @@ for (const hold of ["check", "save"] as const) {
 
   test(`ended call with a held ${hold}: reload never reopens the microphone`, async ({ page }) => {
     const { id, log } = await startedCall(page, hold);
-    const before = log.secrets;
+    const before = log.starts;
     await page.reload();
     await expect(page).toHaveURL(/\/allow-microphone$/, { timeout: 10_000 });
     await expect(page.getByTestId("allow-microphone-screen")).toBeVisible();
     expect(await activeId(page)).toBeNull();
     expect((await fakeCounts(page)).gum).toBe(0);
     expect((await fakeCounts(page)).pcs).toBe(0);
-    expect(log.secrets).toBe(before);
+    expect(log.starts).toBe(before);
     const old = await record(page, id);
     expect(old?.verdict).toBe("careful");
     expect(old?.fullText).toContain(SAMPLE_LINES[1]);

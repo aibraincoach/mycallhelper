@@ -88,7 +88,7 @@ const said = (page: import("@playwright/test").Page) =>
 async function answerFirstLineOnly(page: import("@playwright/test").Page): Promise<void> {
   await page.route("https://api.openai.com/**", (route) => route.abort());
   await page.route("https://api.fireworks.ai/**", (route) => route.abort());
-  await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+  await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
   await page.route("**/api/helper-email", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) }),
   );
@@ -215,7 +215,7 @@ test.describe("partly checked call, live", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.route("https://api.openai.com/**", (route) => route.abort());
     await page.route("https://api.fireworks.ai/**", (route) => route.abort());
-    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
     await page.route("**/api/summary", (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
     );
@@ -322,7 +322,7 @@ test.describe("partly checked call, live", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.route("https://api.openai.com/**", (route) => route.abort());
     await page.route("https://api.fireworks.ai/**", (route) => route.abort());
-    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
     await page.route("**/api/summary", (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
     );
@@ -467,7 +467,7 @@ test.describe("partly checked call, live", () => {
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await page.route("https://api.openai.com/**", (route) => route.abort());
     await page.route("https://api.fireworks.ai/**", (route) => route.abort());
-    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
     await page.route("**/api/summary", (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
     );
@@ -513,7 +513,7 @@ test.describe("partly checked call, live", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.route("https://api.openai.com/**", (route) => route.abort());
     await page.route("https://api.fireworks.ai/**", (route) => route.abort());
-    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/transcription/start", (route) => route.fulfill({ status: 502, body: "" }));
     await page.route("**/api/summary", (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
     );

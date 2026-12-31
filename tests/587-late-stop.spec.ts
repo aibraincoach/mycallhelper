@@ -77,7 +77,7 @@ for (const stage of ["words", "check", "save", "reload", "deleted", "changed hel
       let releaseConnect!: () => void;
       let connecting = false;
       const connectHold = new Promise<void>(resolve => { releaseConnect = resolve; });
-      await page.route("**/api/transcription/secret", async route => {
+      await page.route("**/api/transcription/start", async route => {
         if (!connecting) { connecting = true; await connectHold; }
         await route.fallback();
       });

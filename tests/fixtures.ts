@@ -92,7 +92,10 @@ export const test = base.extend<{
           body: JSON.stringify({ value: "mch-test-fake-secret" }),
         }),
       );
-      // Held, not answered: the request never leaves the browser.
+      // Held, not answered: the request never reaches the server/provider.
+      await context.route("**/api/transcription/start", () => {});
+      await context.route("**/api/transcription/end", route => route.fulfill({json:{ok:true}}));
+      // Retain interception of the previous release endpoint and provider URL.
       await context.route("https://api.openai.com/**", () => {});
     }
     await context.addInitScript((live) => {

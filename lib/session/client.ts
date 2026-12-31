@@ -94,7 +94,7 @@ export async function sessionFetch(input: RequestInfo | URL, init?: RequestInit)
     if (typeof window !== "undefined") {
       const url = new URL(input instanceof Request ? input.url : input, window.location.href);
       if (url.origin === window.location.origin &&
-          ["/api/transcription/secret", "/api/check", "/api/summary"].includes(url.pathname)) {
+          ["/api/transcription/secret", "/api/transcription/start", "/api/check", "/api/summary"].includes(url.pathname)) {
         safetySession ??= randomSafetySession();
         if (safetySession) headers.set("x-mch-safety-session", safetySession);
         else headers.delete("x-mch-safety-session");

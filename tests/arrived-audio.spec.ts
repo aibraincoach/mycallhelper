@@ -313,10 +313,13 @@ for (const delay of [1500, 6000]) {
         });
       });
       await page.route("**/api/check", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, seq: 0, level: "ok", notes: [], reasons: [], highlight: null, provider: "test", fellBack: false }) }));
-      await page.route("**/api/transcription/secret", async (r) => {
+      await page.route("**/api/transcription/start", async (r) => {
         await new Promise((x) => setTimeout(x, delay));
-        await r.fulfill({ contentType: "application/json", body: JSON.stringify({ value: "ek_test", expiresAt: 0 }) });
+        const offer = r.request().postDataJSON().sdp;
+        const answer = await page.evaluate(sdp => (window as any).__answer(sdp), offer);
+        await r.fulfill({ json: { sdp: answer, pass: "fake-local-audio-pass" } });
       });
+      await page.route("**/api/transcription/end", r=>r.fulfill({json:{ok:true}}));
       await page.exposeFunction("__answer", (offer: string) =>
         end.evaluate(async (sdp) => {
           const w = window as any;
@@ -364,11 +367,6 @@ for (const delay of [1500, 6000]) {
         w.__holderBlocks = [];
         w.__holderRate = 0;
         w.__holderNode = false;
-        const real = window.fetch.bind(window);
-        window.fetch = async (i: RequestInfo | URL, init?: RequestInit) =>
-          String(i).startsWith("https://api.openai.com/v1/realtime/calls")
-            ? new Response(await w.__answer(String(init?.body)), { status: 200 })
-            : real(i, init);
         const OrigNode = window.AudioWorkletNode;
         window.AudioWorkletNode = class extends OrigNode {
           constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {

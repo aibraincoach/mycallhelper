@@ -249,7 +249,7 @@ for(const size of [{width:390,height:844},{width:844,height:390}]) {
         });
       } else {
         await setConnection(page,'failed');
-        await page.route('**/api/transcription/secret',async route=>{await hold;await route.fallback();});
+        await page.route('**/api/transcription/start',async route=>{await hold;await route.fallback();});
       }
       await expect(page.getByTestId('listening-status')).toHaveText('Not listening');
       await page.getByTestId('not-hearing-try-again').click();

@@ -529,7 +529,7 @@ test("Display opened by hand on a restored STOP after reload stays open", async 
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
 
   let release: (() => void) | null = null;
-  await page.route("**/api/transcription/secret", async (route) => {
+  await page.route("**/api/transcription/start", async (route) => {
     if (!release) await new Promise<void>((resolve) => (release = resolve));
     await route.fulfill({ status: 502, body: "" });
   });

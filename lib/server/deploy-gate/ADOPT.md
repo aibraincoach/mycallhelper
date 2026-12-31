@@ -12,4 +12,4 @@ export async function POST(request: Request): Promise<Response> {
 }
 ```
 
-Browser clients should use `sessionFetch` from `lib/session/client.ts` (same as `fetchClientSecret` in `lib/listening/listen.ts`). `SessionBootstrap` in the root layout already mints tokens on load.
+Browser clients should use `sessionFetch` from `lib/session/client.ts` (as used by `openServerTranscription` in `lib/transcription/server-client.ts`). `SessionBootstrap` in the root layout already mints tokens on load.

@@ -1,3 +1,4 @@
+import { fakeStartAnswer } from "./transcription-mocks";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
@@ -14,7 +15,7 @@ test.use({
   allowedConsoleErrors: [/Failed to load resource|Failed to fetch|net::ERR_|ERR_INTERNET_DISCONNECTED|status of 5\d\d/],
 });
 
-const CALLS = "https://api.openai.com/v1/realtime/calls";
+const CALLS = "**/api/transcription/start";
 
 async function gotoListening(page: Page): Promise<void> {
   await page.goto(MY_CALLS);
@@ -40,7 +41,7 @@ async function holdOffers(page: Page): Promise<{ offers: () => number; release: 
     await new Promise<void>((resolve) => {
       releases[i] = resolve;
     });
-    await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" }).catch(() => {});
+    await route.fulfill({ status: 200, json: fakeStartAnswer() }).catch(() => {});
   });
   return {
     offers: () => count,
