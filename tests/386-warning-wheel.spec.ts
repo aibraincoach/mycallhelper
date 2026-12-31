@@ -336,8 +336,14 @@ test("386 modifier keys and zoom do not release old wheel momentum", async ({pag
   // Keep a simultaneous old scroll key held so renderer scheduling cannot
   // expire the hold before the queued trackpad sequence is delivered.
   await page.keyboard.down("PageDown");
+  await page.evaluate(() => {
+    document.addEventListener("wheel", () => {
+      document.body.dataset.oldWheelSeen = "true";
+    }, { once: true });
+  });
   const timestamp=Date.now()/1000;
   await cdp.send("Input.dispatchMouseEvent",{type:"mouseWheel",x,y,deltaX:0,deltaY:40,timestamp});
+  await expect(page.locator("body")).toHaveAttribute("data-old-wheel-seen","true");
   await page.evaluate(()=>window.__myCallHelperScript!.problem("d"));
   await expect(page.getByTestId("problem-d")).toBeVisible();
   await page.keyboard.down("Control");
