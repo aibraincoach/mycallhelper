@@ -43,6 +43,7 @@ export async function POST(request: Request): Promise<Response> {
       const allowed = (decision: string) => decision === "granted" || (running && decision === "unavailable");
       if (!running) {
         const decision = await admission.admit();
+        if (decision === "denied") return Response.json({ok:false,error:"rate_limited"},{status:429,headers:noStore});
         if (!allowed(decision)) return admissionRefusal(decision);
       }
       const speechDecision = await admission.reserve("speech","transcription_secret","openai",SPEECH_RESERVATION);

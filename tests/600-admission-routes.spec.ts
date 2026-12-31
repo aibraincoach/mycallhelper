@@ -115,7 +115,7 @@ test("remembered call pass allows reconnect when confirmed end cleared previous 
 test("running call bypasses shared admit and counts Nexus in background when Nexus budget is full",async()=>{
  await scenario(async(store,open,_close,_calls,jobs)=>{
    const old=await pass(await open());store.refuseAdmit=true;store.refuseNexus=true;
-   expect((await open()).status).toBe(503);const newer=await pass(await open(old));
+   expect((await open()).status).toBe(429);const newer=await pass(await open(old));
    expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);expect(jobs.length).toBeGreaterThan(0);
  });
 });
@@ -152,7 +152,7 @@ test("slow 700ms confirmed hangup gets a fresh settlement window before next res
 
 for(const stage of ["admit","speech","nexus"] as const){
   test(`new start unavailable at ${stage} reports unavailable, not busy`,async()=>{
-    await scenario(async(store,open,_close,calls)=>{
+    await scenario(async(store,open,_close,calls,jobs)=>{
       if(stage==="admit")store.unavailableAdmit=true;
       else if(stage==="speech")store.unavailable=true;
       else store.unavailableNexus=true;
@@ -160,15 +160,37 @@ for(const stage of ["admit","speech","nexus"] as const){
       expect(response.status).toBe(503);
       expect(await response.json()).toEqual({ok:false,error:"unavailable"});
       expect(calls.starts).toBe(0);
+      if(stage==="nexus"){expect(store.open.size).toBe(1);for(const job of jobs)await job();expect(store.open.size).toBe(0);expect([...store.settled.values()]).toEqual([0n]);}
     });
   });
 }
-test("denied admission still reports busy",async()=>{
+test("denied household admission reports rate limited",async()=>{
   await scenario(async(store,open,_close,calls)=>{
     store.refuseAdmit=true;
+    const response=await open();
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ok:false,error:"rate_limited"});
+    expect(calls.starts).toBe(0);
+  });
+});
+
+test("daily speech denial reports busy",async()=>{
+  await scenario(async(_store,open,_close,calls)=>{
     const response=await open();
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ok:false,error:"busy"});
     expect(calls.starts).toBe(0);
+  },0n);
+});
+test("Nexus reservation denial reports busy and releases speech",async()=>{
+  await scenario(async(store,open,_close,calls,jobs)=>{
+    store.refuseNexus=true;
+    const response=await open();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ok:false,error:"busy"});
+    expect(calls.starts).toBe(0);
+    for(const job of jobs)await job();
+    expect(store.open.size).toBe(0);
+    expect([...store.settled.values()]).toEqual([0n]);
   });
 });
