@@ -172,6 +172,36 @@ function defineLayoutMatrix(
               expect(metrics.barMetrics.barHeight).toBeCloseTo(72,0);
               expect(metrics.barMetrics.barScroll).toBeLessThanOrEqual(metrics.barMetrics.barClient+1);
             }
+            const topBar = page.getByTestId("top-bar");
+            if (await topBar.isVisible()) {
+              const geometry = await topBar.evaluate(header => {
+                const bounds = header.getBoundingClientRect();
+                const nav = header.querySelector("nav")!;
+                const cluster = nav.getBoundingClientRect();
+                const controls = [...header.querySelectorAll<HTMLElement>("a[href], button")]
+                  .filter(el => el.getClientRects().length && getComputedStyle(el).visibility === "visible" && !el.closest('[data-testid="readability-controls"]'))
+                  .map(el => {
+                    const rect = el.getBoundingClientRect();
+                    return { name: el.dataset.testid || el.textContent?.trim(), inNav: nav.contains(el),
+                      left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom };
+                  });
+                const contained=controls.every(r=>r.left>=bounds.left-.5&&r.right<=bounds.right+.5&&r.top>=bounds.top-.5&&r.bottom<=bounds.bottom+.5&&
+                  (!r.inNav||(r.left>=cluster.left-.5&&r.right<=cluster.right+.5)));
+                const overlaps=[];
+                for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){
+                  const a=controls[i],b=controls[j];
+                  if(a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5)overlaps.push([a.name,b.name]);
+                }
+                return {contained,overlaps,controls};
+              });
+              expect(geometry.contained,JSON.stringify(geometry)).toBe(true);
+              expect(geometry.overlaps,JSON.stringify(geometry)).toEqual([]);
+            }
+            if(screenId==="summary"||screenId==="summary-failed"){
+              const bank=page.getByRole("checkbox",{name:"If you shared any information, please call your bank on the number on your card."});
+              await expect(bank).toBeVisible();
+              await expect(bank.locator("..")).toBeVisible();
+            }
             for (const control of await page.locator("[data-v5-button]:visible").all()) {
               const box=(await control.boundingBox())!;
               expect(box.height).toBeGreaterThanOrEqual(55.5);

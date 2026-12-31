@@ -47,7 +47,9 @@ test("phone 200% calm: the can't-hear message takes priority until sound returns
   // Visible, not only in the markup (issue 197): the heading and the action always show.
   await expect(page.getByTestId("status-quiet").getByRole("heading")).toHaveText(QUIET_CARD.title);
   await expect(page.getByTestId("status-quiet").getByRole("heading")).toBeVisible();
-  await expect(page.getByTestId("status-quiet")).toContainText("Please turn up your phone's speaker or move the phone closer.");
+  const fix = page.getByTestId("status-quiet").locator(":scope > p");
+  await expect(fix).toHaveText("Please turn up your phone's speaker or move the phone closer. I can't check for warning signs until I can hear it.");
+  await expect(fix).toBeVisible();
   await expect(page.getByTestId("status-ok")).toHaveCount(0);
   await expect(page.getByTestId("said-it")).toHaveCount(0);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("hearing"));

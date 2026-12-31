@@ -115,25 +115,38 @@ for (const who of NAMES) {
 }
 
 // V4-4: the STOP bar's I hung up button carries the app's own focus ring from the keyboard.
-test("the I hung up button shows the app's focus ring from the keyboard", async ({ page }) => {
+for (const contrast of ["normal","high"] as const) test(`the I hung up button shows the app's focus ring from the keyboard (${contrast})`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await seedSettings(page, { textStep: 0, contrast });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: { name: "Sarah", email: "helper@example.com", phone: PHONE } });
   for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   const button = page.getByTestId("i-hung-up");
   await expect(button).toBeVisible();
-  await button.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
+  for(let i=0;i<15;i++){
+    await page.keyboard.press("Tab");
+    if(await button.evaluate(el=>document.activeElement===el))break;
+  }
   await expect(button).toBeFocused();
   const ring = await button.evaluate((el) => {
     const cs = getComputedStyle(el);
-    return { have: { width: cs.outlineWidth, style: cs.outlineStyle, offset: cs.outlineOffset, shadow: cs.boxShadow }, visible: el.matches(":focus-visible") };
+    const probe=document.createElement("span");
+    probe.style.boxShadow="0 0 0 2px var(--c-card), 0 0 0 5px var(--c-accent)";
+    document.body.append(probe);
+    const expected=getComputedStyle(probe).boxShadow;probe.remove();
+    const r=el.getBoundingClientRect();
+    let whole=r.left>=4.5&&r.right<=innerWidth-4.5&&r.top>=4.5&&r.bottom<=innerHeight-4.5;
+    for(let parent=el.parentElement;parent;parent=parent.parentElement){
+      const b=parent.getBoundingClientRect(),style=getComputedStyle(parent);
+      if(/hidden|clip|scroll|auto/.test(style.overflowX)&&(r.left-5<b.left-.5||r.right+5>b.right+.5))whole=false;
+      if(/hidden|clip|scroll|auto/.test(style.overflowY)&&(r.top-5<b.top-.5||r.bottom+5>b.bottom+.5))whole=false;
+    }
+    return {shadow:cs.boxShadow,expected,whole,visible:el.matches(":focus-visible")};
   });
   expect(ring.visible).toBe(true);
-  expect(ring.have.shadow !== "none" || (ring.have.style === "solid" && parseFloat(ring.have.width) > 0)).toBe(true);
+  expect(ring.shadow).toBe(ring.expected);
+  expect(ring.whole).toBe(true);
 });
 
 // V4-4: the bar's Call button shows the first name only ("Call Christopher"); the long name

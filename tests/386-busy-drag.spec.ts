@@ -3,18 +3,21 @@ import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say, type ReplyFor } from "./listening-script";
 test.use({ hasTouch: true });
+for (const view of [{width:390,height:844,outer:false},{width:360,height:640,outer:true},{width:768,height:1024,outer:true}])
 for (const how of ["touch", "wheel"] as const)
-  test(`busy ${how}`, async ({ page, context }) => {
+  test(`busy ${how} ${view.width}x${view.height}`, async ({ page, context }) => {
     test.setTimeout(180_000);
-    let count = 8;
+    let count = view.outer ? 16 : 8;
     const replyFor: ReplyFor = () => ({ level: "ok", notes: Array.from({ length: count }, (_, i) => `Short note ${i + 1}: they asked about the bill.`), reasons: [], highlight: null });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: view.width, height: view.height });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await routeChecks(page, replyFor);
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
-    await expect(page.getByTestId("note")).toHaveCount(8, { timeout: 15_000 });
-    const s = page.getByTestId("note-scroll");
+    await expect(page.getByTestId("note")).toHaveCount(count, { timeout: 15_000 });
+    const panel = page.getByTestId("note-scroll");
+    await expect.poll(() => panel.evaluate(el => getComputedStyle(el).overflowY === "visible")).toBe(view.outer);
+    const s = view.outer ? page.locator("[data-listening-body]") : panel;
     const gap = () => s.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop));
     const box = (await s.boundingBox())!;
     const x = Math.round(box.x + box.width / 2);
@@ -23,8 +26,10 @@ for (const how of ["touch", "wheel"] as const)
     let pulled = 0;
     const gaps: number[] = [];
     let said = 0;
-    for (let t = 0; t < 15; t++) {
-      await s.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    const attempts = view.outer ? 3 : 15;
+    for (let t = 0; t < attempts; t++) {
+      await page.mouse.move(x, box.y + box.height / 2);
+      await page.mouse.wheel(0, 10000);
       await expect.poll(gap).toBeLessThanOrEqual(1);
       await page.waitForTimeout(250);
       count += 1;
@@ -51,7 +56,7 @@ for (const how of ["touch", "wheel"] as const)
       gaps.push(g);
       if (g < 20) pulled += 1;
     }
-    console.log(`386 busy ${how}: pulled back ${pulled} of 15, lines said ${said}, px above the end: ${gaps.join(" ")}`);
+    console.log(`386 busy ${how}: pulled back ${pulled} of ${attempts}, lines said ${said}, px above the end: ${gaps.join(" ")}`);
     expect(pulled, "no attempt pulls the person back to the end").toBe(0);
     if (how === "wheel") expect(Math.min(...gaps), "all three wheel notches scroll at least 90px").toBeGreaterThanOrEqual(90);
   });

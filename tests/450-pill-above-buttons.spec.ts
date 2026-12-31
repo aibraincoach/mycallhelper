@@ -23,13 +23,30 @@ for (const size of SIZES) for(const lang of ["en","fr","es"] as const) for(const
     await waitForHydration(page);
     const cue=page.getByTestId("more-below").getByRole("button",{includeHidden:true});
     const buttons=[page.getByTestId("not-found-go"),page.getByTestId("not-found-sample")];
-    const hidden=await page.evaluate(()=>[...document.querySelectorAll('[data-testid="not-found-band"] h1,[data-testid="not-found-band"] p,[data-testid="not-found-go"],[data-testid="not-found-sample"]')].some(el=>el.getBoundingClientRect().bottom>innerHeight+1));
+    await page.evaluate(() => document.fonts.ready);
+    const hidden = await page.evaluate(() => {
+      const band = document.querySelector('[data-testid="not-found-band"]')!;
+      const dock = band.querySelector('[data-v5-page-dock]')!;
+      const edge = getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
+      const end = band.querySelector(":scope > span")!;
+      return end.getBoundingClientRect().bottom > edge + 1;
+    });
     if(hidden) await expect(cue).toBeVisible();
+    else await expect(cue).toBeHidden();
     if(await cue.isVisible()) {
       const hit=await cue.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
       expect(hit).toBe(true);
+      const owner = await cue.evaluateHandle(el => {
+        for (let p = el.parentElement; p; p=p.parentElement) {
+          if (["auto", "scroll"].includes(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p;
+        }
+        return document.scrollingElement!;
+      });
+      const before = await owner.evaluate(el => el.scrollTop);
       await cue.click();
+      await expect.poll(() => owner.evaluate(el => el.scrollTop)).toBeGreaterThan(before);
       await expect(cue).toBeHidden();
+      await owner.dispose();
     }
     for(const button of buttons){
       await button.scrollIntoViewIfNeeded();

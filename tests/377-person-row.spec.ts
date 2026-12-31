@@ -147,3 +147,58 @@ for(const name of ["Christopher","Margaret","Dr. Anne-Marie"]) test(`V5 familiar
     await expect(row.locator("[data-person-change]")).toBeVisible();
   }
 });
+
+for (const running of [false, true]) for (const width of [390,1280]) {
+  test(`My calls keyboard walk exits after ${running?"running":"saved"} call at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:844});
+    await seedSettings(page,{textStep:0,contrast:"normal"});
+    const record=running
+      ? {...call("keyboard-running"),length:0,lastActiveAt:new Date().toISOString(),fullText:"",notes:[]}
+      : {...call("keyboard-saved"),hungUp:true};
+    await seed(page,record,{name:"Sarah",email:"",phone:"416-555-0123"},false);
+    await expect(page.getByTestId("call-row")).toHaveCount(1);
+    await expect(page.getByTestId("delete-all-calls")).toHaveCount(running?0:1);
+    const start=page.getByRole("button",{name:"Start listening",exact:true});
+    await expect(start).toBeVisible();
+    const stops: string[]=[];
+    let leftPage=false;
+    for(let i=0;i<20;i++){
+      await page.keyboard.press("Tab");
+      const focus=await page.evaluate(()=>{
+        const el=document.activeElement as HTMLElement;
+        if(el===document.body)return {label:"body",ring:false,clipped:false};
+        const label=el.closest('[data-testid="call-row"]')?"call-row":el.dataset.testid||el.textContent?.trim()||el.tagName;
+        const r=el.getBoundingClientRect(), shadow=getComputedStyle(el).boxShadow;
+        let clipped=false;
+        if(label==="Start listening"){
+          for(let parent=el.parentElement;parent;parent=parent.parentElement){
+            const cs=getComputedStyle(parent),b=parent.getBoundingClientRect();
+            if(/hidden|clip|auto|scroll/.test(cs.overflowX)&&(r.left-5<b.left-1||r.right+5>b.right+1))clipped=true;
+            if(/hidden|clip|auto|scroll/.test(cs.overflowY)&&(r.top-5<b.top-1||r.bottom+5>b.bottom+1))clipped=true;
+          }
+        }
+        return {label,ring:el.matches(":focus-visible")&&(shadow!=="none"||getComputedStyle(el).outlineStyle!=="none"),clipped};
+      });
+      if(focus.label==="body"){leftPage=true;break;}
+      expect(stops, "no duplicate or ghost keyboard stop").not.toContain(focus.label);
+      stops.push(focus.label);
+      if(focus.label==="Start listening"){
+        await expect(start).toBeFocused();
+        expect(focus.ring).toBe(true);
+        expect(focus.clipped,"Start listening focus ring survives ancestor clipping").toBe(false);
+      }
+    }
+    const header=["top-bar-brand","top-bar-help","text-size-trigger"];
+    const list=["helper-line","call-row",...(!running?["delete-all-calls"]:[])];
+    expect(stops).toEqual(width<600?[...header,...list,"Start listening","privacy-footer"]:[...header,"Start listening",...list,"privacy-footer"]);
+    expect(leftPage,"Tab leaves page controls").toBe(true);
+    expect(stops).toContain("helper-line");
+    expect(stops).toContain("call-row");
+    expect(stops).toContain("Start listening");
+    expect(stops.indexOf("helper-line")).toBeLessThan(stops.indexOf("call-row"));
+    if(running)expect(stops).not.toContain("delete-all-calls");
+    else expect(stops.indexOf("delete-all-calls")).toBeGreaterThan(stops.indexOf("call-row"));
+    if(width<600)expect(stops.indexOf("Start listening")).toBeGreaterThan(stops.indexOf("call-row"));
+    else expect(stops.indexOf("Start listening")).toBeLessThan(stops.indexOf("call-row"));
+  });
+}

@@ -59,7 +59,9 @@ for (const b of BOARDS) {
     fs.writeFileSync(path.join(OUT, `${b.name}.json`), JSON.stringify(m));
     // #437: a warning never gives up a word, at any size.
     expect(m.drops, `${b.name} uses no drop or short step`).toEqual([]);
-    for (const words of [".reason-quote", ".reason-why", "p"])
+    await expect(page.getByTestId("status-careful").locator(":scope > p")).toHaveText("Don't give out any information. Please ask who they are and say you'll call back.");
+    await expect(page.getByTestId("status-careful").locator(":scope > p")).toBeVisible();
+    for (const words of [".reason-quote", ".reason-why"])
       await expect(page.locator(`[data-testid="status-careful"] ${words}`).first()).toBeVisible();
     // The quote and the icon, as drawn.
     await expect(page.getByTestId("reason")).toContainText("They said: “It'll be cut off today.”");

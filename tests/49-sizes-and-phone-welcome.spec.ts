@@ -114,7 +114,10 @@ test.describe("sizes (Issue 87, 94)", () => {
         const searchInput = page.getByTestId("call-search-input");
         await expect(searchInput).toBeVisible();
         const inputPx = await searchInput.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        expect(inputPx, `search input ${inputPx}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
+        expect(inputPx, `search input ${inputPx}px`).toBeCloseTo(BODY * scale, 0);
+        await searchInput.fill("Patel");
+        await expect(page.getByTestId("call-search-clear")).toHaveCSS("font-size", `${BODY * scale}px`);
+        await expect(page.getByRole("button", { name: "Close" })).toHaveCSS("font-size", `${BODY * scale}px`);
         await expect(page.getByTestId("call-search-hint")).toHaveCount(0);
         // Close search again so the title row (and the person row) is back.
         await page.getByRole("button", { name: "Close" }).click();
@@ -129,6 +132,7 @@ test.describe("sizes (Issue 87, 94)", () => {
           }
           expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
         }
+        await expect(page.getByTestId("delete-all-calls")).toHaveCSS("font-size", `${17 * scale}px`);
         const helper = page.getByTestId("helper-line");
         const helperPx = await helper.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         expect(helperPx, "No helper set up").toBeGreaterThanOrEqual(17 * scale - 0.1);
@@ -167,15 +171,10 @@ test.describe("sizes (Issue 87, 94)", () => {
         await waitForHydration(page);
         const sizes = await controlSizes(page);
         expect(sizes.map((c) => c.name)).toContain("Allow the microphone");
-        for (const c of sizes) {
-          if (c.name === "I pressed Block by mistake") {
-            // Mic step frame 10 (planner ruling): the secondary link under the button is
-            // 16px * text scale (16px at 100%, 32px at 200%), like welcome's help link.
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
-            continue;
-          }
-          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(17 * scale - 0.1);
-        }
+        await expect(page.getByTestId("allow-continue")).toHaveCSS("font-size", `${BODY * scale}px`);
+        await expect(page.getByRole("button", { name: "Not now" })).toHaveCSS("font-size", `${BODY * scale}px`);
+        await expect(page.getByTestId("allow-notice").getByRole("link")).toHaveCSS("font-size", `${17 * scale}px`);
+        for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} follows Small size`).toBeCloseTo(17 * scale, 0);
         await noSideScroll(page);
       });
     }

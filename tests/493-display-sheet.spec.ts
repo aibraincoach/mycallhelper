@@ -528,20 +528,30 @@ test("Display opened by hand on a restored STOP after reload stays open", async 
   for (const line of SAMPLE_LINES) await hear(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
 
-  let release: (() => void) | null = null;
-  await page.route("**/api/transcription/start", async (route) => {
-    if (!release) await new Promise<void>((resolve) => (release = resolve));
+  let release!: () => void;
+  let intercepted!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const requestSeen = new Promise<void>(resolve => { intercepted = resolve; });
+  const pattern = "**/api/transcription/start";
+  await page.route(pattern, async (route) => {
+    intercepted();
+    await held;
     await route.fulfill({ status: 502, body: "" });
   });
-  await page.reload();
-  await page.getByTestId("listening").waitFor({ timeout: 15_000 });
-  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
-  await page.getByTestId("text-size-trigger").click();
-  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
-  await expect(page.getByTestId("status-stop")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "false");
-  release!();
+  try {
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+    await page.getByTestId("text-size-trigger").click();
+    await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "false");
+    await requestSeen;
+  } finally {
+    release();
+    await page.unroute(pattern);
+  }
 });
 
 test("STOP closes Display when it arrives with another bar update", async ({ page }) => {

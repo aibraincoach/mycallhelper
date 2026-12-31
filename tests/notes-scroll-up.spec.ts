@@ -115,3 +115,40 @@ test("slowly scrolling up from the newest note moves up, Home reaches the top, a
     el.style.removeProperty("height");
   });
 });
+
+for (const view of [{width:360,height:640},{width:768,height:1024}]) {
+  test(`outer notes ${view.width}x${view.height}: a small upward wheel keeps reading position`, async ({page}) => {
+    let count = 16;
+    await page.setViewportSize(view);
+    await seedSettings(page, {textStep:0,contrast:"normal"});
+    await routeChecks(page, () => ({level:"ok",notes:Array.from({length:count},(_,i)=>NOTE(i)),reasons:[],highlight:null}));
+    await openScripted(page,{helper:SARAH});
+    await say(page,SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(count);
+    const body = page.locator("[data-listening-body]");
+    const panel = page.getByTestId("note-scroll");
+    await expect.poll(()=>panel.evaluate(el=>getComputedStyle(el).overflowY)).toBe("visible");
+    const box=(await body.boundingBox())!;
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    const gap=()=>body.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop);
+    await page.mouse.wheel(0,10000);
+    await expect.poll(gap).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(250);
+    await page.mouse.wheel(0,-2);
+    await expect.poll(gap).toBe(2);
+    await page.waitForTimeout(250);
+    const readingPosition=await body.evaluate(el=>el.scrollTop);
+    count++;
+    await say(page,SAMPLE_LINES[1]);
+    await expect(page.getByTestId("note")).toHaveCount(count);
+    expect(await body.evaluate(el=>el.scrollTop)).toBe(readingPosition);
+    await page.mouse.wheel(0,10000);
+    await expect.poll(gap).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(250);
+    count++;
+    await say(page,SAMPLE_LINES[2]);
+    await expect(page.getByTestId("note")).toHaveCount(count);
+    await expect.poll(gap).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId("note").last()).toBeInViewport({ratio:0.99});
+  });
+}

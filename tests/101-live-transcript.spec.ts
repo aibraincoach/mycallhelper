@@ -63,7 +63,7 @@ test.describe("live transcript strip", () => {
       strip.evaluate((el) => {
         const [w, v] = [el.querySelector('[data-testid="live-words"]')!, el.querySelector(".said-now-view")!].map((e) => e.getBoundingClientRect());
         const label = el.querySelector(".said-now-label")!.getBoundingClientRect();
-        return { top: Math.round(w.top - v.top), under: Math.round(w.top - label.bottom), end: Math.round(v.bottom - w.bottom), strip: el.getBoundingClientRect().height };
+        return { top: Math.round(w.top - v.top), under: Math.round(w.top - label.bottom), end: Math.round(v.bottom - w.bottom), strip: el.getBoundingClientRect().height, width: v.width, labelHeight: label.height, gap: v.top - label.bottom, scroll: el.closest("[data-listening-body]")!.scrollTop };
       });
     await sayPartial(page, "Hi, this is Kevin");
     await expect(strip.getByTestId("live-partial")).toHaveText("Hi, this is Kevin");
@@ -72,7 +72,11 @@ test.describe("live transcript strip", () => {
     expect(one.end).toBe(0);
     await sayPartial(page, "Hi, this is Kevin from the phone company, how are you");
     await expect(strip.getByTestId("live-partial")).toContainText("how are you");
-    expect((await at()).top).toBeLessThanOrEqual(0);
+    const two = await at();
+    expect(two.top).toBeLessThanOrEqual(0);
+    expect(two.end).toBe(0);
+    expect(two.strip).toBeGreaterThan(one.strip);
+    expect([two.width, two.labelHeight, two.gap, two.scroll]).toEqual([one.width, one.labelHeight, one.gap, one.scroll]);
   });
 
   test("the newest words are always on the last line, and the strip never talks", async ({ page }) => {

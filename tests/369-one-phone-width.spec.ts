@@ -70,15 +70,22 @@ test("at 599.5 remains in the small-phone query", async ({
       for (const rule of Array.from(rules)) {
         if (!(rule instanceof CSSMediaRule)) continue;
         const query = rule.conditionText || rule.media.mediaText;
-        if (!/max-width:\s*(?:599\.98)px/.test(query)) continue;
+        if (!/max-width:\s*599(?:\.98)?px/.test(query)) continue;
         hits.push(query);
       }
     }
     return hits;
   });
   expect(phoneQueries.length, "the listening screen loaded phone-width CSS rules").toBeGreaterThan(0);
-  const silent = phoneQueries.filter((query) => !queryMatchesWidth(query, FRACTIONAL_PHONE));
-  expect(silent, "every phone-width rule applies at 599.5").toEqual([]);
+  for(const width of [599,FRACTIONAL_PHONE,599.98]){
+    const silent = phoneQueries.filter(query=>!queryMatchesWidth(query,width));
+    expect(silent,`every applied phone-width rule recognizes ${width}px`).toEqual([]);
+    expect(queryMatchesWidth(fitQuery!,width)).toBe(true);
+  }
+  await page.setViewportSize({width:599,height:844});
+  expect(await page.evaluate(()=>matchMedia("(max-width: 599.98px)").matches)).toBe(true);
+  await page.setViewportSize({width:600,height:844});
+  expect(await page.evaluate(()=>matchMedia("(max-width: 599.98px)").matches)).toBe(false);
 });
 
 test("no phone-width query in app, lib, or components still says 599px", () => {

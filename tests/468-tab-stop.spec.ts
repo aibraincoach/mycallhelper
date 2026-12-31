@@ -62,3 +62,39 @@ for (const s of SCREENS) for (const [width,height,step] of [[1280,800,0],[360,64
     }
   });
 }
+
+test("Problem overflow has one keyboard scroll stop, retained only until blur after resize", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await seedSettings(page,{textStep:0,contrast:"normal"});
+  await page.goto(`${APP}problem?kind=a`);
+  await waitForHydration(page);
+  const box=page.getByTestId("problem-scroll");
+  // The signed short/large layout may use page scrolling. Extend the
+  // existing words in a normal-size phone fixture to force the inner box.
+  await page.getByTestId("problem-words").evaluate(words=>{
+    const paragraph=words.querySelector("p");
+    if(!paragraph)throw Error("Problem advice paragraph missing");
+    for(let i=0;i<12;i++)words.append(paragraph.cloneNode(true));
+  });
+  await expect.poll(()=>box.evaluate(el=>({scrollable:/auto|scroll/.test(getComputedStyle(el).overflowY),overflow:el.scrollHeight>el.clientHeight+1}))).toEqual({scrollable:true,overflow:true});
+  await expect(box).toHaveAttribute("tabindex","0");
+  let reached=false;
+  for(let n=0;n<12;n++){
+    await page.keyboard.press("Tab");
+    if(await box.evaluate(el=>document.activeElement===el)){reached=true;break;}
+  }
+  expect(reached,"real Tab reaches overflowing problem box").toBe(true);
+  await expect.poll(async()=>{
+    await page.keyboard.press("ArrowDown");
+    return box.evaluate(el=>el.scrollTop);
+  }).toBeGreaterThan(0);
+  await page.setViewportSize({width:1280,height:800});
+  await expect(box).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(box).not.toBeFocused();
+  await expect(box).not.toHaveAttribute("tabindex","0");
+  await page.evaluate(()=>{(document.activeElement as HTMLElement)?.blur();delete (window as any).__tabSeen;});
+  const stops=await tabStops(page,"problem-scroll");
+  expect(stops.filter(stop=>stop.isBox)).toHaveLength(0);
+  expect(stops.filter(stop=>stop.label.includes("problem-try-again"))).toHaveLength(1);
+});

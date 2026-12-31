@@ -122,14 +122,21 @@ for (const contrast of ["normal", "high"] as const) {
           if (!el || el === document.body) return null;
           const cs = getComputedStyle(el);
           const probe = document.createElement("span");
-          probe.style.color = "var(--c-accent)";
+          probe.style.boxShadow = "0 0 0 2px var(--c-card), 0 0 0 5px var(--c-accent)";
           document.body.append(probe);
-          const focus = getComputedStyle(probe).color;
+          const focus = getComputedStyle(probe).boxShadow;
           probe.remove();
+          const bounds=el.getBoundingClientRect();
+          let whole=bounds.left>=5-.5&&bounds.right<=innerWidth-5+.5&&bounds.top>=5-.5&&bounds.bottom<=innerHeight-5+.5;
+          for(let parent=el.parentElement;parent;parent=parent.parentElement){
+            const box=parent.getBoundingClientRect(),style=getComputedStyle(parent);
+            if(/auto|hidden|clip|scroll/.test(style.overflowX)&&(bounds.left-5<box.left-.5||bounds.right+5>box.right+.5))whole=false;
+            if(/auto|hidden|clip|scroll/.test(style.overflowY)&&(bounds.top-5<box.top-.5||bounds.bottom+5>box.bottom+.5))whole=false;
+          }
           return {
             name: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("placeholder") || el.tagName).trim().slice(0, 30),
             id: el.outerHTML.slice(0, 80),
-            ok: cs.boxShadow.includes(focus),
+            ok: el.matches(":focus-visible") && cs.boxShadow===focus && whole,
             ring: cs.boxShadow,
             inTop: !!el.closest("header"),
           };

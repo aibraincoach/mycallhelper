@@ -1005,6 +1005,19 @@ test("when the confirm is pinned, three whole lines sit above the pill on a shor
   }
 });
 
+test("V5 delete dialog exercises pinned and unpinned geometry", async ({ page }) => {
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seedCalls(page, threeCalls());
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openDeleteDialog(page, true);
+  const states = new Set<string>();
+  for (let height = 900; height >= 600; height -= 10) {
+    states.add(await readPinAfterResize(page, 320, height, `320x${height}`, false));
+  }
+  expect([...states].sort()).toEqual(["false", "true"]);
+  await page.keyboard.press("Escape");
+});
+
 test("the delete dialog pin is the same height either way through the sweep", async ({ page }) => {
   test.setTimeout(600_000);
   await seedSettings(page, { textStep: 4, contrast: "normal" });
