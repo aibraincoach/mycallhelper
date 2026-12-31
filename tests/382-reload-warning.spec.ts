@@ -269,6 +269,7 @@ test.describe("382 reload during a warning", () => {
           const cue=page.getByTestId("more-below");
           const body=page.locator("[data-listening-body]");
           const overflow=await body.evaluate(el=>el.scrollHeight-el.clientHeight);
+          if (width === 390 && step === 4) expect(overflow, `${level}: restored warning cue click must be exercised`).toBeGreaterThan(1);
           if(overflow>1){
             await expect(cue).toBeVisible();
             const before=await body.evaluate(el=>el.scrollTop);
