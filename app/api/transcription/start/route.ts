@@ -9,6 +9,12 @@ export const dynamic = "force-dynamic";
 const MAX_BODY = 32_768;
 const noStore = { "Cache-Control": "no-store" };
 
+function admissionRefusal(decision: string): Response {
+  return decision === "unavailable"
+    ? Response.json({ ok: false, error: "unavailable" }, { status: 503, headers: noStore })
+    : breakerResponse();
+}
+
 export async function POST(request: Request): Promise<Response> {
   finishAlarmsAfterAnswer();
   const gate = guardPaidRoute(request, "transcription_secret", { maxBodyBytes: MAX_BODY });
@@ -35,12 +41,19 @@ export async function POST(request: Request): Promise<Response> {
     const speech = admission.operation("speech");
     if (admission.mode !== "off") {
       const allowed = (decision: string) => decision === "granted" || (running && decision === "unavailable");
-      if (!running && !allowed(await admission.admit())) return breakerResponse();
-      if (!allowed(await admission.reserve("speech","transcription_secret","openai",SPEECH_RESERVATION))) return breakerResponse();
+      if (!running) {
+        const decision = await admission.admit();
+        if (!allowed(decision)) return admissionRefusal(decision);
+      }
+      const speechDecision = await admission.reserve("speech","transcription_secret","openai",SPEECH_RESERVATION);
+      if (!allowed(speechDecision)) return admissionRefusal(speechDecision);
       if (running) void admission.reserve("nexus","check","nexus",1n,true);
-      else if (!allowed(await admission.reserve("nexus","check","nexus",1n))) {
-        if (speech) await admission.settle(speech,0n,true);
-        return breakerResponse();
+      else {
+        const decision = await admission.reserve("nexus","check","nexus",1n);
+        if (!allowed(decision)) {
+          if (speech) await admission.settle(speech,0n,true);
+          return admissionRefusal(decision);
+        }
       }
     }
     const result = await openTranscriptionCall(input.sdp, lang, safetyIdentifier(request, gate.tokenId), request.signal, speech,

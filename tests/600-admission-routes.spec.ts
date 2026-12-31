@@ -19,8 +19,10 @@ class RecordingStore extends FakeAdmissionStore {
   hangReserve=false;
   refuseNexus=false;
   refuseAdmit=false;
-  async admit(input:Parameters<FakeAdmissionStore["admit"]>[0]):Promise<Decision>{if(this.refuseAdmit)return "denied";return super.admit(input);}
-  async reserve(input:PaidAdmission):Promise<Decision>{if(this.hangReserve)return new Promise(()=>{});if(this.unavailable)return "unavailable";if(this.refuseNexus&&input.provider==="nexus")return "denied";const result=await super.reserve(input);if(result==="granted"&&input.provider==="openai")this.open.set(input.operation,input.units);return result;}
+  unavailableAdmit=false;
+  unavailableNexus=false;
+  async admit(input:Parameters<FakeAdmissionStore["admit"]>[0]):Promise<Decision>{if(this.unavailableAdmit)return "unavailable";if(this.refuseAdmit)return "denied";return super.admit(input);}
+  async reserve(input:PaidAdmission):Promise<Decision>{if(this.hangReserve)return new Promise(()=>{});if(this.unavailable || (this.unavailableNexus && input.provider==="nexus"))return "unavailable";if(this.refuseNexus&&input.provider==="nexus")return "denied";const result=await super.reserve(input);if(result==="granted"&&input.provider==="openai")this.open.set(input.operation,input.units);return result;}
   async settle(operation:string,actual:bigint):Promise<boolean>{if(this.hangSettle)return new Promise(()=>{});const result=await super.settle(operation,actual);if(result&&this.open.has(operation)){this.open.delete(operation);this.settled.set(operation,actual);}return result;}
 }
 async function scenario(fn:(store:RecordingStore,open:(previousPass?:string,remembered?:string)=>Promise<Response>,close:(pass:string)=>Promise<Response>,calls:{starts:number;ends:number;endStatus:number;createStatus:number;endDelay:number},jobs:Array<()=>Promise<void>>)=>Promise<void>,daily?:bigint,mode="on"){
@@ -146,4 +148,27 @@ test("slow 700ms confirmed hangup gets a fresh settlement window before next res
    const old=await pass(await open());calls.endDelay=700;const newer=await pass(await open(old));
    expect(store.settled.get(id(old))).toBe(SPEECH_MINUTE);expect(store.open.get(id(newer))).toBe(SPEECH_RESERVATION);
  });
+});
+
+for(const stage of ["admit","speech","nexus"] as const){
+  test(`new start unavailable at ${stage} reports unavailable, not busy`,async()=>{
+    await scenario(async(store,open,_close,calls)=>{
+      if(stage==="admit")store.unavailableAdmit=true;
+      else if(stage==="speech")store.unavailable=true;
+      else store.unavailableNexus=true;
+      const response=await open();
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ok:false,error:"unavailable"});
+      expect(calls.starts).toBe(0);
+    });
+  });
+}
+test("denied admission still reports busy",async()=>{
+  await scenario(async(store,open,_close,calls)=>{
+    store.refuseAdmit=true;
+    const response=await open();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ok:false,error:"busy"});
+    expect(calls.starts).toBe(0);
+  });
 });
