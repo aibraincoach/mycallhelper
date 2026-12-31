@@ -21,8 +21,8 @@ const manyNotes: ReplyFor = () => ({
   highlight: null,
 });
 
-for (const view of [{width:390,height:844},{width:1440,height:900}]) {
-  for (const step of [0,4]) {
+for (const view of [{width:360,height:640},{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]) {
+  for (const step of (view.width === 360 ? [0] : [0,4])) {
     test(`V5 notes layout ${view.width}x${view.height} ${step}`, async ({page}) => {
       await page.setViewportSize(view);
       await seedSettings(page,{textStep:step,contrast:"normal"});
@@ -31,9 +31,19 @@ for (const view of [{width:390,height:844},{width:1440,height:900}]) {
       await say(page,SAMPLE_LINES[0]);
       await expect(page.getByTestId("note")).toHaveCount(16);
       const last=page.getByTestId("note").last();
-      await waitForWarningScrollHold(page);
-      await last.scrollIntoViewIfNeeded();
-      await expect(last).toBeInViewport();
+      const panel = page.getByTestId("note-scroll");
+      const owner = await panel.evaluate(el => getComputedStyle(el).overflowY === "visible") ? page.locator("[data-listening-body]") : panel;
+      if (!(await last.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const outer = el.closest("[data-listening-body]")!.getBoundingClientRect();
+        return r.top >= outer.top && r.bottom <= outer.bottom;
+      }))) {
+        const box = (await owner.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.wheel(0,10000);
+        await expect.poll(() => owner.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(2);
+      }
+      await expect(last).toBeInViewport({ratio:0.99});
       await expect(last).toHaveAttribute("data-newest","true");
       await expect(last).toHaveCSS("font-weight","700");
       const strip=page.getByTestId("live-strip");
