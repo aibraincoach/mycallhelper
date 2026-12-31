@@ -1,5 +1,6 @@
 import { breakerResponse, takeHelperEmailProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
+import { getSessionSecret } from "@/lib/server/deploy-gate/session-token";
 import type { CallReason, Verdict } from "@/lib/db";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { checkSlidingWindow, pruneWindows, type RateLimitWindow } from "@/lib/server/deploy-gate/rate-limit";
@@ -62,6 +63,15 @@ const perRecipient = new Map<string, RateLimitWindow>();
 export function resetHelperEmailCapsForTests(): void {
   perCallCounts.clear();
   perRecipient.clear();
+}
+
+function callMailKey(callId: string, trigger: HelperEmailRequestBody["trigger"], address: string): string {
+  // Keep SESSION_SECRET stable across deployments during Resend's 24-hour
+  // idempotency window. A corrected recipient has its own provider key.
+  const digest = createHmac("sha256", getSessionSecret())
+    .update(JSON.stringify(["mch-call-mail-v1", callId, trigger, address.trim().toLowerCase()]))
+    .digest("hex");
+  return `mch-call-mail-v1/${digest}`;
 }
 
 /** The recipient is held only as a hash of the lower-cased address (packet §6). */
@@ -278,6 +288,7 @@ export async function handleHelperEmailRequest(
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "in_progress" });
     return json(409, { ok: false, error: "in_progress" });
   }
+  const idempotencyKey = callMailKey(body.callId, body.trigger, body.helper.email);
   if (!takeCallSlot(body.callId, body.trigger, now)) {
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "cap_exceeded" });
     return json(429, { ok: false, error: "cap_exceeded" });
@@ -313,6 +324,7 @@ export async function handleHelperEmailRequest(
     subject,
     text,
     html,
+    idempotencyKey,
   };
   let result = await sendViaResend(sendInput, deps);
   if (body.trigger === "stop" && !result.ok && result.retryAfterMs !== undefined &&
@@ -337,6 +349,7 @@ export async function handleHelperEmailRequest(
   if (!result.ok) {
     releaseCallSlot(body.callId, body.trigger);
     releaseRecipientSlot(recipient, now);
+    if (result.conflict === "in_progress") return json(409, { ok: false, error: "in_progress" });
     return json(503, { ok: false, error: result.error === "disabled" ? "disabled" : "send_failed" });
   }
 

@@ -288,7 +288,9 @@ async function sendCall(
   });
 }
 
+let previousSessionSecret: string | undefined;
 test.beforeEach(() => {
+  previousSessionSecret = process.env.SESSION_SECRET;
   resetPaidRouteBucketsForTests();
   resetHelperEmailCapsForTests();
   resetConsentCacheForTests();
@@ -299,6 +301,8 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => {
+  if (previousSessionSecret === undefined) delete process.env.SESSION_SECRET;
+  else process.env.SESSION_SECRET = previousSessionSecret;
   process.env.RESEND_API_KEY = "";
   process.env.RESEND_CONTACTS_API_KEY = "";
   resetConsentCacheForTests();
